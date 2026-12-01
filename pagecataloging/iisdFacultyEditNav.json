@@ -11,7 +11,7 @@
           "htmlID": "iisd-faculty-edit-settings",
           "title": "Faculty Edit Settings",
           "sortOrder": 10,
-          "pageURL": "/admin/iisd_faculty_edit/settings.html",
+          "pageURL": "/admin/iisd_faculty_edit/settings_faculty_demographics.html",
           "districtLevelContext": 0,
           "version": "0.1.0"
         }

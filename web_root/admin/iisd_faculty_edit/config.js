@@ -159,6 +159,7 @@ require(["jquery"], function ($j) {
       ),
       columnGroups: [],
       disabledDefaultGroups: [],
+      readOnlyFields: [],
       additionalFields: mappings
     };
   }
@@ -234,6 +235,11 @@ require(["jquery"], function ($j) {
 
       var fieldKeys = defaults.map(function (item) { return item[0]; });
       additionalFields.forEach(function (mapping) { fieldKeys.push(getMappingOrderKey(mapping)); });
+      var readOnlyFields = Array.isArray(value.readOnlyFields)
+        ? value.readOnlyFields.filter(function (key, index, entries) {
+          return fieldKeys.indexOf(key) !== -1 && entries.indexOf(key) === index;
+        })
+        : [];
       var usedGroupIds = {};
       var groupedFields = {};
       var columnGroups = Array.isArray(value.columnGroups)
@@ -319,6 +325,7 @@ require(["jquery"], function ($j) {
         order: validOrder,
         columnGroups: columnGroups,
         disabledDefaultGroups: disabledDefaultGroups,
+        readOnlyFields: readOnlyFields,
         additionalFields: additionalFields
       };
     } catch (error) {
@@ -512,27 +519,38 @@ require(["jquery"], function ($j) {
   /** Build display/access metadata for standard fields and configured additional mappings. */
   function getOrderableFields() {
     var fields = defaults.map(function (item) {
+      var readOnly = config.readOnlyFields.indexOf(item[0]) !== -1;
       return {
         key: item[0],
         label: item[1] + " (" + item[0] + ")",
-        access: "Read/Write",
-        detail: "Native faculty field; the edit page provides its value and accepts changes."
+        access: readOnly ? "Read-only" : "Read/Write",
+        readOnly: readOnly,
+        detail: readOnly
+          ? "This faculty field is configured as read-only."
+          : "Native faculty field; the edit page provides its value and accepts changes."
       };
     });
     config.additionalFields.forEach(function (mapping) {
-      var access = "Read-only";
+      var key = getMappingOrderKey(mapping);
+      var fixedReadOnly = mapping.source === "table";
+      var readOnly = fixedReadOnly || config.readOnlyFields.indexOf(key) !== -1;
+      var access = readOnly ? "Read-only" : "Read/Write";
       var detail = "Related-table fields do not have a configured faculty-page data binding.";
       if (mapping.source === "teacher") {
-        access = "Read/Write";
-        detail = "Teacher field mapping; editable input is rendered on the faculty page.";
+        detail = readOnly
+          ? "This teacher field is configured as read-only."
+          : "Teacher field mapping; editable input is rendered on the faculty page.";
       } else if (mapping.source === "extension") {
-        access = "Read/Write";
-        detail = "PowerSchool [coreTable.extensionName]fieldname notation provides the field value and accepts changes; extension mappings join by DCID by default.";
+        detail = readOnly
+          ? "This extension field is configured as read-only."
+          : "PowerSchool [coreTable.extensionName]fieldname notation provides the field value and accepts changes; extension mappings join by DCID by default.";
       }
       fields.push({
-        key: getMappingOrderKey(mapping),
+        key: key,
         label: mapping.label + " (" + mapping.field + ")",
         access: access,
+        readOnly: readOnly,
+        fixedReadOnly: fixedReadOnly,
         detail: detail
       });
     });
@@ -621,6 +639,8 @@ require(["jquery"], function ($j) {
         key: key,
         label: getGroupRowLabel(rowEntry),
         access: field.access,
+        readOnly: field.readOnly,
+        fixedReadOnly: field.fixedReadOnly,
         detail: field.detail
       };
     }
@@ -662,6 +682,9 @@ require(["jquery"], function ($j) {
         key: name,
         label: getGroupRowLabel(rowEntry),
         access: field.access,
+        accessKey: rowEntry.fieldKey,
+        readOnly: field.readOnly,
+        fixedReadOnly: field.fixedReadOnly,
         detail: field.detail
       });
     });
@@ -678,15 +701,55 @@ require(["jquery"], function ($j) {
         .text("⠿");
       $row.append($j("<td>").append($grabber));
       $row.append($j("<td>").text(item.label));
-      var $access = $j("<span>")
-        .addClass("field-access " + item.access.toLowerCase().replace(/[^a-z]+/g, "-"))
-        .text(item.access)
-        .attr("title", item.detail)
-        .attr("aria-label", item.access + ": " + item.detail);
+      var $access;
+      if (item.key.indexOf("group:") === 0) {
+        $access = $j("<span>")
+          .addClass("access-summary")
+          .text(item.access)
+          .attr("title", item.detail);
+      } else {
+        $access = createAccessToggle(item);
+      }
       $row.append($j("<td>").append($access));
       $orderBody.append($row);
     });
   }
+
+  /** Render the access switch for one field; metadata-only mappings cannot be made writable. */
+  function createAccessToggle(item) {
+    var $toggle = $j("<input>")
+      .attr("type", "checkbox")
+      .addClass("access-toggle")
+      .attr("role", "switch")
+      .attr("data-field-key", item.accessKey || item.key)
+      .attr("aria-label", "Set " + item.label + " to read-only")
+      .attr("aria-checked", item.readOnly ? "true" : "false")
+      .prop("checked", item.readOnly)
+      .prop("disabled", !!item.fixedReadOnly)
+      .attr("title", item.detail);
+    return $j("<label>")
+      .addClass("access-toggle-label")
+      .append($toggle)
+      .append($j("<span>").text(item.access));
+  }
+
+  function updateReadOnlySetting() {
+    var $toggle = $j(this);
+    var fieldKey = $toggle.attr("data-field-key");
+    var field = getOrderableField(fieldKey);
+    if (!fieldKey || field.fixedReadOnly) return;
+    config.readOnlyFields = config.readOnlyFields.filter(function (key) {
+      return key !== fieldKey;
+    });
+    if ($toggle.prop("checked")) config.readOnlyFields.push(fieldKey);
+    renderOrder();
+    renderColumnGroups();
+    persistToField();
+    $status.text(field.label + " is now " + ($toggle.prop("checked") ? "read-only." : "read/write."));
+  }
+
+  $orderBody.on("change", ".access-toggle", updateReadOnlySetting);
+  $groupsContainer.on("change", ".access-toggle", updateReadOnlySetting);
 
   /** Reorder members within one group and refresh both order displays and the saved preference. */
   function moveGroupMember(group, sourceIndex, targetIndex) {
@@ -776,10 +839,7 @@ require(["jquery"], function ($j) {
           .attr("aria-label", "Drag to reorder " + memberLabel + " in " + group.label)
           .attr("title", "Drag to reorder; use Up or Down arrow keys when focused")
           .text("⠿");
-        var $access = $j("<span>")
-          .addClass("field-access " + field.access.toLowerCase().replace(/[^a-z]+/g, "-"))
-          .text(field.access)
-          .attr("title", field.detail);
+        var $access = createAccessToggle(field);
         $row.append($j("<td>").append($grabber));
         $row.append($j("<td>").text(memberLabel));
         $row.append($j("<td>").append($access));
@@ -1049,17 +1109,21 @@ require(["jquery"], function ($j) {
         .text("Remove")
         .on("click", function () {
           var removed = config.additionalFields[index];
+          var removedOrderKey = getMappingOrderKey(removed);
           config.additionalFields.splice(index, 1);
           config.order = config.order.filter(function (key) {
-            return key !== getMappingOrderKey(removed);
+            return key !== removedOrderKey;
+          });
+          config.readOnlyFields = config.readOnlyFields.filter(function (key) {
+            return key !== removedOrderKey;
           });
           // Remove all references to the deleted mapping so stale groups/order entries cannot remain.
           config.columnGroups.forEach(function (group) {
             group.members = group.members.filter(function (member) {
-              return member !== getMappingOrderKey(removed);
+              return member !== removedOrderKey;
             });
             group.memberOrder = group.memberOrder.filter(function (member) {
-              return member.fieldKey !== getMappingOrderKey(removed);
+              return member.fieldKey !== removedOrderKey;
             });
           });
           renderOrder();

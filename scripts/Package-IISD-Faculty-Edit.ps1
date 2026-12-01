@@ -20,7 +20,7 @@ if (Test-Path -LiteralPath $archivePath) {
 }
 
 $cacheVersionFiles = @(
-    "web_root\admin\iisd_faculty_edit\settings.html",
+    "web_root\admin\iisd_faculty_edit\settings_faculty_demographics.html",
     "web_root\admin\iisd_faculty_edit\config.js",
     "web_root\admin\iisd_faculty_edit\faculty-edit.js",
     "web_root\admin\faculty\edit.iisd_faculty_edit.content.footer.txt",
@@ -93,7 +93,7 @@ try {
             "MessageKeys/iisd_faculty_edit.US_en.properties",
             "pagecataloging/iisdFacultyEditNav.json",
             "user_schema_root/U_IISD_FacultyEdit.xml",
-            "web_root/admin/iisd_faculty_edit/settings.html",
+            "web_root/admin/iisd_faculty_edit/settings_faculty_demographics.html",
             "web_root/admin/iisd_faculty_edit/default-column-groups.json",
             "web_root/admin/iisd_faculty_edit/config.js",
             "web_root/admin/iisd_faculty_edit/faculty-edit.js",

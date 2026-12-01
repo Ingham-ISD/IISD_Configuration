@@ -26,12 +26,56 @@
       font-weight: bold;
     }
 
-    #field-order .read-write {
-      color: #176b2c;
+    .access-toggle-label {
+      align-items: center;
+      display: inline-flex;
+      gap: 0.4em;
     }
 
-    #field-order .read-only {
-      color: #8a4b08;
+    .access-toggle {
+      appearance: none;
+      background: #176b2c;
+      border: 0;
+      border-radius: 1em;
+      cursor: pointer;
+      height: 1.25em;
+      margin: 0;
+      position: relative;
+      width: 2.4em;
+    }
+
+    .access-toggle::before {
+      background: #fff;
+      border-radius: 50%;
+      content: "";
+      height: 0.95em;
+      left: 0.15em;
+      position: absolute;
+      top: 0.15em;
+      transition: transform 0.15s ease;
+      width: 0.95em;
+    }
+
+    .access-toggle:checked {
+      background: #8a4b08;
+    }
+
+    .access-toggle:checked::before {
+      transform: translateX(1.15em);
+    }
+
+    .access-toggle:focus-visible {
+      outline: 2px solid #1a73e8;
+      outline-offset: 2px;
+    }
+
+    .access-toggle:disabled {
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+
+    #field-order .access-summary {
+      color: #555;
     }
 
     #field-order tr.dragging td {

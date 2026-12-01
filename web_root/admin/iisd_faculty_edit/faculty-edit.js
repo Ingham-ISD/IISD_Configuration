@@ -509,6 +509,59 @@ require(["jquery"], function ($j) {
           return result.length ? [result] : [];
         }
 
+        /** Lock controls without disabling them, so PowerSchool still receives their values. */
+        function setRowsReadOnly(rows) {
+          rows.forEach(function ($row) {
+            var $controls = $row.filter("input, select, textarea")
+              .add($row.find("input, select, textarea"));
+            var snapshots = [];
+            $controls.each(function () {
+              var $control = $j(this);
+              var controlType = ($control.attr("type") || ($control.is("input") ? "text" : "")).toLowerCase();
+              if ($control.is("input") &&
+                ["hidden", "button", "submit", "reset", "image"].indexOf(controlType) !== -1) return;
+              var supportsReadOnly = $control.is("textarea") ||
+                ($control.is("input") && [
+                  "text", "search", "url", "tel", "email", "password",
+                  "date", "month", "week", "time", "datetime-local", "number"
+                ].indexOf(controlType) !== -1);
+              snapshots.push({
+                element: this,
+                value: $control.val(),
+                checked: $control.prop("checked")
+              });
+              $control.prop("readOnly", true).attr("aria-readonly", "true");
+              if (supportsReadOnly) return;
+              $control.on("mousedown.iisdFacultyReadonly keydown.iisdFacultyReadonly", function (event) {
+                if (event.type === "keydown" && event.which === 9) return;
+                event.preventDefault();
+                if (event.type === "mousedown") $control.trigger("focus");
+              });
+              $control.on("change.iisdFacultyReadonly", function () {
+                snapshots.forEach(function (snapshot) {
+                  $j(snapshot.element)
+                    .val(snapshot.value)
+                    .prop("checked", snapshot.checked);
+                });
+              });
+            });
+          });
+        }
+
+        if (Array.isArray(config.readOnlyFields)) {
+          config.readOnlyFields.forEach(function (fieldKey) {
+            if (typeof fieldKey !== "string") return;
+            var mapping = getMappingByOrderKey(fieldKey);
+            if (mapping && mapping.source === "table") return;
+            var readOnlyRows = getRowsByFieldName(fieldKey);
+            if (!readOnlyRows.length) {
+              console.warn("IISD Faculty Edit: configured read-only field was not found:", fieldKey);
+              return;
+            }
+            setRowsReadOnly(readOnlyRows);
+          });
+        }
+
         /**
          * Collect a group's header and member rows in configured order, avoiding duplicate rows.
          * Only a group explicitly configured with headerMode "new" may create a header row/cell;
