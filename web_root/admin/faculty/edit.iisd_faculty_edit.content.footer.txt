@@ -1,0 +1,90 @@
+<textarea id="iisd-faculty-edit-config" hidden>~[pref:iisd_faculty_edit_config]</textarea>
+<div id="iisd-faculty-code-sets" hidden>
+  <select data-code-set="IISD Faculty Title">
+    <option value=""></option>
+    ~[tlist_sql;
+    SELECT CodeSet.DisplayValue AS displayValue,
+    CASE WHEN CodeSet.DisplayValue = '~([05]title)' THEN 'selected' ELSE '' END AS selectedAttribute
+    FROM CodeSet
+    WHERE CodeSet.CodeType = 'IISD Faculty Title'
+    ORDER BY CodeSet.UIDisplayOrder, CodeSet.DisplayValue
+    ;]
+    <option value="~(displayValue)" ~(selectedAttribute)>~(displayValue)</option>
+    [/tlist_sql]
+  </select>
+</div>
+<table id="iisd-faculty-extension-templates" style="display:none"><tbody>
+    <tr id="iisdExtension_u_iisd_teachers_department">
+      <td class="bold">~[text:iisd_faculty_edit.extension.department]</td>
+      <td><select name="[Users.U_IISD_Teachers]Department">
+        <option value=""></option>
+        ~[tlist_sql;
+        SELECT CodeSet.DisplayValue AS displayValue,
+        CASE WHEN CodeSet.DisplayValue = '~([Users.U_IISD_Teachers]Department)' THEN 'selected' ELSE '' END AS selectedAttribute
+        FROM CodeSet
+        WHERE CodeSet.CodeType = 'IISD Faculty Dept'
+        ORDER BY CodeSet.UIDisplayOrder, CodeSet.DisplayValue
+        ;]
+        <option value="~(displayValue)" ~(selectedAttribute)>~(displayValue)</option>
+        [/tlist_sql]
+      </select></td>
+    </tr>
+    <tr id="iisdExtension_u_iisd_teachers_program">
+      <td class="bold">~[text:iisd_faculty_edit.extension.program]</td>
+      <td><select name="[Users.U_IISD_Teachers]Program">
+        <option value=""></option>
+        ~[tlist_sql;
+        SELECT CodeSet.DisplayValue AS displayValue,
+        CASE WHEN CodeSet.DisplayValue = '~([Users.U_IISD_Teachers]Program)' THEN 'selected' ELSE '' END AS selectedAttribute
+        FROM CodeSet
+        WHERE CodeSet.CodeType = 'IISD Faculty Program'
+        ORDER BY CodeSet.UIDisplayOrder, CodeSet.DisplayValue
+        ;]
+        <option value="~(displayValue)" ~(selectedAttribute)>~(displayValue)</option>
+        [/tlist_sql]
+      </select></td>
+    </tr>
+    <tr id="iisdExtension_u_iisd_teachers_supervised_by">
+      <td class="bold">~[text:iisd_faculty_edit.extension.supervised_by]</td>
+      <td><select name="[SchoolStaff.U_IISD_Teachers]Supervised_By">
+        <option value=""></option>
+        ~[tlist_sql;
+        SELECT CodeSet.DisplayValue AS displayValue,
+        CASE WHEN CodeSet.DisplayValue = '~([SchoolStaff.U_IISD_Teachers]Supervised_By)' THEN 'selected' ELSE '' END AS selectedAttribute
+        FROM CodeSet
+        WHERE CodeSet.CodeType = 'IISD Faculty Sprvsr'
+        ORDER BY CodeSet.UIDisplayOrder, CodeSet.DisplayValue
+        ;]
+        <option value="~(displayValue)" ~(selectedAttribute)>~(displayValue)</option>
+        [/tlist_sql]
+      </select></td>
+    </tr>
+    <tr id="iisdExtension_u_iisd_teachers_smartid">
+      <td class="bold">~[text:iisd_faculty_edit.extension.smartid]</td>
+      <td><input type="text" name="[Users.U_IISD_Teachers]SMARTID" value="~([Users.U_IISD_Teachers]SMARTID)"></td>
+    </tr>
+    <tr id="iisdExtension_u_iisd_teachers_work_location_secondary">
+      <td class="bold">~[text:iisd_faculty_edit.extension.work_location_secondary]</td>
+      <td><input type="text" name="[Users.U_IISD_Teachers]Work_Location_Secondary" value="~([Users.U_IISD_Teachers]Work_Location_Secondary)"></td>
+    </tr>
+    <tr id="iisdExtension_u_iisd_teachers_work_location_primary">
+      <td class="bold">~[text:iisd_faculty_edit.extension.work_location_primary]</td>
+      <td><input type="text" name="[Users.U_IISD_Teachers]Work_Location_Primary" value="~([Users.U_IISD_Teachers]Work_Location_Primary)"></td>
+    </tr>
+    <tr id="iisdExtension_u_iisd_teachers_mobile_carrier">
+      <td class="bold">~[text:iisd_faculty_edit.extension.mobile_carrier]</td>
+      <td><input type="text" name="[Users.U_IISD_Teachers]mobile_carrier" value="~([Users.U_IISD_Teachers]mobile_carrier)"></td>
+    </tr>
+    <tr id="iisdExtension_u_iisd_teachers_mobile_phone">
+      <td class="bold">~[text:iisd_faculty_edit.extension.mobile_phone]</td>
+      <td><input type="text" name="[Users.U_IISD_Teachers]mobile_phone" value="~([Users.U_IISD_Teachers]mobile_phone)"></td>
+    </tr>
+</tbody></table>
+<script src="/admin/iisd_faculty_edit/faculty-edit.js?v=26.12.48"></script>
+
+<script>
+  $j(function () {
+    $j("#infoTable tr").removeClass("oddRow evenRow");
+    $j("#infoTable").addClass("linkDescList");
+  });
+</script>

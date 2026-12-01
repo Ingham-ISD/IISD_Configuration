@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>IISD Faculty Edit Settings</title>
+  ~[wc:commonscripts]
+  <link href="/images/css/screen.css" rel="stylesheet" media="screen">
+  <link href="/images/css/print.css" rel="stylesheet" media="print">
+  <style>
+    #field-order {
+      max-width: 900px;
+      width: 100%;
+    }
+
+    #field-order .order-grabber {
+      cursor: grab;
+      font-size: 1.2em;
+      touch-action: none;
+    }
+
+    #field-order .order-grabber:active {
+      cursor: grabbing;
+    }
+
+    #field-order .field-access {
+      font-weight: bold;
+    }
+
+    #field-order .read-write {
+      color: #176b2c;
+    }
+
+    #field-order .read-only {
+      color: #8a4b08;
+    }
+
+    #field-order tr.dragging td {
+      opacity: 0.5;
+    }
+
+    #field-order tr.drag-target td {
+      background: #e8f2fb;
+    }
+
+    .column-group {
+      max-width: 900px;
+      margin: 0.75em 0;
+      padding: 0.75em;
+      border: 1px solid #bbb;
+    }
+
+    .column-group h4 {
+      margin: 0 0 0.5em;
+    }
+
+    .column-group table {
+      width: 100%;
+    }
+
+    .column-group .group-member-grabber {
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .column-group tr.drag-target td {
+      background: #e8f2fb;
+    }
+
+    .group-editor {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(12em, 1fr));
+      gap: 0.75em;
+      max-width: 900px;
+    }
+
+    .group-editor label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25em;
+    }
+
+    .field-editor {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(12em, 1fr));
+      gap: 0.75em;
+      max-width: 900px;
+    }
+
+    .field-editor label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25em;
+    }
+
+    .notice {
+      max-width: 900px;
+    }
+
+    .config-status {
+      margin-top: 0.75em;
+    }
+  </style>
+</head>
+
+<body>
+  ~[wc:admin_header_css]
+  <a href="/admin/home.html" target="_top">Start Page</a> &gt; Faculty Edit Settings
+  ~[wc:admin_navigation_css]
+  <div class="box-round">
+    <form action="/admin/changesrecorded.white.html" method="POST" id="faculty-config-form">
+      ~[if#MISCACCESS.security.pagemod=/admin/district/misc-district.html]
+      <h2>Faculty form fields</h2>
+      <p class="notice">Choose the order of the standard faculty fields and define additional field mappings. This page
+        stores configuration only; it does not create database columns or extension tables.</p>
+      <p class="notice">Title, Department, Program, and Supervised By dropdowns use the CodeTypes
+        <code>IISD Faculty Title</code>, <code>IISD Faculty Dept</code>, <code>IISD Faculty Program</code>, and
+        <code>IISD Faculty Sprvsr</code>. Create these CodeSets in PowerSchool; their values can be managed there later.
+      </p>
+      <h3>Column groups</h3>
+      <p class="notice">A group replaces its member fields in the main order. Existing headers are matched by exact
+        visible text in a <code>headerRow</code> row or by row ID; a new header can be generated when the group
+        is added. Only group header rows may be generated at runtime. Faculty field rows are moved complete.
+        Grouped columns can be
+        reordered within their group.</p>
+      <div class="group-editor">
+        <label>Group header text<input id="new-group-label" type="text" maxlength="80"></label>
+        <label>Header behavior
+          <select id="new-group-header-mode">
+            <option value="existing">Use matching existing header row</option>
+            <option value="existingId">Use existing header row ID</option>
+            <option value="new">Create a new header row</option>
+          </select>
+        </label>
+        <label>Existing header row ID<input id="new-group-header-id" type="text" maxlength="80"
+            placeholder="header row id"></label>
+      </div>
+      <p><button type="button" id="add-column-group">Add column group</button></p>
+      <div id="column-groups"></div>
+      <h3>Faculty field order</h3>
+      <p>Drag a field by its grabber to change the order. You can also focus a grabber and use the Up or Down arrow key.
+        Access labels describe the current faculty edit-page behavior. Extension fields use PowerSchool's standard
+        read/write field notation and default to a DCID join.</p>
+      <table class="grid" id="field-order">
+        <thead>
+          <tr>
+            <th scope="col">Order</th>
+            <th scope="col">Field</th>
+            <th scope="col">Access</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <h3>Add a field mapping</h3>
+      <div class="field-editor">
+        <label>Display label<input id="new-label" type="text" maxlength="80"></label>
+        <label>Field / column<input id="new-field" type="text" maxlength="64"></label>
+        <label>Source
+          <select id="new-source">
+            <option value="teacher">Teachers form field</option>
+            <option value="table">Related PowerSchool table</option>
+            <option value="extension">Extension table</option>
+          </select>
+        </label>
+        <label>Extension / source table<input id="new-table" type="text" maxlength="64"></label>
+        <label>Core table<input id="new-core-table" type="text" maxlength="64"></label>
+        <label>Join key<input id="new-join" type="text" maxlength="64" placeholder="DCID (extension default)"></label>
+        <label>Write-back column<input id="new-write" type="text" maxlength="64"></label>
+      </div>
+      <p><button type="button" id="add-field">Add mapping</button></p>
+      <h3>Additional mappings</h3>
+      <table class="grid" id="additional-fields">
+        <thead>
+          <tr>
+            <th>Label</th>
+            <th>Source</th>
+            <th>Field</th>
+            <th>Extension / source table</th>
+            <th>Core table</th>
+            <th>Join key</th>
+            <th>Write-back</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <h3>IISD custom faculty fields</h3>
+      <p class="notice">These fields are defined in the plugin's <code>user_schema_root</code> extension schema.
+        Department, Program, and Supervised By are always included as required faculty fields; the remaining extension
+        fields can be added to the mappings above.</p>
+      <table class="grid" id="extension-field-catalog">
+        <thead>
+          <tr>
+            <th>Field</th>
+            <th>Extension table</th>
+            <th>Core table</th>
+            <th>Alternate core table</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <p class="notice">Extension fields must have a complete server-rendered row template in both faculty page fragments so
+        PowerSchool can resolve their [coreTable.extensionName]fieldname references (for example
+        [Users.U_IISD_Teachers]Department). The three required dropdown fields are included
+        automatically; other schema fields have templates and can be added here. Extension tables default to joining by
+        DCID. Related-table mappings are saved as configuration metadata only and require a district-specific data
+        binding before they can be used on faculty forms; the fragments do not issue arbitrary SQL.</p>
+      <textarea id="iisd-config" name="[pref]iisd_faculty_edit_config" hidden></textarea>
+      <input type="hidden" name="ac" value="prim">
+      <div class="button-row">
+        ~[submitbutton]
+      </div>
+      <p id="config-status" class="config-status" role="status" aria-live="polite"></p>
+      [/if#MISCACCESS]
+    </form>
+  </div>
+  <script src="/admin/iisd_faculty_edit/config.js?v=26.12.48"></script>
+  ~[wc:admin_footer_css]
+</body>
+
+</html>

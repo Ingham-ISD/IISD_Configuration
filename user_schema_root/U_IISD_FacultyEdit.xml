@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<psExtension xmlns="http://www.powerschool.com" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.powerschool.com psextension.xsd">
+    <extensionname>U_IISD_Teachers</extensionname>
+    <extendedTable coreTable="SchoolStaff" dbTableName="U_IISD_SchoolStaff" comment="">
+        <field name="Supervised_By" type="String" length="40" comment="Supervised_By" alternateCoreTable="Teachers"/>
+    </extendedTable>
+    <extendedTable coreTable="Users" dbTableName="U_IISD_Users" comment="">
+        <field name="Program" type="String" length="50" comment="Program" alternateCoreTable="Teachers"/>
+        <field name="Department" type="String" length="50" comment="Department" alternateCoreTable="Teachers"/>
+        <field name="SMARTID" type="String" length="50" comment="SMARTID" alternateCoreTable="Teachers"/>
+        <field name="Work_Location_Secondary" type="String" length="40" comment="Work_Location_Secondary" alternateCoreTable="Teachers"/>
+        <field name="Work_Location_Primary" type="String" length="50" comment="Work_Location_Primary" alternateCoreTable="Teachers"/>
+        <field name="mobile_carrier" type="String" length="250" comment="mobile_carrier" alternateCoreTable="Teachers"/>
+        <field name="mobile_phone" type="String" length="12" comment="mobile_phone" alternateCoreTable="Teachers"/>
+    </extendedTable>
+</psExtension>

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "groups": [
+    {
+      "groupId": "group-ethnicity",
+      "label": "Federal Ethnicity and Race",
+      "headerMode": "existing",
+      "members": [
+        {
+          "fieldKey": "Ethnicity",
+          "rowIds": [
+            "TRFedEthnicity",
+            "TRRace",
+            "TREthnicity"
+          ]
+        }
+      ]
+    }
+  ]
+}

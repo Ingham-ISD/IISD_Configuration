@@ -1,0 +1,32 @@
+---
+name: recreate-iisd-faculty-edit
+description: "Recreate or rebuild the IISD Faculty Edit PowerSchool plugin from its architecture and runtime documentation."
+disable-model-invocation: true
+argument-hint: "Optional change or target environment details"
+---
+Recreate the IISD Faculty Edit PowerSchool plugin in the current workspace using the repository documentation as the specification:
+
+- [Architecture](../../docs/architecture.md)
+- [Field mappings and runtime contract](../../docs/field-mappings-and-runtime.md)
+- [Project README](../../README.md)
+
+Treat those files as the source of truth for the current intended behavior. First inspect the workspace and reuse existing files/patterns where present. If rebuilding from an empty workspace, create the documented package layout and implement the manifest, page catalog entry, extension schema, district settings page and script, faculty create/edit footer fragments, and shared faculty-page script.
+
+Requirements:
+
+- Match the documented default field order, preference name and JSON shape, mapping sources, validation/normalization, and extension-field catalog.
+- Show Column Groups before Faculty Field Order on the settings page.
+- Render the settings field order as a table with a drag-grabber column, field label/name column, and access-status column. Support drag-and-drop ordering and keyboard Up/Down reordering from the grabber, without arrow buttons.
+- Add configurable column groups that can match an existing `headerRow`/`headerrow` by exact visible text or row ID, or explicitly generate a new group header `<tr>` and `<td>` when configured to do so. This is the only runtime row/cell generation exception; native and extension field rows must be moved as complete existing rows. Group members must disappear from the main field order, replaced by their group; support reordering individual member rows inside each group (including multiple rows belonging to one field), detaching/re-adding a specific row, and dissolving groups/membership back into the main order.
+- Default extension-table mappings to join on `DCID` and expose extension fields as Read/Write through PowerSchool's `[coreTable.extensionName]fieldname` form notation (for example `[Users.U_IISD_Teachers]Department`). Use the schema's `<extensionname>` and each `<extendedTable coreTable="...">`; do not substitute `dbTableName` for the extension name.
+- Implement the settings form so order and mapping changes serialize to the PowerSchool preference.
+- On faculty create/edit pages, parse the saved configuration, locate only already-rendered teacher controls and move their complete existing rows, move complete server-rendered extension rows, and reorder matching rows as documented, including the complete ethnicity/race group. Never synthesize missing controls or field rows/cells; generating a new group header is permitted only when explicitly selected in the group configuration.
+- Resolve each configured column group on faculty pages by matching an existing server-rendered header row or generating the configured new header, then move the header with its member rows in the configured row-level `memberOrder`.
+- Include `web_root/admin/iisd_faculty_edit/default-column-groups.json` as a deployment-managed JSON file for default groups using either a header row ID or exact header text and ordered member entries. Each member uses a `fieldKey` and may include `rowIds` (exact IDs or ID suffixes) when explicit rows are required; without them, use the normal field lookup. The Ethnicity group explicitly targets the `TRFedEthnicity`, `TRRace`, and `TREthnicity` row ID suffixes. Load and merge deployed defaults automatically on settings and faculty pages, preserving saved choices and honoring disabled default IDs. Document the schema, example, stable group-ID behavior, and need to confirm row IDs against the target SIS markup.
+- Keep related-table mappings metadata-only. Do not invent arbitrary SQL or a generic related-table write-back mechanism.
+- Preserve PowerSchool page/permission conventions and use safe DOM/text APIs for configured labels. Validate identifiers before using them in form names or selectors.
+- Keep the plugin ZIP layout rooted at `plugin.xml`, `pagecataloging/`, `user_schema_root/`, and `web_root/`.
+- Include `scripts/Package-IISD-Faculty-Edit.ps1`, which increments the plugin patch version, synchronizes script and default-JSON cache-busting versions, validates the package contents, creates `archives/IISD_Faculty_Edit_v<version>.zip`, and retains the 10 most recently modified ZIPs in `archives/`.
+- Update documentation if implementation details must intentionally differ. Do not silently relax the documented safety or persistence boundaries.
+
+After implementation, inspect the complete resulting tree, validate JSON and XML syntax with available tools, run any relevant project checks, and report what was created, what was validated, and which behaviors still require verification in a non-production PowerSchool instance. Do not claim SIS integration or persistence has been tested unless it actually was.

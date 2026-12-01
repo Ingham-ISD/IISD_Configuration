@@ -1,0 +1,21 @@
+{
+  "pages": [
+    {
+      "htmlID": "navIISDCustomizations",
+      "title": "IISD Customizations",
+      "sortOrder": 100,
+      "version": "0.1.0",
+      "parentHTMLID": "navSystemManagementCustomizations",
+      "children": [
+        {
+          "htmlID": "iisd-faculty-edit-settings",
+          "title": "Faculty Edit Settings",
+          "sortOrder": 10,
+          "pageURL": "/admin/iisd_faculty_edit/settings.html",
+          "districtLevelContext": 0,
+          "version": "0.1.0"
+        }
+      ]
+    }
+  ]
+}

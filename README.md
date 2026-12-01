@@ -1,0 +1,36 @@
+# IISD Faculty Edit
+
+PowerSchool SIS plugin package for configurable field ordering on the faculty create and edit pages.
+
+## Package layout
+
+- `plugin.xml` is the PowerSchool plugin manifest.
+- `pagecataloging/iisdFacultyEditNav.json` adds the district settings page under System Management customizations.
+- `web_root/admin/iisd_faculty_edit/settings.html` and `config.js` provide the district preference-backed configuration page.
+- `web_root/admin/iisd_faculty_edit/default-column-groups.json` seeds default field groups by faculty header text/row ID and member field/row IDs (including multiple row-ID suffixes for a field); it is loaded automatically on settings and faculty pages.
+- `web_root/admin/faculty/new.iisd_faculty_edit.content.footer.txt` and `edit.iisd_faculty_edit.content.footer.txt` are the faculty page fragments.
+- `MessageKeys/iisd_faculty_edit.US_en.properties` supplies default English labels for extension fields referenced with PowerSchool `~[text:key]` tokens. Add translated locale files alongside it as needed.
+- `user_schema_root/U_IISD_FacultyEdit.xml` defines the IISD extension fields listed in the settings page catalog.
+- `scripts/Package-IISD-Faculty-Edit.ps1` increments the plugin patch version and creates a version-named install ZIP.
+
+Edit `web_root/admin/iisd_faculty_edit/default-column-groups.json` to configure groups that should be added automatically when the plugin is deployed. Each group names an existing header row by ID and lists field keys with their row IDs. Run `.\scripts\Package-IISD-Faculty-Edit.ps1` in PowerShell to increment the patch component of the plugin version, update all script cache-busting query versions, and build `archives\IISD_Faculty_Edit_v<version>.zip`. The script validates the packaged files, moves prior root-level IISD Faculty Edit ZIPs into `archives\`, and retains only the 10 most recently modified ZIPs there. Install the generated ZIP through Plugin Management.
+
+## Architecture and recreation docs
+
+- [Architecture](docs/architecture.md) describes the components, data flow, deployment, and validation expectations.
+- [Field mappings and runtime contract](docs/field-mappings-and-runtime.md) documents the saved preference shape and mapping behavior.
+- [Recreate IISD Faculty Edit prompt](.github/prompts/recreate-iisd-faculty-edit.prompt.md) is a VS Code workspace prompt that uses those docs to rebuild the plugin.
+
+## Current behavior and extension boundary
+
+Plugin JavaScript uses PowerSchool's provided RequireJS `jquery` module and `$j` alias wherever possible, including on the district settings page. Prefer `$j` for DOM selection, updates, values, and event handlers instead of global jQuery/`$` or native DOM APIs.
+
+The settings page displays faculty fields in a table with a drag grabber, field label/name, and read/write status. Reorder fields by dragging or by focusing a grabber and pressing Up/Down; there are no arrow buttons.
+
+Column groups can match an existing `headerRow`/`headerrow` by its exact visible text or ID, or create a new header row when configured to do so. Runtime-generated markup is limited to these explicitly requested group header rows; faculty field rows are still moved complete. The deployment defaults include an Ethnicity and Race group matched to the `Federal Ethnicity and Race` header. Reorder individual child rows inside a group; Ethnicity's Hispanic/Latino, Race, and Reporting Ethnicity rows can each be moved or removed independently, then re-added from the group's Add column list. Grouped fields are represented by the group in the main order instead of appearing individually.
+
+The settings page stores the standard field order and additional field mapping metadata in a PowerSchool preference. Its order list includes standard fields and every saved additional mapping, along with an access indicator. Native faculty fields, teacher mappings, and extension mappings are labeled Read/Write; related-table mappings are Read-only until a data binding is implemented. Department, Program, and Supervised By are always included as required extension mappings, including for previously saved preferences. Extension fields use server-rendered `[coreTable.extensionName]fieldname` references in both faculty page fragments; for example, Department is `[Users.U_IISD_Teachers]Department`. PowerSchool resolves these names before runtime; the extension name comes from the schema's `<extensionname>`, while each `dbTableName` is database metadata. Extension mappings default to joining by `DCID`. Title, Department, Program, and Supervised By use PowerSchool CodeSets; create the CodeTypes listed in the [field-mapping documentation](docs/field-mappings-and-runtime.md#codeset-dropdowns) and manage their values in PowerSchool. The single Ethnicity order item represents the entire ethnicity/race group on the faculty page: the Federal Ethnicity and Race header, Hispanic/Latino selection, race selection, and reporting ethnicity. The fragments use PowerSchool's RequireJS `jquery` module and `$j` document-ready callback, wait 500 ms using the jQuery effects queue, and order matching rows by ID, positioning each row after its predecessor with jQuery `.after()`. On the faculty edit page, row IDs and PowerSchool validation keys are used because the actual input `name` values can be generated IDs rather than database field names. Teacher mappings only locate existing PowerSchool-rendered controls and move their complete rows; they do not create missing controls or table cells. Extension rows are moved complete from hidden fragment tables; each source row has ID `iisdExtension_<lowercase extension name>_<lowercase field>`, and its server-rendered control names/IDs are retained. Legacy mappings that saved an extended-table `dbTableName` are normalized to the extension name when loaded. New group headers are generated as a separate, explicit exception. Add an ID-addressable complete row to both fragments for each extension schema field that should be available on the faculty forms.
+
+Related-table mappings are stored but are not queried or written by the fragments. PowerSchool does not provide a safe generic form-post contract for arbitrary related tables, so a district-specific data binding must be added after the actual source table, relationship, write-back rules, and validation are known. Extension mappings use PowerSchool's standard read/write `[coreTable.extensionName]fieldname` notation; the scaffold does not issue arbitrary SQL. Teacher mappings only locate and reorder controls already rendered by PowerSchool; they do not synthesize missing controls or table cells.
+
+Test the fragments in a non-production PowerSchool 25+ instance before deployment. Faculty page markup and accepted field names can vary by version and district customizations.
