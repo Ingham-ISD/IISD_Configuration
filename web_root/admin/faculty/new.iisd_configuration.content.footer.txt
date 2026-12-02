@@ -15,7 +15,7 @@
 </div>
 <table id="iisd-faculty-extension-templates" style="display:none"><tbody>
     <tr id="iisdExtension_u_iisd_teachers_department">
-      <td class="bold">~[text:iisd_faculty_edit.extension.department]</td>
+      <td class="bold">~[text:iisd_configuration.extension.department]</td>
       <td><select name="[Users.U_IISD_Teachers]Department">
         <option value=""></option>
         ~[tlist_sql;
@@ -30,7 +30,7 @@
       </select></td>
     </tr>
     <tr id="iisdExtension_u_iisd_teachers_program">
-      <td class="bold">~[text:iisd_faculty_edit.extension.program]</td>
+      <td class="bold">~[text:iisd_configuration.extension.program]</td>
       <td><select name="[Users.U_IISD_Teachers]Program">
         <option value=""></option>
         ~[tlist_sql;
@@ -45,7 +45,7 @@
       </select></td>
     </tr>
     <tr id="iisdExtension_u_iisd_teachers_supervised_by">
-      <td class="bold">~[text:iisd_faculty_edit.extension.supervised_by]</td>
+      <td class="bold">~[text:iisd_configuration.extension.supervised_by]</td>
       <td><select name="[SchoolStaff.U_IISD_Teachers]Supervised_By">
         <option value=""></option>
         ~[tlist_sql;
@@ -60,23 +60,23 @@
       </select></td>
     </tr>
     <tr id="iisdExtension_u_iisd_teachers_smartid">
-      <td class="bold">~[text:iisd_faculty_edit.extension.smartid]</td>
+      <td class="bold">~[text:iisd_configuration.extension.smartid]</td>
       <td><input type="text" name="[Users.U_IISD_Teachers]SMARTID" value="~([Users.U_IISD_Teachers]SMARTID)"></td>
     </tr>
     <tr id="iisdExtension_u_iisd_teachers_work_location_secondary">
-      <td class="bold">~[text:iisd_faculty_edit.extension.work_location_secondary]</td>
+      <td class="bold">~[text:iisd_configuration.extension.work_location_secondary]</td>
       <td><input type="text" name="[Users.U_IISD_Teachers]Work_Location_Secondary" value="~([Users.U_IISD_Teachers]Work_Location_Secondary)"></td>
     </tr>
     <tr id="iisdExtension_u_iisd_teachers_work_location_primary">
-      <td class="bold">~[text:iisd_faculty_edit.extension.work_location_primary]</td>
+      <td class="bold">~[text:iisd_configuration.extension.work_location_primary]</td>
       <td><input type="text" name="[Users.U_IISD_Teachers]Work_Location_Primary" value="~([Users.U_IISD_Teachers]Work_Location_Primary)"></td>
     </tr>
     <tr id="iisdExtension_u_iisd_teachers_mobile_carrier">
-      <td class="bold">~[text:iisd_faculty_edit.extension.mobile_carrier]</td>
+      <td class="bold">~[text:iisd_configuration.extension.mobile_carrier]</td>
       <td><input type="text" name="[Users.U_IISD_Teachers]mobile_carrier" value="~([Users.U_IISD_Teachers]mobile_carrier)"></td>
     </tr>
     <tr id="iisdExtension_u_iisd_teachers_mobile_phone">
-      <td class="bold">~[text:iisd_faculty_edit.extension.mobile_phone]</td>
+      <td class="bold">~[text:iisd_configuration.extension.mobile_phone]</td>
       <td><input type="text" name="[Users.U_IISD_Teachers]mobile_phone" value="~([Users.U_IISD_Teachers]mobile_phone)"></td>
     </tr>
 </tbody></table>
