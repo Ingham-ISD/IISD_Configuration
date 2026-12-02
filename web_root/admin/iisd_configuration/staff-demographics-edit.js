@@ -447,7 +447,7 @@ require(["jquery"], function ($j) {
           if (fieldName === "Ethnicity") {
             // Ethnicity is a visual group made of a header and multiple controls, not one row.
             if (includeEthnicityHeader !== false) {
-              $j("tr.headerrow, tr.headerRow").filter(function () {
+              $j("tr.headerRow").filter(function () {
                 return $j(this).text().replace(/\s+/g, " ").trim() === "Federal Ethnicity and Race";
               }).each(function () {
                 knownRows.push($j(this));
@@ -582,7 +582,7 @@ require(["jquery"], function ($j) {
             if ($headerById.length) groupRows.push($headerById);
             else console.warn("IISD Faculty Edit: configured header row ID was not found:", group.headerRowId);
           } else if (group.headerMode === "existing") {
-            $j("tr.headerrow, tr.headerRow").filter(function () {
+            $j("tr.headerRow").filter(function () {
               return $j(this).text().replace(/\s+/g, " ").trim() === group.label.trim();
             }).each(function () {
               groupRows.push($j(this));
@@ -598,14 +598,14 @@ require(["jquery"], function ($j) {
               // administrator-selected new group. Derive the span from an existing form row,
               // and use .text() so the configured label is rendered as text, not markup.
               var columnCount = 0;
-              $facultyTableBody.children("tr").not(".headerrow, .headerRow").first().children("td, th").each(function () {
+              $facultyTableBody.children("tr").not(".headerRow").first().children("td, th").each(function () {
                 var span = parseInt($j(this).attr("colspan"), 10);
                 columnCount += span > 0 ? span : 1;
               });
               if (!columnCount) columnCount = 2;
               $generatedHeader = $j("<tr>")
                 .attr("id", generatedHeaderId)
-                .addClass("headerrow iisd-faculty-edit-generated-header")
+                .addClass("headerRow iisd-faculty-edit-generated-header")
                 .append($j("<td>").attr("colspan", columnCount).text(group.label));
               $facultyTableBody.append($generatedHeader);
             }
