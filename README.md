@@ -19,7 +19,7 @@ Edit `web_root/admin/iisd_configuration/default-column-groups-staff-demographics
 
 - [Architecture](docs/architecture.md) describes the components, data flow, deployment, and validation expectations.
 - [Field mappings and runtime contract](docs/field-mappings-and-runtime.md) documents the saved preference shape and mapping behavior.
-- [Recreate IISD Configuration prompt](.github/skills/recreate-iisd-faculty-edit/SKILL.md) is a VS Code workspace prompt that uses those docs to rebuild the plugin.
+- [Recreate IISD Configuration prompt](.github/skills/recreate_IISD_Configuration.md) is a VS Code workspace prompt that uses those docs to rebuild the plugin.
 
 ## Current behavior and extension boundary
 

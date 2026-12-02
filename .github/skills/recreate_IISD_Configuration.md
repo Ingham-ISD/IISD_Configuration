@@ -1,10 +1,10 @@
 ---
-name: recreate-iisd-faculty-edit
-description: "Recreate or rebuild the IISD Faculty Edit PowerSchool plugin from its architecture and runtime documentation."
+name: recreate-iisd-configuration
+description: "Recreate or rebuild the IISD Configuration PowerSchool plugin from its architecture and runtime documentation."
 disable-model-invocation: true
 argument-hint: "Optional change or target environment details"
 ---
-Recreate the IISD Faculty Edit PowerSchool plugin in the current workspace using the repository documentation as the specification:
+Recreate the IISD Configuration PowerSchool plugin in the current workspace using the repository documentation as the specification:
 
 - [Architecture](../../docs/architecture.md)
 - [Field mappings and runtime contract](../../docs/field-mappings-and-runtime.md)
