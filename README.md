@@ -34,3 +34,7 @@ The settings page stores the standard field order, read-only field keys, and add
 Related-table mappings are stored but are not queried or written by the fragments. PowerSchool does not provide a safe generic form-post contract for arbitrary related tables, so a district-specific data binding must be added after the actual source table, relationship, write-back rules, and validation are known. Extension mappings use PowerSchool's standard read/write `[coreTable.extensionName]fieldname` notation; the scaffold does not issue arbitrary SQL. Teacher mappings only locate and reorder controls already rendered by PowerSchool; they do not synthesize missing controls or table cells.
 
 Test the fragments in a non-production PowerSchool 25+ instance before deployment. Faculty page markup and accepted field names can vary by version and district customizations.
+
+## License
+
+This project is licensed under the MIT License. See the LICENSE file for details.
