@@ -5,15 +5,15 @@ PowerSchool SIS plugin package for configurable field ordering on the faculty cr
 ## Package layout
 
 - `plugin.xml` is the PowerSchool plugin manifest.
-- `pagecataloging/iisdFacultyEditNav.json` adds the district settings page under System Management customizations.
-- `web_root/admin/iisd_faculty_edit/settings_faculty_demographics.html` and `config.js` provide the district preference-backed configuration page.
-- `web_root/admin/iisd_faculty_edit/default-column-groups.json` seeds default field groups by faculty header text/row ID and member field/row IDs (including multiple row-ID suffixes for a field); it is loaded automatically on settings and faculty pages.
-- `web_root/admin/faculty/new.iisd_faculty_edit.content.footer.txt` and `edit.iisd_faculty_edit.content.footer.txt` are the faculty page fragments.
-- `MessageKeys/iisd_faculty_edit.US_en.properties` supplies default English labels for extension fields referenced with PowerSchool `~[text:key]` tokens. Add translated locale files alongside it as needed.
-- `user_schema_root/U_IISD_FacultyEdit.xml` defines the IISD extension fields listed in the settings page catalog.
-- `scripts/Package-IISD-Faculty-Edit.ps1` increments the plugin patch version and creates a version-named install ZIP.
+- `pagecataloging/iisdConfiguration.json` adds the district settings page under System Management customizations.
+- `web_root/admin/iisd_configuration/settings_staff_demographics.html` and `config-staff-demographics.js` provide the district preference-backed configuration page.
+- `web_root/admin/iisd_configuration/default-column-groups-staff-demographics.json` seeds default field groups by faculty header text/row ID and member field/row IDs (including multiple row-ID suffixes for a field); it is loaded automatically on settings and faculty pages.
+- `web_root/admin/faculty/new.iisd_configuration.content.footer.txt` and `edit.iisd_configuration.content.footer.txt` are the faculty page fragments.
+- `MessageKeys/iisd_configuration.US_en.properties` supplies default English labels for extension fields referenced with PowerSchool `~[text:key]` tokens. Add translated locale files alongside it as needed.
+- `user_schema_root/U_IISD_Teachers.xml` defines the IISD extension fields listed in the settings page catalog.
+- `scripts/Package-IISD-Configuration.ps1` increments the plugin patch version and creates a version-named install ZIP.
 
-Edit `web_root/admin/iisd_faculty_edit/default-column-groups.json` to configure groups that should be added automatically when the plugin is deployed. Each group names an existing header row by ID and lists field keys with their row IDs. Run `.\scripts\Package-IISD-Faculty-Edit.ps1` in PowerShell to increment the patch component of the plugin version, update all script cache-busting query versions, and build `archives\IISD_Faculty_Edit_v<version>.zip`. The script validates the packaged files, moves prior root-level IISD Faculty Edit ZIPs into `archives\`, and retains only the 10 most recently modified ZIPs there. Install the generated ZIP through Plugin Management.
+Edit `web_root/admin/iisd_configuration/default-column-groups-staff-demographics.json` to configure groups that should be added automatically when the plugin is deployed. Each group names an existing header row by ID and lists field keys with their row IDs. Run `.\scripts\Package-IISD-Configuration.ps1` in PowerShell to increment the patch component of the plugin version, update all script cache-busting query versions, and build `archives\IISD_Faculty_Edit_v<version>.zip`. The script validates the packaged files, moves prior root-level IISD Faculty Edit ZIPs into `archives\`, and retains only the 10 most recently modified ZIPs there. Install the generated ZIP through Plugin Management.
 
 ## Architecture and recreation docs
 

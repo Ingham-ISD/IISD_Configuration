@@ -249,7 +249,7 @@
         automatically; other schema fields have templates and can be added here. Extension tables default to joining by
         DCID. Related-table mappings are saved as configuration metadata only and require a district-specific data
         binding before they can be used on faculty forms; the fragments do not issue arbitrary SQL.</p>
-      <textarea id="iisd-config" name="[pref]iisd_faculty_edit_config" hidden></textarea>
+      <textarea id="iisd-config" name="[pref]iisd_staff_demographics_config" hidden></textarea>
       <input type="hidden" name="ac" value="prim">
       <div class="button-row">
         ~[submitbutton]
@@ -258,7 +258,7 @@
       [/if#MISCACCESS]
     </form>
   </div>
-  <script src="/admin/iisd_faculty_edit/config.js?v=26.12.48"></script>
+  <script src="/admin/iisd_configuration/config-staff-demographics.js?v=26.12.48"></script>
   ~[wc:admin_footer_css]
 </body>
 

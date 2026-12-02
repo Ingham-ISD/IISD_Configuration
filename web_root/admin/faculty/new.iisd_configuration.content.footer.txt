@@ -1,4 +1,4 @@
-<textarea id="iisd-faculty-edit-config" hidden>~[pref:iisd_faculty_edit_config]</textarea>
+<textarea id="iisd-faculty-edit-config" hidden>~[pref:iisd_staff_demographics_config]</textarea>
 <div id="iisd-faculty-code-sets" hidden>
   <select data-code-set="IISD Faculty Title">
     <option value=""></option>
@@ -80,11 +80,10 @@
       <td><input type="text" name="[Users.U_IISD_Teachers]mobile_phone" value="~([Users.U_IISD_Teachers]mobile_phone)"></td>
     </tr>
 </tbody></table>
-<script src="/admin/iisd_faculty_edit/faculty-edit.js?v=26.12.48"></script>
+<script src="/admin/iisd_configuration/staff-demographics-edit.js?v=26.12.48"></script>
 
 <script>
   $j(function () {
-    $j("#infoTable tr").removeClass("oddRow evenRow");
-    $j("#infoTable").addClass("linkDescList");
+    $j("table.linkDescList tr").removeClass("oddRow evenRow");
   });
 </script>

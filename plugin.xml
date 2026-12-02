@@ -3,8 +3,8 @@
 	xmlns="http://plugin.powerschool.pearson.com"
 	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xsi:schemaLocation="http://plugin.powerschool.pearson.com plugin.xsd"
-	name="IISD Faculty Edit"
-  description="Configurable faculty form field ordering and extensions."
+	name="IISD Configuration"
+	description="Configurable form field ordering (native and extension)."
 	version="26.12.48"
 >
 	<autoinstall required="true">

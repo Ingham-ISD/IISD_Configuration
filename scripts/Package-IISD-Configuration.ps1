@@ -14,17 +14,17 @@ $parts = $currentVersion.Split(".")
 $patch = [int]::Parse($parts[2], [Globalization.CultureInfo]::InvariantCulture)
 $nextVersion = "{0}.{1}.{2}" -f $parts[0], $parts[1], ($patch + 1)
 $archivesDirectory = Join-Path $projectRoot "archives"
-$archivePath = Join-Path $archivesDirectory "IISD_Faculty_Edit_v$nextVersion.zip"
+$archivePath = Join-Path $archivesDirectory "IISD_Configuration_v$nextVersion.zip"
 if (Test-Path -LiteralPath $archivePath) {
     throw "The output archive already exists: $archivePath"
 }
 
 $cacheVersionFiles = @(
-    "web_root\admin\iisd_faculty_edit\settings_faculty_demographics.html",
-    "web_root\admin\iisd_faculty_edit\config.js",
-    "web_root\admin\iisd_faculty_edit\faculty-edit.js",
-    "web_root\admin\faculty\edit.iisd_faculty_edit.content.footer.txt",
-    "web_root\admin\faculty\new.iisd_faculty_edit.content.footer.txt"
+    "web_root\admin\iisd_configuration\settings_staff_demographics.html",
+    "web_root\admin\iisd_configuration\config-staff-demographics.js",
+    "web_root\admin\iisd_configuration\staff-demographics-edit.js",
+    "web_root\admin\faculty\edit.iisd_configuration.content.footer.txt",
+    "web_root\admin\faculty\new.iisd_configuration.content.footer.txt"
 )
 $documentationFiles = @(
     "docs\architecture.md",
@@ -49,12 +49,12 @@ foreach ($relativePath in $documentationFiles) {
     $updatedFiles[$relativePath] = $content.Replace($currentVersion, $nextVersion)
 }
 
-$temporaryArchivePath = Join-Path $projectRoot ".IISD_Faculty_Edit_v$nextVersion.building.zip"
+$temporaryArchivePath = Join-Path $projectRoot ".IISD_Configuration_v$nextVersion.building.zip"
 if (Test-Path -LiteralPath $temporaryArchivePath) {
     throw "Temporary build archive already exists: $temporaryArchivePath"
 }
 
-$rootArchives = @(Get-ChildItem -LiteralPath $projectRoot -File -Filter "IISD_Faculty_Edit*.zip")
+$rootArchives = @(Get-ChildItem -LiteralPath $projectRoot -File -Filter "IISD_Configuration*.zip")
 foreach ($rootArchive in $rootArchives) {
     $archiveDestination = Join-Path $archivesDirectory $rootArchive.Name
     if (Test-Path -LiteralPath $archiveDestination) {
@@ -90,15 +90,15 @@ try {
         $entryNames = $entries | ForEach-Object { $_.FullName }
         $requiredEntries = @(
             "plugin.xml",
-            "MessageKeys/iisd_faculty_edit.US_en.properties",
-            "pagecataloging/iisdFacultyEditNav.json",
-            "user_schema_root/U_IISD_FacultyEdit.xml",
-            "web_root/admin/iisd_faculty_edit/settings_faculty_demographics.html",
-            "web_root/admin/iisd_faculty_edit/default-column-groups.json",
-            "web_root/admin/iisd_faculty_edit/config.js",
-            "web_root/admin/iisd_faculty_edit/faculty-edit.js",
-            "web_root/admin/faculty/edit.iisd_faculty_edit.content.footer.txt",
-            "web_root/admin/faculty/new.iisd_faculty_edit.content.footer.txt"
+            "MessageKeys/iisd_configuration.US_en.properties",
+            "pagecataloging/iisdConfiguration.json",
+            "user_schema_root/U_IISD_Teachers.xml",
+            "web_root/admin/iisd_configuration/settings_staff_demographics.html",
+            "web_root/admin/iisd_configuration/default-column-groups-staff-demographics.json",
+            "web_root/admin/iisd_configuration/config-staff-demographics.js",
+            "web_root/admin/iisd_configuration/staff-demographics-edit.js",
+            "web_root/admin/faculty/edit.iisd_configuration.content.footer.txt",
+            "web_root/admin/faculty/new.iisd_configuration.content.footer.txt"
         )
         foreach ($requiredEntry in $requiredEntries) {
             if ($entryNames -notcontains $requiredEntry) {
@@ -106,7 +106,7 @@ try {
             }
         }
 
-        $defaultGroupsEntry = $archive.GetEntry("web_root/admin/iisd_faculty_edit/default-column-groups.json")
+        $defaultGroupsEntry = $archive.GetEntry("web_root/admin/iisd_configuration/default-column-groups-staff-demographics.json")
         $defaultGroupsReader = [System.IO.StreamReader]::new($defaultGroupsEntry.Open())
         try {
             $defaultGroupsConfig = $defaultGroupsReader.ReadToEnd() | ConvertFrom-Json
