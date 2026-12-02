@@ -9,7 +9,7 @@ PowerSchool SIS plugin package for configurable field ordering on the faculty cr
 - `web_root/admin/iisd_configuration/settings_staff_demographics.html` and `config-staff-demographics.js` provide the district preference-backed configuration page.
 - `web_root/admin/iisd_configuration/default-column-groups-staff-demographics.json` seeds default field groups by faculty header text/row ID and member field/row IDs (including multiple row-ID suffixes for a field); it is loaded automatically on settings and faculty pages.
 - `web_root/admin/faculty/new.iisd_configuration.content.footer.txt` and `edit.iisd_configuration.content.footer.txt` are the faculty page fragments.
-- `MessageKeys/iisd_configuration.US_en.properties` supplies default English labels for extension fields referenced with PowerSchool `~[text:key]` tokens. Add translated locale files alongside it as needed.
+- `MessageKeys/iisd_configuration.US_en.properties` supplies default English labels. Page-catalog titles in `pagecataloging/iisdConfiguration.json` use the MessageKey alone; extension fields in faculty fragments use PowerSchool `~[text:key]` tokens. Add translated locale files alongside it as needed.
 - `user_schema_root/U_IISD_Teachers.xml` defines the IISD extension fields listed in the settings page catalog.
 - `scripts/Package-IISD-Configuration.ps1` increments the plugin patch version and creates a version-named install ZIP.
 
