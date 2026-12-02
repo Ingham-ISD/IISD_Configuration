@@ -26,54 +26,6 @@
       font-weight: bold;
     }
 
-    .access-toggle-label {
-      align-items: center;
-      display: inline-flex;
-      gap: 0.4em;
-    }
-
-    .access-toggle {
-      appearance: none;
-      background: #176b2c;
-      border: 0;
-      border-radius: 1em;
-      cursor: pointer;
-      height: 1.25em;
-      margin: 0;
-      position: relative;
-      width: 2.4em;
-    }
-
-    .access-toggle::before {
-      background: #fff;
-      border-radius: 50%;
-      content: "";
-      height: 0.95em;
-      left: 0.15em;
-      position: absolute;
-      top: 0.15em;
-      transition: transform 0.15s ease;
-      width: 0.95em;
-    }
-
-    .access-toggle:checked {
-      background: #8a4b08;
-    }
-
-    .access-toggle:checked::before {
-      transform: translateX(1.15em);
-    }
-
-    .access-toggle:focus-visible {
-      outline: 2px solid #1a73e8;
-      outline-offset: 2px;
-    }
-
-    .access-toggle:disabled {
-      cursor: not-allowed;
-      opacity: 0.7;
-    }
-
     #field-order .access-summary {
       color: #555;
     }
@@ -157,15 +109,19 @@
       <p class="notice">Choose the order of the standard faculty fields and define additional field mappings. This page
         stores configuration only; it does not create database columns or extension tables.</p>
       <p class="notice">Title, Department, Program, and Supervised By dropdowns use the CodeTypes
-        <code>IISD Faculty Title</code>, <code>IISD Faculty Dept</code>, <code>IISD Faculty Program</code>, and
-        <code>IISD Faculty Sprvsr</code>. Create these CodeSets in PowerSchool; their values can be managed there later.
+        <ul>
+          <li>IISD Faculty Title</li>
+          <li>IISD Faculty Dept</li>
+          <li>IISD Faculty Program</li>
+          <li>IISD Faculty Sprvsr</li>
+        </ul>
+        Create these CodeSets in PowerSchool; their values can be managed there later.
       </p>
       <h3>Column groups</h3>
       <p class="notice">A group replaces its member fields in the main order. Existing headers are matched by exact
-        visible text in a <code>headerRow</code> row or by row ID; a new header can be generated when the group
+        visible text in a row with a <code>headerRow</code> class (case-insensitive) or by row ID; a new header can be generated when the group
         is added. Only group header rows may be generated at runtime. Faculty field rows are moved complete.
-        Grouped columns can be
-        reordered within their group.</p>
+        Grouped columns can be reordered within their group.</p>
       <div class="group-editor">
         <label>Group header text<input id="new-group-label" type="text" maxlength="80"></label>
         <label>Header behavior
@@ -182,7 +138,8 @@
       <div id="column-groups"></div>
       <h3>Faculty field order</h3>
       <p>Drag a field by its grabber to change the order. You can also focus a grabber and use the Up or Down arrow key.
-        Access labels describe the current faculty edit-page behavior. Extension fields use PowerSchool's standard
+        Choose Read/Write, Read-only, or Hidden for each field. Hidden rows remain enabled and their values are submitted;
+        hiding is not a security restriction. Extension fields use PowerSchool's standard
         read/write field notation and default to a DCID join.</p>
       <table class="grid" id="field-order">
         <thead>
@@ -258,7 +215,7 @@
       [/if#MISCACCESS]
     </form>
   </div>
-  <script src="/admin/iisd_configuration/config-staff-demographics.js?v=26.12.51"></script>
+  <script src="/admin/iisd_configuration/config-staff-demographics.js?v=26.12.54"></script>
   ~[wc:admin_footer_css]
 </body>
 

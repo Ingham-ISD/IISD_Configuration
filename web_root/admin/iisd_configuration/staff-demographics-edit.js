@@ -416,6 +416,10 @@ require(["jquery"], function ($j) {
         // Remove unused source rows after configured rows have been moved into the form.
         $j("#iisd-faculty-extension-templates").remove();
 
+        function isHeaderRow() {
+          return /(?:^|\s)headerrow(?:\s|$)/i.test($j(this).attr("class") || "");
+        }
+
         /**
          * Resolve an order/group member key to matching table rows.
          * Prefer explicit row IDs, then plugin-created mapping IDs, known page IDs, and finally
@@ -447,7 +451,7 @@ require(["jquery"], function ($j) {
           if (fieldName === "Ethnicity") {
             // Ethnicity is a visual group made of a header and multiple controls, not one row.
             if (includeEthnicityHeader !== false) {
-              $j("tr.headerRow").filter(function () {
+              $j("tr").filter(isHeaderRow).filter(function () {
                 return $j(this).text().replace(/\s+/g, " ").trim() === "Federal Ethnicity and Race";
               }).each(function () {
                 knownRows.push($j(this));
@@ -548,17 +552,51 @@ require(["jquery"], function ($j) {
           });
         }
 
-        if (Array.isArray(config.readOnlyFields)) {
-          config.readOnlyFields.forEach(function (fieldKey) {
+        function applyFieldAccess(fieldKeys, hidden) {
+          if (!Array.isArray(fieldKeys)) return;
+          fieldKeys.forEach(function (fieldKey) {
             if (typeof fieldKey !== "string") return;
-            var mapping = getMappingByOrderKey(fieldKey);
+            var rowEntry = getGroupRowOrderEntry(fieldKey);
+            var mapping = getMappingByOrderKey(rowEntry ? rowEntry.fieldKey : fieldKey);
             if (mapping && mapping.source === "table") return;
-            var readOnlyRows = getRowsByFieldName(fieldKey);
-            if (!readOnlyRows.length) {
-              console.warn("IISD Faculty Edit: configured read-only field was not found:", fieldKey);
+            var rows = rowEntry
+              ? getRowsByFieldName(rowEntry.fieldKey, false, [rowEntry.rowId])
+              : getRowsByFieldName(fieldKey, !hidden);
+            if (!rows.length) {
+              console.warn("IISD Faculty Edit: configured " + (hidden ? "hidden" : "read-only") +
+                " field was not found:", fieldKey);
               return;
             }
-            setRowsReadOnly(readOnlyRows);
+            if (hidden) {
+              rows.forEach(function ($row) { $row.hide(); });
+            } else {
+              setRowsReadOnly(rows);
+            }
+          });
+        }
+        applyFieldAccess(config.readOnlyFields, false);
+        applyFieldAccess(config.hiddenFields, true);
+
+        var groupHeaderStates = [];
+        function recordGroupHeaderVisibility(headers, members) {
+          var allHidden = members.length > 0 && members.every(function ($row) {
+            return $row.css("display") === "none";
+          });
+          headers.forEach(function ($header) {
+            var state = groupHeaderStates.filter(function (entry) {
+              return entry.row[0] === $header[0];
+            })[0];
+            if (state) {
+              state.allHidden = state.allHidden && allHidden;
+            } else {
+              groupHeaderStates.push({ row: $header, allHidden: allHidden });
+            }
+          });
+        }
+
+        function hideFullyHiddenGroupHeaders() {
+          groupHeaderStates.forEach(function (state) {
+            if (state.allHidden) state.row.hide();
           });
         }
 
@@ -582,7 +620,7 @@ require(["jquery"], function ($j) {
             if ($headerById.length) groupRows.push($headerById);
             else console.warn("IISD Faculty Edit: configured header row ID was not found:", group.headerRowId);
           } else if (group.headerMode === "existing") {
-            $j("tr.headerRow").filter(function () {
+            $j("tr").filter(isHeaderRow).filter(function () {
               return $j(this).text().replace(/\s+/g, " ").trim() === group.label.trim();
             }).each(function () {
               groupRows.push($j(this));
@@ -598,14 +636,14 @@ require(["jquery"], function ($j) {
               // administrator-selected new group. Derive the span from an existing form row,
               // and use .text() so the configured label is rendered as text, not markup.
               var columnCount = 0;
-              $facultyTableBody.children("tr").not(".headerRow").first().children("td, th").each(function () {
+              $facultyTableBody.children("tr").not(isHeaderRow).first().children("td, th").each(function () {
                 var span = parseInt($j(this).attr("colspan"), 10);
                 columnCount += span > 0 ? span : 1;
               });
               if (!columnCount) columnCount = 2;
               $generatedHeader = $j("<tr>")
                 .attr("id", generatedHeaderId)
-                .addClass("headerRow iisd-faculty-edit-generated-header")
+                .addClass("headerrow iisd-faculty-edit-generated-header")
                 .append($j("<td>").attr("colspan", columnCount).text(group.label));
               $facultyTableBody.append($generatedHeader);
             }
@@ -614,6 +652,8 @@ require(["jquery"], function ($j) {
             console.warn("IISD Faculty Edit: column group has an unsupported header mode:", group.label);
           }
 
+          var headerRows = groupRows.slice();
+          var resolvedMembers = [];
           var orderedMembers = Array.isArray(group.memberOrder) && group.memberOrder.length
             ? group.memberOrder
             : group.members.map(function (memberKey) {
@@ -627,11 +667,13 @@ require(["jquery"], function ($j) {
               : group.memberRowIds && group.memberRowIds[member.fieldKey];
             var memberRows = getRowsByFieldName(member.fieldKey, false, memberRowIds);
             for (var rowIndex = 0; rowIndex < memberRows.length; rowIndex += 1) {
+              resolvedMembers.push(memberRows[rowIndex]);
               if (!groupRows.some(function (existingRow) {
                 return existingRow[0] === memberRows[rowIndex][0];
               })) groupRows.push(memberRows[rowIndex]);
             }
           }
+          recordGroupHeaderVisibility(headerRows, resolvedMembers);
           return groupRows;
         }
 
@@ -662,6 +704,8 @@ require(["jquery"], function ($j) {
               }
             }
           }
+
+          hideFullyHiddenGroupHeaders();
 
           if (orderedRows.length) {
             // Only reorder rows sharing the first row's tbody; moving rows across tables would
@@ -710,7 +754,7 @@ require(["jquery"], function ($j) {
 
       // Load deployment defaults before resolving order keys so newly merged groups are visible.
       // Always apply the page changes: if the defaults request fails, saved configuration still works.
-      $j.getJSON("/admin/iisd_configuration/default-column-groups-staff-demographics.json?v=26.12.51")
+      $j.getJSON("/admin/iisd_configuration/default-column-groups-staff-demographics.json?v=26.12.54")
         .done(applyDeployedColumnGroups)
         .fail(function () {
           console.warn("IISD Faculty Edit: default column-group configuration could not be loaded.");
