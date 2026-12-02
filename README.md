@@ -1,4 +1,4 @@
-# IISD Faculty Edit
+# IISD Configuration
 
 PowerSchool SIS plugin package for configurable field ordering on the faculty create and edit pages.
 
@@ -13,13 +13,13 @@ PowerSchool SIS plugin package for configurable field ordering on the faculty cr
 - `user_schema_root/U_IISD_Teachers.xml` defines the IISD extension fields listed in the settings page catalog.
 - `scripts/Package-IISD-Configuration.ps1` increments the plugin patch version and creates a version-named install ZIP.
 
-Edit `web_root/admin/iisd_configuration/default-column-groups-staff-demographics.json` to configure groups that should be added automatically when the plugin is deployed. Each group names an existing header row by ID and lists field keys with their row IDs. Run `.\scripts\Package-IISD-Configuration.ps1` in PowerShell to increment the patch component of the plugin version, update all script cache-busting query versions, and build `archives\IISD_Faculty_Edit_v<version>.zip`. The script validates the packaged files, moves prior root-level IISD Faculty Edit ZIPs into `archives\`, and retains only the 10 most recently modified ZIPs there. Install the generated ZIP through Plugin Management.
+Edit `web_root/admin/iisd_configuration/default-column-groups-staff-demographics.json` to configure groups that should be added automatically when the plugin is deployed. Each group names an existing header row by ID and lists field keys with their row IDs. Run `.\scripts\Package-IISD-Configuration.ps1` in PowerShell to increment the patch component of the plugin version, update all script cache-busting query versions, and build `archives\IISD_Configuration_v<version>.zip`. The script validates the packaged files, moves prior root-level IISD Configuration ZIPs into `archives\`, and retains only the 10 most recently modified ZIPs there. Install the generated ZIP through Plugin Management.
 
 ## Architecture and recreation docs
 
 - [Architecture](docs/architecture.md) describes the components, data flow, deployment, and validation expectations.
 - [Field mappings and runtime contract](docs/field-mappings-and-runtime.md) documents the saved preference shape and mapping behavior.
-- [Recreate IISD Faculty Edit prompt](.github/prompts/recreate-iisd-faculty-edit.prompt.md) is a VS Code workspace prompt that uses those docs to rebuild the plugin.
+- [Recreate IISD Configuration prompt](.github/prompts/recreate-iisd-faculty-edit.prompt.md) is a VS Code workspace prompt that uses those docs to rebuild the plugin.
 
 ## Current behavior and extension boundary
 
