@@ -121,7 +121,8 @@
       <p class="notice">A group replaces its member fields in the main order. Existing headers are matched by exact
         visible text in a row with a <code>headerRow</code> class (case-insensitive) or by row ID; a new header can be generated when the group
         is added. Only group header rows may be generated at runtime. Faculty field rows are moved complete.
-        Grouped columns can be reordered within their group.</p>
+        Grouped columns can be reordered within their group. Allow Free-Form is configured independently
+        for each CodeSet-backed field; an unchecked box accepts only CodeSet values (and preserves unchanged legacy values).</p>
       <div class="group-editor">
         <label>Group header text<input id="new-group-label" type="text" maxlength="80"></label>
         <label>Header behavior
@@ -147,6 +148,7 @@
             <th scope="col">Order</th>
             <th scope="col">Field</th>
             <th scope="col">Access</th>
+            <th scope="col">Allow Free-Form</th>
           </tr>
         </thead>
         <tbody></tbody>
@@ -215,7 +217,7 @@
       [/if#MISCACCESS]
     </form>
   </div>
-  <script src="/admin/iisd_configuration/config-staff-demographics.js?v=26.12.80"></script>
+  <script src="/admin/iisd_configuration/config-staff-demographics.js?v=26.12.103"></script>
   ~[wc:admin_footer_css]
 </body>
 

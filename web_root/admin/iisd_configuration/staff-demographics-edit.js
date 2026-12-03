@@ -82,14 +82,27 @@ require(["jquery"], function ($j) {
         })[0];
         var mapping = existing || required;
         if (!existing) config.additionalFields.push(mapping);
-        else {
-          // Update the orderId to match the required one so group members can find it
-          existing.orderId = required.orderId;
-        }
         // Ensure required fields participate in ordering even if old preferences omit their keys.
         var orderKey = "mapping:" + mapping.orderId;
         if (config.order.indexOf(orderKey) === -1) config.order.push(orderKey);
       });
+
+      function styleFacultyGroup(rows, headers) {
+        var visibleRows = rows.filter(function ($row) { return $row.css("display") !== "none"; });
+        visibleRows.forEach(function ($row, rowIndex) {
+          var $cells = $row.children("td, th");
+          var isHeader = headers.some(function ($header) { return $header[0] === $row[0]; });
+          if (!isHeader) $cells.first().css("padding-left", "2em");
+          $cells.each(function (cellIndex) {
+            $j(this).css({
+              "border-top": (rowIndex === 0 ? "2px" : "1px") + " solid #ccc",
+              "border-bottom": (rowIndex === visibleRows.length - 1 ? "2px" : "1px") + " solid #ccc",
+              "border-left": (cellIndex === 0 ? "2px" : "1px") + " solid #ccc",
+              "border-right": (cellIndex === $cells.length - 1 ? "2px" : "1px") + " solid #ccc"
+            });
+          });
+        });
+      }
 
       /**
        * Merge deployment-provided groups into the preference without overwriting user groups.
@@ -100,6 +113,22 @@ require(["jquery"], function ($j) {
           console.warn("IISD Faculty Edit: default column-group configuration is invalid.");
           return;
         }
+        defaultsConfig.groups.forEach(function (group) {
+          if (!group || !Array.isArray(group.members)) return;
+          group.members.forEach(function (member) {
+            if (!member) return;
+            var required = requiredExtensionMappings.filter(function (entry) {
+              return member.fieldKey === "mapping:" + entry.orderId;
+            })[0];
+            if (!required) return;
+            var actual = config.additionalFields.filter(function (entry) {
+              return entry && entry.source === "extension" && typeof entry.table === "string" &&
+                typeof entry.field === "string" && entry.table.toLowerCase() === required.table.toLowerCase() &&
+                entry.field.toLowerCase() === required.field.toLowerCase();
+            })[0];
+            if (actual && actual.orderId) member.fieldKey = "mapping:" + actual.orderId;
+          });
+        });
         var groups = Array.isArray(config.columnGroups) ? config.columnGroups : [];
         var disabledGroups = Array.isArray(config.disabledDefaultGroups)
           ? config.disabledDefaultGroups
@@ -119,35 +148,42 @@ require(["jquery"], function ($j) {
           var existingGroup = groups.find(function (group) {
             return group && group.groupId === defaultGroup.groupId;
           });
-          // If the group already exists, merge default members into it
+          // Add only missing, unassigned defaults; retain saved row selections and order.
           if (existingGroup) {
             var existingMembers = Array.isArray(existingGroup.members) ? existingGroup.members : [];
             var memberRowIds = existingGroup.memberRowIds || {};
+            var memberOrder = Array.isArray(existingGroup.memberOrder) ? existingGroup.memberOrder : [];
+            if (!memberOrder.length) {
+              existingMembers.forEach(function (fieldKey) {
+                var ids = memberRowIds[fieldKey];
+                if (Array.isArray(ids) && ids.length) {
+                  ids.forEach(function (rowId) { memberOrder.push({ fieldKey: fieldKey, rowId: rowId }); });
+                } else memberOrder.push({ fieldKey: fieldKey });
+              });
+            }
             defaultGroup.members.forEach(function (member) {
               if (!member || typeof member.fieldKey !== "string") return;
-              if (existingMembers.indexOf(member.fieldKey) === -1) {
-                existingMembers.push(member.fieldKey);
-              }
+              if (existingMembers.indexOf(member.fieldKey) !== -1 || groups.some(function (group) {
+                return group !== existingGroup && Array.isArray(group.members) &&
+                  group.members.indexOf(member.fieldKey) !== -1;
+              })) return;
+              existingMembers.push(member.fieldKey);
               if (Array.isArray(member.rowIds)) {
                 memberRowIds[member.fieldKey] = member.rowIds;
               } else if (typeof member.rowId === "string") {
                 memberRowIds[member.fieldKey] = [member.rowId];
               }
+              var rowIds = memberRowIds[member.fieldKey];
+              if (Array.isArray(rowIds) && rowIds.length) {
+                rowIds.forEach(function (rowId) {
+                  memberOrder.push({ fieldKey: member.fieldKey, rowId: rowId });
+                });
+              } else {
+                memberOrder.push({ fieldKey: member.fieldKey });
+              }
             });
             existingGroup.members = existingMembers;
             existingGroup.memberRowIds = memberRowIds;
-            // Rebuild memberOrder to include the new members
-            var memberOrder = [];
-            existingMembers.forEach(function (fieldKey) {
-              var rowIds = memberRowIds[fieldKey];
-              if (Array.isArray(rowIds) && rowIds.length) {
-                rowIds.forEach(function (rowId) {
-                  memberOrder.push({ fieldKey: fieldKey, rowId: rowId });
-                });
-              } else {
-                memberOrder.push({ fieldKey: fieldKey });
-              }
-            });
             existingGroup.memberOrder = memberOrder;
             return;
           }
@@ -156,6 +192,9 @@ require(["jquery"], function ($j) {
           var memberRowIds = {};
           defaultGroup.members.forEach(function (member) {
             if (!member || typeof member.fieldKey !== "string" ||
+              groups.some(function (group) {
+                return group && Array.isArray(group.members) && group.members.indexOf(member.fieldKey) !== -1;
+              }) ||
               (typeof member.rowIds !== "undefined" &&
                 (!Array.isArray(member.rowIds) || !member.rowIds.every(function (rowId) {
                   return typeof rowId === "string" &&
@@ -323,86 +362,6 @@ require(["jquery"], function ($j) {
             .filter("tr").first();
         }
 
-        /**
-         * Convert a control to a select using fragment-rendered CodeSet options.
-         * Copy existing attributes to preserve PowerSchool validation metadata; `omitSize`
-         * is used for Title because that control must not inherit the original size attribute.
-         */
-        function createCodeSetControl($control, codeSetName, omitSize) {
-          var $select = $j("<select>");
-          var attributes = $control[0] && $control[0].attributes;
-          if (attributes) {
-            for (var attributeIndex = 0; attributeIndex < attributes.length; attributeIndex += 1) {
-              var attribute = attributes[attributeIndex];
-              if (attribute.name !== "type" && attribute.name !== "value" && attribute.name !== "checked" &&
-                !(omitSize && attribute.name === "size")) {
-                $select.attr(attribute.name, attribute.value);
-              }
-            }
-          }
-          $select.attr("data-iisd-code-set", codeSetName);
-
-          var currentValue = $control.val() || "";
-          var codeSetSelectedValue = "";
-          // Keep a blank choice even when the CodeSet has no configured values.
-          var $emptyOption = $j("<option>").attr("value", "").text("(select)");
-          $select.append($emptyOption);
-
-          var $codeSet = $j("#iisd-faculty-code-sets select").filter(function () {
-            return $j(this).attr("data-code-set") === codeSetName;
-          }).first();
-          if (!$codeSet.length) {
-            console.warn("IISD Faculty Edit: CodeSet options were not found:", codeSetName);
-          } else {
-            $codeSet.find("option").each(function () {
-              var value = $j(this).val();
-              if (value === "") return;
-              var $option = $j("<option>").val(value).text($j(this).text());
-              if ($j(this).attr("selected")) {
-                $option.attr("selected", "selected");
-                codeSetSelectedValue = value;
-              }
-              $select.append($option);
-            });
-          }
-
-          var hasCurrentValue = false;
-          $select.find("option").each(function () {
-            if ($j(this).val() === currentValue) hasCurrentValue = true;
-          });
-          if (currentValue && !hasCurrentValue) {
-            // Preserve legacy stored values not yet present in the CodeSet instead of clearing them.
-            $select.append($j("<option>").val(currentValue).text(currentValue));
-          }
-          // Prefer the live control value; use the fragment's selected CodeSet value when blank.
-          $select.val(currentValue || codeSetSelectedValue);
-          return $select;
-        }
-
-        // Locate Title by its stable row ID first, then use PowerSchool validation metadata
-        // for page variants where the control is not nested under the expected row.
-        var $titleElement = $j("#editPageTRTitle");
-        var $titleControl = $titleElement.filter("input, select, textarea")
-          .add($titleElement.find("input, select, textarea"))
-          .first();
-        if (!$titleControl.length) {
-          $titleControl = $j("input, select, textarea").filter(function () {
-            var validationData = $j(this).attr("data-validation");
-            if (!validationData) return false;
-            try {
-              return JSON.parse(validationData).key === "teachers.title";
-            } catch (error) {
-              console.warn("IISD Faculty Edit: could not read a faculty field validation key.", error);
-              return false;
-            }
-          }).first();
-        }
-        if ($titleControl.length) {
-          $titleControl.replaceWith(createCodeSetControl($titleControl, "IISD Faculty Title", true));
-        } else {
-          console.warn("IISD Faculty Edit: could not find the Title field to apply its CodeSet.");
-        }
-
         if ($facultyTableBody.length) {
           for (var mappingIndex = 0; mappingIndex < mappings.length; mappingIndex += 1) {
             var mapping = mappings[mappingIndex];
@@ -439,10 +398,13 @@ require(["jquery"], function ($j) {
               if ($existingInput.length) {
                 // Reuse a control already rendered by PowerSchool rather than submitting duplicates.
                 $existingInput.closest("tr").attr("id", getMappingRowId(mapping));
+                if (codeSetName) $existingInput.attr("data-iisd-code-set", codeSetName)
+                  .attr("data-iisd-autocomplete", "").attr("data-iisd-legacy-label", mapping.label);
                 continue;
               }
               $newRow = $template.detach().attr("id", getMappingRowId(mapping));
-              if (codeSetName) $input.attr("data-iisd-code-set", codeSetName);
+              if (codeSetName) $input.attr("data-iisd-code-set", codeSetName)
+                .attr("data-iisd-legacy-label", mapping.label);
             } else {
               // Teacher mappings must refer to controls already rendered by PowerSchool.
               // Reuse and move that native row instead of synthesizing a replacement control or cells.
@@ -724,30 +686,11 @@ require(["jquery"], function ($j) {
               })) {
                 groupRows.push(memberRows[rowIndex]);
                 var $memberRow = $j(memberRows[rowIndex]);
-                var isFirstMember = resolvedMembers.length === 1;
-                var isLastMember = rowIndex === memberRows.length - 1 && memberIndex === orderedMembers.length - 1;
-                
-                // Add class to identify group members
                 $memberRow.addClass("iisd-group-member");
-                
-                // Add indent styling to the first column of group member rows
-                $memberRow.find("td, th").first().css("padding-left", "2em");
-                
-                // Add borders to create a box effect around the group
-                $memberRow.find("td, th").each(function (cellIndex) {
-                  var $cell = $j(this);
-                  var borderStyle = "1px solid #ccc";
-                  var borderCSS = {
-                    "border-left": borderStyle,
-                    "border-right": borderStyle
-                  };
-                  if (isFirstMember) borderCSS["border-top"] = borderStyle;
-                  if (isLastMember) borderCSS["border-bottom"] = borderStyle;
-                  $cell.css(borderCSS);
-                });
               }
             }
           }
+          styleFacultyGroup(groupRows, headerRows);
           recordGroupHeaderVisibility(headerRows, resolvedMembers);
           return groupRows;
         }
@@ -841,28 +784,9 @@ require(["jquery"], function ($j) {
               var isHeader = /(?:^|\s)headerrow(?:\s|$)/i.test($row.attr("class") || "");
 
               if (isHeader) {
-                // Apply styling to the previous group of member rows
                 if (memberRowsUnderHeader.length) {
-                  memberRowsUnderHeader.forEach(function ($memberRow, memberIndex) {
-                    var isFirstMember = memberIndex === 0;
-                    var isLastMember = memberIndex === memberRowsUnderHeader.length - 1;
-
-                    // Add indent styling to the first column
-                    $memberRow.find("td, th").first().css("padding-left", "2em");
-
-                    // Add borders to create a box effect
-                    $memberRow.find("td, th").each(function () {
-                      var $cell = $j(this);
-                      var borderStyle = "1px solid #ccc";
-                      var borderCSS = {
-                        "border-left": borderStyle,
-                        "border-right": borderStyle
-                      };
-                      if (isFirstMember) borderCSS["border-top"] = borderStyle;
-                      if (isLastMember) borderCSS["border-bottom"] = borderStyle;
-                      $cell.css(borderCSS);
-                    });
-                  });
+                  var headers = currentHeaderRow ? [currentHeaderRow] : [];
+                  styleFacultyGroup(headers.concat(memberRowsUnderHeader), headers);
                 }
                 currentHeaderRow = $row;
                 memberRowsUnderHeader = [];
@@ -872,42 +796,176 @@ require(["jquery"], function ($j) {
               }
             });
 
-            // Don't forget to style the last group of rows
             if (memberRowsUnderHeader.length) {
-              memberRowsUnderHeader.forEach(function ($memberRow, memberIndex) {
-                var isFirstMember = memberIndex === 0;
-                var isLastMember = memberIndex === memberRowsUnderHeader.length - 1;
-
-                // Add indent styling to the first column
-                $memberRow.find("td, th").first().css("padding-left", "2em");
-
-                // Add borders to create a box effect
-                $memberRow.find("td, th").each(function () {
-                  var $cell = $j(this);
-                  var borderStyle = "1px solid #ccc";
-                  var borderCSS = {
-                    "border-left": borderStyle,
-                    "border-right": borderStyle
-                  };
-                  if (isFirstMember) borderCSS["border-top"] = borderStyle;
-                  if (isLastMember) borderCSS["border-bottom"] = borderStyle;
-                  $cell.css(borderCSS);
-                });
-              });
+              var lastHeaders = currentHeaderRow ? [currentHeaderRow] : [];
+              styleFacultyGroup(lastHeaders.concat(memberRowsUnderHeader), lastHeaders);
             }
           }
         }
       }
 
+      /** Initialize jQuery UI autocomplete on CodeSet-backed input fields. */
+      function initializeAutocomplete() {
+        var codeSetMap = {
+          "IISD Faculty Title": ["iisd-faculty-code-sets-title", "title", "Title"],
+          "IISD Faculty Dept": ["iisd-faculty-code-sets-dept", "department", "Department"],
+          "IISD Faculty Program": ["iisd-faculty-code-sets-program", "program", "Program"],
+          "IISD Faculty Sprvsr": ["iisd-faculty-code-sets-sprvsr", "supervised_by", "Supervised By"]
+        };
+        var forms = [];
+
+        function getCodeSetOptions(codeSetName) {
+          var entry = codeSetMap[codeSetName];
+          if (!entry) return [];
+          var $textarea = $j("#" + entry[0]);
+          var options = [];
+          if ($textarea.length) {
+            var $temp = $j("<div>").html($textarea.val());
+            $temp.find("option").each(function () {
+              var value = $j(this).val();
+              if (value) options.push(value);
+            });
+          }
+          return options;
+        }
+
+        var $titleRow = $j("#editPageTRTitle");
+        var $titleControl = $titleRow.filter("input, select, textarea")
+          .add($titleRow.find("input, select, textarea")).first();
+        if (!$titleControl.length) {
+          $titleControl = $j("input, select, textarea").filter(function () {
+            try { return JSON.parse($j(this).attr("data-validation") || "{}").key === "teachers.title"; }
+            catch (error) { return false; }
+          }).first();
+        }
+        if ($titleControl.length) {
+          $titleControl.attr("data-iisd-code-set", "IISD Faculty Title").attr("data-iisd-autocomplete", "");
+        }
+
+        $j("[data-iisd-autocomplete]").each(function () {
+          var $input = $j(this);
+          var codeSetName = $input.attr("data-iisd-code-set");
+          var entry = codeSetMap[codeSetName];
+          if (!entry) return;
+          if ($input.prop("tagName").toLowerCase() !== "input") {
+            var $replacement = $j("<input>").attr("type", "text");
+            var attributes = $input[0].attributes;
+            for (var index = 0; index < attributes.length; index += 1) {
+              var attribute = attributes[index];
+              if (attribute.name !== "type" && attribute.name !== "value" && attribute.name !== "multiple") {
+                $replacement.attr(attribute.name, attribute.value);
+              }
+            }
+            $replacement.val($input.val() || "");
+            if ($input.attr("aria-readonly") === "true") $replacement.prop("readOnly", true);
+            $input.replaceWith($replacement);
+            $input = $replacement;
+          }
+          var codeSetOptions = getCodeSetOptions(codeSetName);
+          var settings = config.autocompleteSettings || {};
+          var setting = settings[entry[1]] || settings[entry[2]] ||
+            settings[$input.attr("data-iisd-legacy-label")] || settings[$input.attr("name")];
+          var allowFreeForm = !!setting && setting.allowFreeForm === true;
+          var originalValue = $input.val() || "";
+
+          function validate() {
+            var value = $input.val() || "";
+            var valid = $input[0].disabled || $input[0].readOnly || allowFreeForm ||
+              !value || value === originalValue || codeSetOptions.indexOf(value) !== -1;
+            if ($input[0].setCustomValidity) {
+              $input[0].setCustomValidity(valid ? "" : "Choose a value from the CodeSet.");
+            }
+            return valid;
+          }
+
+          $input.on("input change", validate);
+          $input.on("blur", function () {
+            if (!validate() && $input[0].reportValidity) $input[0].reportValidity();
+          });
+          var $form = $input.closest("form");
+          $form.on("submit", function (event) {
+            if (!validate()) {
+              event.preventDefault();
+              if ($input[0].reportValidity) $input[0].reportValidity();
+            }
+          });
+          if ($form.length) {
+            var formEntry = forms.filter(function (item) { return item.element === $form[0]; })[0];
+            if (!formEntry) {
+              formEntry = { element: $form[0], fields: [] };
+              forms.push(formEntry);
+            }
+            formEntry.fields.push({ validate: validate, input: $input[0] });
+          }
+          if (typeof $input.autocomplete === "function") {
+            $input.autocomplete({
+              source: function (request, response) {
+                var term = request.term.toLowerCase();
+                response(codeSetOptions.filter(function (option) {
+                  return option.toLowerCase().indexOf(term) !== -1;
+                }));
+              },
+              minLength: 0,
+              change: validate
+            });
+            $input.on("focus", function () {
+              if ($input.val() === "") $input.autocomplete("search", "");
+            });
+          } else {
+            console.warn("IISD Faculty Edit: jQuery UI autocomplete is unavailable; CodeSet validation remains active.");
+          }
+        });
+
+        forms.forEach(function (formEntry) {
+          function blockInvalidSubmission(event) {
+            var firstInvalid = null;
+            formEntry.fields.forEach(function (field) {
+              if (!field.validate() && !firstInvalid) firstInvalid = field.input;
+            });
+            if (firstInvalid) {
+              event.preventDefault();
+              event.stopImmediatePropagation();
+              if (firstInvalid.reportValidity) firstInvalid.reportValidity();
+            }
+          }
+
+          formEntry.element.addEventListener("submit", blockInvalidSubmission, true);
+          formEntry.element.addEventListener("click", function (event) {
+            var target = event.target;
+            while (target && target !== formEntry.element) {
+              var tag = (target.tagName || "").toLowerCase();
+              var type = (target.type || (tag === "button" ? "submit" : "")).toLowerCase();
+              if ((tag === "button" || tag === "input") && (type === "submit" || type === "image")) {
+                blockInvalidSubmission(event);
+                return;
+              }
+              target = target.parentNode;
+            }
+          }, true);
+          formEntry.element.addEventListener("keydown", function (event) {
+            var target = event.target;
+            if ((event.key !== "Enter" && event.keyCode !== 13) || event.isComposing ||
+              !target || (target.tagName || "").toLowerCase() !== "input") return;
+            var type = (target.type || "text").toLowerCase();
+            if (["button", "submit", "reset", "checkbox", "radio", "image", "file"].indexOf(type) !== -1) return;
+            var widget = $j(target).data("ui-autocomplete") || $j(target).data("autocomplete");
+            if (widget && widget.menu && widget.menu.active && widget.menu.active.length &&
+              widget.menu.element.is(":visible")) return;
+            blockInvalidSubmission(event);
+          }, true);
+        });
+      }
+
       // Load deployment defaults before resolving order keys so newly merged groups are visible.
       // Always apply the page changes: if the defaults request fails, saved configuration still works.
-      $j.getJSON("/admin/iisd_configuration/default-column-groups-staff-demographics.json?v=26.12.80")
+      $j.getJSON("/admin/iisd_configuration/default-column-groups-staff-demographics.json?v=26.12.103")
         .done(applyDeployedColumnGroups)
         .fail(function () {
           console.warn("IISD Faculty Edit: default column-group configuration could not be loaded.");
         })
         .always(function () {
           applyFacultyPageChanges();
+          initializeAutocomplete();
           next();
         });
     });

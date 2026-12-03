@@ -1,27 +1,21 @@
 <textarea id="iisd-faculty-edit-config" hidden>~[pref:iisd_staff_demographics_config]</textarea>
-<div id="iisd-faculty-code-sets" hidden>
-  <select data-code-set="IISD Faculty Title">
-    ~[x:codesetoptions;codetype=IISD Faculty Title;includeblank;value=~([05]title)]
-  </select>
-</div>
+<textarea id="iisd-faculty-code-sets-title" hidden>~[x:codesetoptions;codetype=IISD Faculty Title;includeblank;value=~([05]title)]</textarea>
+<textarea id="iisd-faculty-code-sets-dept" hidden>~[x:codesetoptions;codetype=IISD Faculty Dept;includeblank;value=~([Users.U_IISD_Teachers]Department)]</textarea>
+<textarea id="iisd-faculty-code-sets-program" hidden>~[x:codesetoptions;codetype=IISD Faculty Program;includeblank;value=~([Users.U_IISD_Teachers]Program)]</textarea>
+<textarea id="iisd-faculty-code-sets-sprvsr" hidden>~[x:codesetoptions;codetype=IISD Faculty Sprvsr;includeblank;value=~([SchoolStaff.U_IISD_Teachers]Supervised_By)]</textarea>
+<link rel="stylesheet" href="/admin/iisd_configuration/iisd-faculty-autocomplete.css">
 <table id="iisd-faculty-extension-templates" style="display:none"><tbody>
     <tr id="iisdExtension_u_iisd_teachers_department">
       <td class="bold">~[text:iisd_configuration.extension.department]</td>
-      <td><select name="[Users.U_IISD_Teachers]Department">
-        ~[x:codesetoptions;codetype=IISD Faculty Dept;includeblank;value=~([Users.U_IISD_Teachers]Department)]
-      </select></td>
+      <td><input type="text" name="[Users.U_IISD_Teachers]Department" value="~([Users.U_IISD_Teachers]Department)" data-iisd-code-set="IISD Faculty Dept" data-iisd-autocomplete></td>
     </tr>
     <tr id="iisdExtension_u_iisd_teachers_program">
       <td class="bold">~[text:iisd_configuration.extension.program]</td>
-      <td><select name="[Users.U_IISD_Teachers]Program">
-        ~[x:codesetoptions;codetype=IISD Faculty Program;includeblank;value=~([Users.U_IISD_Teachers]Program)]
-      </select></td>
+      <td><input type="text" name="[Users.U_IISD_Teachers]Program" value="~([Users.U_IISD_Teachers]Program)" data-iisd-code-set="IISD Faculty Program" data-iisd-autocomplete></td>
     </tr>
     <tr id="iisdExtension_u_iisd_teachers_supervised_by">
       <td class="bold">~[text:iisd_configuration.extension.supervised_by]</td>
-      <td><select name="[SchoolStaff.U_IISD_Teachers]Supervised_By">
-        ~[x:codesetoptions;codetype=IISD Faculty Sprvsr;includeblank;value=~([SchoolStaff.U_IISD_Teachers]Supervised_By)]
-      </select></td>
+      <td><input type="text" name="[SchoolStaff.U_IISD_Teachers]Supervised_By" value="~([SchoolStaff.U_IISD_Teachers]Supervised_By)" data-iisd-code-set="IISD Faculty Sprvsr" data-iisd-autocomplete></td>
     </tr>
     <tr id="iisdExtension_u_iisd_teachers_smartid">
       <td class="bold">~[text:iisd_configuration.extension.smartid]</td>
@@ -44,7 +38,7 @@
       <td><input type="text" name="[Users.U_IISD_Teachers]mobile_phone" value="~([Users.U_IISD_Teachers]mobile_phone)"></td>
     </tr>
 </tbody></table>
-<script src="/admin/iisd_configuration/staff-demographics-edit.js?v=26.12.80"></script>
+<script src="/admin/iisd_configuration/staff-demographics-edit.js?v=26.12.103"></script>
 
 <script>
   $j(function () {

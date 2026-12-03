@@ -1,0 +1,100 @@
+// Run with: cscript //nologo tests\free-form-settings.test.js
+if (!Array.isArray) Array.isArray = function (x) { return Object.prototype.toString.call(x) === "[object Array]"; };
+if (!Object.keys) Object.keys = function (x) { var a = []; for (var k in x) if (Object.prototype.hasOwnProperty.call(x, k)) a.push(k); return a; };
+if (!Array.prototype.indexOf) Array.prototype.indexOf = function (x) { for (var i = 0; i < this.length; i++) if (this[i] === x) return i; return -1; };
+if (!Array.prototype.forEach) Array.prototype.forEach = function (f) { for (var i = 0; i < this.length; i++) f(this[i], i); };
+if (!Array.prototype.filter) Array.prototype.filter = function (f) { var a = []; this.forEach(function (x, i) { if (f(x, i)) a.push(x); }); return a; };
+if (!Array.prototype.map) Array.prototype.map = function (f) { var a = []; this.forEach(function (x, i) { a.push(f(x, i)); }); return a; };
+if (!Array.prototype.some) Array.prototype.some = function (f) { for (var i = 0; i < this.length; i++) if (f(this[i], i)) return true; return false; };
+if (!Array.prototype.every) Array.prototype.every = function (f) { for (var i = 0; i < this.length; i++) if (!f(this[i], i)) return false; return true; };
+if (!Array.prototype.find) Array.prototype.find = function (f) { for (var i = 0; i < this.length; i++) if (f(this[i], i)) return this[i]; };
+if (!String.prototype.trim) String.prototype.trim = function () { return this.replace(/^\s+|\s+$/g, ""); };
+var fso = new ActiveXObject("Scripting.FileSystemObject");
+var root = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullName));
+var source = fso.OpenTextFile(fso.BuildPath(root, "web_root\\admin\\iisd_configuration\\config-staff-demographics.js"), 1).ReadAll();
+function load(name) {
+  var start = source.indexOf("function " + name + "("), open = source.indexOf("{", start), depth = 1, i = open + 1;
+  if (start < 0) throw new Error("Missing " + name);
+  while (depth) { if (source.charAt(i) === "{") depth++; if (source.charAt(i) === "}") depth--; i++; }
+  return source.substring(start, i);
+}
+eval(load("getCodesetKey"));
+eval(load("getCodesetValue"));
+eval(load("createFreeFormCell"));
+eval(load("getOrderableFields"));
+eval(load("getOrderableField"));
+eval(load("renderOrder"));
+eval(load("renderColumnGroups"));
+eval(load("ensureRequiredExtensionMappings"));
+eval(load("readConfig").replace('} catch (error) {', '} catch (error) { throw error;'));
+eval(load("validMapping"));
+eval(load("validColumnGroup"));
+eval(load("normalizeGroupMemberOrder"));
+eval(load("parseGroupRowOrderKey"));
+eval(load("persistToField"));
+function assert(value, message) { if (!value) throw new Error(message); }
+function Element(tag) { this.tag = tag; this.children = []; this.attrs = {}; this.props = {}; this.handlers = {}; }
+Element.prototype.attr = function (name, value) { if (arguments.length === 1) return this.attrs[name]; this.attrs[name] = value; return this; };
+Element.prototype.prop = function (name, value) { if (arguments.length === 1) return this.props[name]; this.props[name] = value; return this; };
+Element.prototype.addClass = function (name) { this.attrs["class"] = name; return this; };
+Element.prototype.text = function (value) { this.label = value; return this; };
+Element.prototype.val = function (value) { this.value = value; return this; };
+Element.prototype.append = function () { for (var i = 0; i < arguments.length; i++) this.children.push(arguments[i]); return this; };
+Element.prototype.empty = function () { this.children = []; return this; };
+Element.prototype.on = function (event, fn) { this.handlers[event] = fn; return this; };
+function $j(value) { return typeof value === "string" ? new Element(value) : value; }
+var defaults = [["title", "Title"], ["email_addr", "Email"]];
+var config = { order: ["title", "email_addr", "group:group-1"], readOnlyFields: [], hiddenFields: [],
+  autocompleteSettings: { "Department": { allowFreeForm: true } },
+  additionalFields: [
+    { source: "extension", table: "U_IISD_Teachers", field: "Department", label: "Renamed Dept", orderId: "mapping-old" },
+    { source: "extension", table: "U_IISD_Teachers", field: "Program", label: "Renamed Program", orderId: "mapping-program" },
+    { source: "teacher", table: "", field: "other", label: "Title", orderId: "mapping-fake" }
+  ],
+  columnGroups: [{ groupId: "group-1", label: "Staff", headerMode: "new",
+    members: ["mapping:mapping-old", "mapping:mapping-program", "mapping:mapping-fake"],
+    memberOrder: [{ fieldKey: "mapping:mapping-old" }, { fieldKey: "mapping:mapping-program" }, { fieldKey: "mapping:mapping-fake" }] }] };
+var $orderBody = new Element("tbody"), $groupsContainer = new Element("div"), persisted, saved, savedField;
+var JSON = { stringify: function (value) { persisted = value.autocompleteSettings; return "serialized"; },
+  parse: function () { return saved; } };
+var $configField = { val: function (value) { if (arguments.length) savedField = value; return "saved"; } };
+var $status = { text: function (message) { throw new Error(message); } };
+function getFieldAccess() { return "Read/Write"; }
+function getMappingOrderKey(m) { return "mapping:" + m.orderId; }
+function getGroupOrderKey(g) { return "group:" + g.groupId; }
+function getGroupedFieldKeys() { var x = {}; config.columnGroups[0].members.forEach(function (key) { x[key] = true; }); return x; }
+function getUnassignedFields() { return []; }
+function getGroupMemberLabel(m) { return getOrderableField(m.fieldKey).label; }
+function createAccessSelect() { return new Element("select"); }
+renderOrder(); renderColumnGroups();
+assert($orderBody.children.length === 3 && $orderBody.children[0].children.length === 4, "Order rows need four cells");
+assert($orderBody.children[0].children[3].children.length === 1, "Title needs checkbox");
+assert($orderBody.children[1].children[3].children.length === 0, "Other fields need an empty cell");
+assert($orderBody.children[2].children[3].children.length === 0, "Groups must not have a checkbox");
+var groupTable = $groupsContainer.children[0].children[3], body = groupTable.children[1];
+assert(groupTable.children[0].indexOf("Allow Free-Form") !== -1, "Group table needs the header");
+assert(body.children[0].children.length === 5 && body.children[0].children[3].children[0].props.checked,
+  "Renamed Department needs a checked checkbox from legacy settings");
+assert(!body.children[1].children[3].children[0].props.checked && body.children[2].children[3].children.length === 0,
+  "Program defaults false and a misleading label must not create a checkbox");
+var check = body.children[1].children[3].children[0];
+check.props.checked = true; check.handlers.change.call(check);
+assert(savedField === "serialized" && persisted.program.allowFreeForm === true && !persisted.title && persisted.Department.allowFreeForm,
+  "A checkbox must persist only its own stable key");
+assert($groupsContainer.children[0].children[3].children[1].children[1].children[3].children[0].props.checked,
+  "Persisted checkbox must survive rerender");
+var requiredExtensionMappings = [{ source: "extension", table: "U_IISD_Teachers", field: "Department",
+  label: "Department", orderId: "mapping-iisd-department", joinKey: "DCID", writeBack: "" }];
+var extensionFields = [{ table: "U_IISD_Teachers", dbTableName: "U_IISD_Users",
+  field: "Department", coreTable: "Users", alternateCoreTable: "Teachers" }];
+saved = { additionalFields: [{ source: "extension", table: "U_IISD_Users", field: "Department",
+  label: "Renamed Dept", orderId: "mapping-old", joinKey: "DCID", writeBack: "" }],
+  order: ["group:group-1"], readOnlyFields: ["mapping:mapping-old"],
+  columnGroups: [{ groupId: "group-1", label: "Staff", headerMode: "new", members: ["mapping:mapping-old"] }],
+  autocompleteSettings: { Department: { allowFreeForm: true } } };
+var normalized = readConfig();
+assert(normalized.additionalFields[0].orderId === "mapping-old" &&
+  normalized.columnGroups[0].members[0] === "mapping:mapping-old" &&
+  normalized.readOnlyFields[0] === "mapping:mapping-old" &&
+  normalized.autocompleteSettings.Department.allowFreeForm, "Legacy mapping IDs, group references and settings must survive loading");
+WScript.Echo("Free-form settings rendering and persistence passed.");

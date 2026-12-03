@@ -27,6 +27,12 @@ The settings form stores JSON in the PowerSchool preference `iisd_staff_demograp
   "disabledDefaultGroups": [],
   "readOnlyFields": ["email_addr"],
   "hiddenFields": ["field-row:Ethnicity:TRRace"],
+  "autocompleteSettings": {
+    "title": { "allowFreeForm": true },
+    "department": { "allowFreeForm": false },
+    "program": { "allowFreeForm": false },
+    "supervised_by": { "allowFreeForm": false }
+  },
   "additionalFields": [
     {
       "orderId": "mapping-123",
@@ -58,7 +64,7 @@ Column groups are also normalized at load: invalid groups are discarded, invalid
 | Source | Settings/order label | Faculty page behavior | Access status |
 |---|---|---|---|
 | `teacher` | Configured mapping label and field | Finds an existing PowerSchool-rendered input by field name and moves its complete containing row; it does not create controls or table cells. Missing fields are logged and skipped. | Read/Write as presented in the UI; verify the target SIS accepts and saves the field. |
-| `extension` | Configured mapping label and field | Moves a complete server-rendered `<tr>` from the fragment into the faculty form so PowerSchool can resolve its `[coreTable.extensionName]fieldname` reference before JavaScript runs. Department, Program, and Supervised By templates are CodeSet dropdowns. Extension mappings default to a `DCID` join. | Read/Write through PowerSchool's extension-field form notation. Verify the extension schema and behavior in the target SIS before production use. |
+| `extension` | Configured mapping label and field | Moves a complete server-rendered `<tr>` from the fragment into the faculty form so PowerSchool can resolve its `[coreTable.extensionName]fieldname` reference before JavaScript runs. Department, Program, and Supervised By templates are CodeSet-backed inputs. Extension mappings default to a `DCID` join. | Read/Write through PowerSchool's extension-field form notation. Verify the extension schema and behavior in the target SIS before production use. |
 | `table` | Configured mapping label and field | Does not render a field or query/write a related table; logs that a district-specific binding is required. | Read-only/metadata-only; fixed until a binding exists. |
 
 The Add Extension Field catalog is populated from a static list in `config-staff-demographics.js` that corresponds to `user_schema_root/U_IISD_Teachers.xml`. Department, Program, and Supervised By are always added as required mappings, including when loading a previously saved preference that does not contain them. Other catalog entries can be added to the saved configuration with `DCID` as their default join key; adding an entry does not create a schema field. Each faculty fragment has a CSS-hidden `<table><tbody>` containing one complete server-rendered `<tr>` per schema field, including the label and control cells. Rows use the stable ID `iisdExtension_<lowercase extension name>_<lowercase field>`; the runtime selects the configured row by ID and moves the intact row into the faculty form. This keeps PowerSchool-generated control names, IDs, and handlers intact. The script orders resolved rows by ID, positioning each row after the previous row with jQuery `.after()`. PowerSchool references use `[coreTable.extensionName]fieldname`, for example `[Users.U_IISD_Teachers]Department`; the extension name comes from the schema's `<extensionname>`, not `extendedTable.dbTableName`. CSS hiding rather than disabled controls allows PowerSchool to process bracketed field names. Add a corresponding row with a unique ID to both fragments whenever the extension schema/catalog gains a field. Arbitrary extension mappings without a template cannot be rendered/saved. Related-table mappings still require a district-specific data binding.
@@ -67,9 +73,9 @@ The built-in catalog entries are `Supervised By` / `Supervised_By` in `U_IISD_Te
 
 Extension labels in both faculty fragments use PowerSchool `~[text:key]` MessageKeys rather than inline wording. The current English defaults are in `MessageKeys/iisd_configuration.US_en.properties`; use matching keys in other locale-specific `.properties` files to provide translated labels.
 
-## CodeSet dropdowns
+## CodeSet-backed fields
 
-The faculty create and edit pages render `Title`, `Department`, `Program`, and `Supervised By` as dropdowns. Both fragments use PowerSchool `~[x:codesetoptions;codetype=...;includeblank;value=...]` to render options with the current field value. The plugin does not create CodeSets; create these four CodeTypes in PowerSchool, then manage their values there:
+The faculty create and edit pages use autocomplete inputs for `Title`, `Department`, `Program`, and `Supervised By`. Both fragments use PowerSchool `~[x:codesetoptions;codetype=...;includeblank;value=...]` to render option values. The plugin does not create CodeSets; create these four CodeTypes in PowerSchool, then manage their values there:
 
 | Field | CodeType |
 |---|---|
@@ -78,7 +84,7 @@ The faculty create and edit pages render `Title`, `Department`, `Program`, and `
 | Program | `IISD Faculty Program` |
 | Supervised By | `IISD Faculty Sprvsr` |
 
-The Title conversion preserves a current value that is absent from its CodeSet. Verify option values, selection, and preservation of existing extension-field values in the target PowerSchool environment before deployment.
+The order table and each group member table show an independent Allow Free-Form checkbox only for these four fields; group rows have none. The stable preference keys above identify actual fields, not display labels or PowerSchool-generated input names. Older label-keyed settings remain readable, and existing mapping order IDs and group references are retained. The default is unchecked: new nonblank values must match a CodeSet value, while an unchanged legacy value is preserved. Checked fields accept arbitrary values. Validation runs even if jQuery UI autocomplete is unavailable; suggestions require that widget. This is client-side validation, not a server-side security restriction. Verify form submission, option values, and legacy values on both target PowerSchool pages before deployment.
 
 ## Runtime implementation details
 
@@ -89,9 +95,9 @@ The Title conversion preserves a current value that is absent from its CodeSet. 
 - Column Groups is displayed before Faculty Field Order. The column-group editor supports exact-text matching of an existing faculty row with the `headerRow` class (matched case-insensitively), using an existing header row ID, or explicitly creating a new group header row. The runtime-created markup exception is limited to the requested header row and its cell; field rows themselves are always moved complete from existing page or fragment markup. Grouped fields no longer appear individually in the top-level order; each group appears there as one sortable item, and its member rows have a separate sortable list. Multi-row fields such as Ethnicity show one sortable entry per configured row ID. Each row has a Remove button that detaches that specific row to the main order; it can be added to a group again from that group's Add column list. Removing a normal single-row field returns it to the top-level order; removing a group returns all remaining member rows.
 - Deployment-defined defaults are loaded from `default-column-groups-staff-demographics.json`; defaults can identify header and member rows by HTML ID.
 - Both faculty footer fragments expose the saved preference in `#iisd-faculty-edit-config` and load `/admin/iisd_configuration/staff-demographics-edit.js`.
-- The settings page and both footer fragments use a script URL query version matching the plugin version (`?v=26.12.80`) to invalidate cached JavaScript after updates. Both scripts also version the default-group JSON request. Bump the plugin version and all script/JSON query versions together when rebuilding/deploying code.
+- The settings page and both footer fragments use a script URL query version matching the plugin version (`?v=26.12.103`) to invalidate cached JavaScript after updates. The default-group JSON uses the same query version. The faculty autocomplete CSS uses the unversioned `iisd-faculty-autocomplete.css` URL because the deployed PowerSchool server returns 404 for versioned CSS URLs. After CSS updates, browser or server cache refresh may be needed.
 - Use `.\scripts\Package-IISD-Configuration.ps1` to increment the patch version and generate `archives\IISD_Configuration_v<version>.zip`; it synchronizes the manifest, cache-busting URLs, and documented version references before packaging, migrates root-level plugin ZIPs into `archives\`, and retains only the 10 most recently modified ZIPs.
-- The shared script uses RequireJS `jquery`, waits 500 ms through the jQuery effects queue, then parses the preference.
+- The shared script uses RequireJS `jquery`, waits 250 ms through the jQuery effects queue, then parses the preference.
 - The new-page footer removes `oddRow`/`evenRow` classes from `table.linkDescList` rows. The edit-page footer removes those classes from `#infoTable` rows and applies `linkDescList` to `#infoTable`.
 - Supported teacher and extension mappings are checked for a safe order ID and field name. Extension table names are validated before locating their fragment-authored row IDs.
 - A mapping row is identified as `iisd-field-<orderId>`. Labels are inserted with text APIs and not interpreted as HTML.

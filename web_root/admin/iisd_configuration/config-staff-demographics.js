@@ -183,14 +183,14 @@ require(["jquery"], function ($j) {
       disabledDefaultGroups: [],
       readOnlyFields: [],
       hiddenFields: [],
-      additionalFields: mappings
+      additionalFields: mappings,
+      autocompleteSettings: {}
     };
   }
 
   /**
    * Add required dropdown mappings when loading an existing preference.
    * Compare table/field names case-insensitively to avoid adding duplicates from legacy casing.
-   * Update existing mappings to use the correct required orderId so the JSON group members match.
    */
   function ensureRequiredExtensionMappings(mappings) {
     requiredExtensionMappings.forEach(function (required) {
@@ -200,8 +200,6 @@ require(["jquery"], function ($j) {
           mapping.field.toLowerCase() === required.field.toLowerCase();
       });
       if (existing) {
-        // Update the orderId to match the required one so group members can find it
-        existing.orderId = required.orderId;
         return;
       }
       var copy = {};
@@ -358,6 +356,17 @@ require(["jquery"], function ($j) {
       validEntries.forEach(function (name) {
         if (validOrder.indexOf(name) === -1) validOrder.push(name);
       });
+
+      // Load autocompleteSettings from the saved config
+      var autocompleteSettings = {};
+      if (value.autocompleteSettings && typeof value.autocompleteSettings === "object") {
+        Object.keys(value.autocompleteSettings).forEach(function (key) {
+          if (typeof value.autocompleteSettings[key] === "object") {
+            autocompleteSettings[key] = value.autocompleteSettings[key];
+          }
+        });
+      }
+
       return {
         version: 1,
         order: validOrder,
@@ -365,7 +374,8 @@ require(["jquery"], function ($j) {
         disabledDefaultGroups: disabledDefaultGroups,
         readOnlyFields: readOnlyFields,
         hiddenFields: hiddenFields,
-        additionalFields: additionalFields
+        additionalFields: additionalFields,
+        autocompleteSettings: autocompleteSettings
       };
     } catch (error) {
       $status.text("The saved configuration could not be read. Default order is shown; saving will replace the invalid value.");
@@ -591,14 +601,47 @@ require(["jquery"], function ($j) {
     return "Read/Write";
   }
 
+  function getCodesetKey(mapping) {
+    if (!mapping || mapping.source !== "extension" || mapping.table.toLowerCase() !== "u_iisd_teachers") return "";
+    var field = mapping.field.toLowerCase();
+    return ["department", "program", "supervised_by"].indexOf(field) !== -1 ? field : "";
+  }
+
+  function getCodesetValue(item) {
+    var settings = config.autocompleteSettings || {};
+    var legacyNames = { title: "Title", department: "Department", program: "Program", supervised_by: "Supervised By" };
+    var setting = settings[item.codesetKey] || settings[legacyNames[item.codesetKey]] ||
+      (item.legacyLabel && settings[item.legacyLabel]);
+    return !!setting && setting.allowFreeForm === true;
+  }
+
+  function createFreeFormCell(item) {
+    var $cell = $j("<td>");
+    if (!item.codesetKey) return $cell;
+    var $checkbox = $j("<input>").attr("type", "checkbox")
+      .addClass("allow-freeform-checkbox")
+      .attr("data-codeset-key", item.codesetKey)
+      .attr("aria-label", "Allow free-form for " + item.label)
+      .prop("checked", getCodesetValue(item))
+      .on("change", function () {
+        config.autocompleteSettings[item.codesetKey] = { allowFreeForm: $j(this).prop("checked") };
+        persistToField();
+        renderOrder();
+        renderColumnGroups();
+      });
+    return $cell.append($checkbox);
+  }
+
   /** Build display/access metadata for standard fields and configured additional mappings. */
   function getOrderableFields() {
     var fields = defaults.map(function (item) {
       var access = getFieldAccess(item[0], false);
+      var displayName = item[1];
       return {
         key: item[0],
-        label: item[1] + " (" + item[0] + ")",
+        label: displayName + " (" + item[0] + ")",
         access: access,
+        codesetKey: item[0] === "title" ? "title" : "",
         detail: access !== "Read/Write"
           ? "This faculty field is configured as " + access.toLowerCase() + "."
           : "Native faculty field; the edit page provides its value and accepts changes."
@@ -623,6 +666,8 @@ require(["jquery"], function ($j) {
         label: mapping.label + " (" + mapping.field + ")",
         access: access,
         fixedReadOnly: fixedReadOnly,
+        codesetKey: getCodesetKey(mapping),
+        legacyLabel: mapping.label,
         detail: detail
       });
     });
@@ -713,6 +758,8 @@ require(["jquery"], function ($j) {
         label: getGroupRowLabel(rowEntry),
         access: access,
         fixedReadOnly: field.fixedReadOnly,
+        codesetKey: field.codesetKey,
+        legacyLabel: field.legacyLabel,
         detail: field.fixedReadOnly ? field.detail : "This faculty row is configured as " + access.toLowerCase() + "."
       };
     }
@@ -757,7 +804,9 @@ require(["jquery"], function ($j) {
         access: field.access,
         accessKey: name,
         fixedReadOnly: field.fixedReadOnly,
-        detail: field.detail
+        detail: field.detail,
+        codesetKey: field.codesetKey,
+        legacyLabel: field.legacyLabel
       });
     });
     config.order.forEach(function (name, index) {
@@ -783,6 +832,8 @@ require(["jquery"], function ($j) {
         $access = createAccessSelect(item);
       }
       $row.append($j("<td>").append($access));
+
+      $row.append(createFreeFormCell(item));
       $orderBody.append($row);
     });
   }
@@ -927,7 +978,7 @@ require(["jquery"], function ($j) {
       $section.append($j("<p>").append($memberSelect, $addMember));
 
       var $table = $j("<table>").addClass("grid");
-      $table.append("<thead><tr><th scope='col'>Order</th><th scope='col'>Column</th><th scope='col'>Access</th><th scope='col'></th></tr></thead>");
+      $table.append("<thead><tr><th scope='col'>Order</th><th scope='col'>Column</th><th scope='col'>Access</th><th scope='col'>Allow Free-Form</th><th scope='col'></th></tr></thead>");
       var $body = $j("<tbody>");
       group.memberOrder.forEach(function (member, index) {
         var accessKey = member.rowId
@@ -951,6 +1002,7 @@ require(["jquery"], function ($j) {
         $row.append($j("<td>").append($grabber));
         $row.append($j("<td>").text(memberLabel));
         $row.append($j("<td>").append($access));
+        $row.append(createFreeFormCell(field));
         var $removeMember = $j("<button>")
           .attr("type", "button")
           .addClass("remove-group-member")
@@ -1212,6 +1264,7 @@ require(["jquery"], function ($j) {
       [field.label, field.source, field.field, field.table || "", field.coreTable || "", field.joinKey || "", field.writeBack || ""].forEach(function (value) {
         $row.append($j("<td>").text(value));
       });
+
       var $remove = $j("<button>")
         .attr("type", "button")
         .text("Remove")
@@ -1219,6 +1272,7 @@ require(["jquery"], function ($j) {
           var removed = config.additionalFields[index];
           var removedOrderKey = getMappingOrderKey(removed);
           config.additionalFields.splice(index, 1);
+
           config.order = config.order.filter(function (key) {
             return key !== removedOrderKey;
           });
@@ -1343,7 +1397,7 @@ require(["jquery"], function ($j) {
 
   // Load saved settings first, then merge deployed groups before rendering either UI.
   config = readConfig();
-  $j.getJSON("/admin/iisd_configuration/default-column-groups-staff-demographics.json?v=26.12.80")
+  $j.getJSON("/admin/iisd_configuration/default-column-groups-staff-demographics.json?v=26.12.103")
     .done(function (defaultsConfig) {
       // Validate the fetched defaults independently; a malformed optional file should not
       // invalidate the administrator's saved field order or mappings.
@@ -1373,6 +1427,19 @@ require(["jquery"], function ($j) {
               configuredRowIds.every(function (rowId) {
                 return typeof rowId === "string" &&
                   /^[A-Za-z][A-Za-z0-9_-]{0,79}$/.test(rowId);
+              });
+              deployedColumnGroups.forEach(function (group) {
+                group.members.forEach(function (member) {
+                  var required = requiredExtensionMappings.filter(function (entry) {
+                    return member.fieldKey === getMappingOrderKey(entry);
+                  })[0];
+                  if (!required) return;
+                  var actual = config.additionalFields.filter(function (entry) {
+                    return entry.source === "extension" && entry.table.toLowerCase() === required.table.toLowerCase() &&
+                      entry.field.toLowerCase() === required.field.toLowerCase();
+                  })[0];
+                  if (actual) member.fieldKey = getMappingOrderKey(actual);
+                });
               });
           });
       });

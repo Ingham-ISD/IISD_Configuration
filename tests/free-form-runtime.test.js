@@ -1,0 +1,186 @@
+// Run with: cscript //nologo tests\free-form-runtime.test.js
+if (!Array.prototype.indexOf) Array.prototype.indexOf = function (x) { for (var i = 0; i < this.length; i++) if (this[i] === x) return i; return -1; };
+if (!Array.prototype.filter) Array.prototype.filter = function (f) { var a = []; for (var i = 0; i < this.length; i++) if (f(this[i], i)) a.push(this[i]); return a; };
+if (!Array.isArray) Array.isArray = function (x) { return Object.prototype.toString.call(x) === "[object Array]"; };
+if (!Array.prototype.find) Array.prototype.find = function (f) { for (var i = 0; i < this.length; i++) if (f(this[i], i)) return this[i]; };
+if (!Array.prototype.forEach) Array.prototype.forEach = function (f) { for (var i = 0; i < this.length; i++) f(this[i], i); };
+if (!Array.prototype.map) Array.prototype.map = function (f) { var a = []; this.forEach(function (x, i) { a.push(f(x, i)); }); return a; };
+if (!Array.prototype.some) Array.prototype.some = function (f) { for (var i = 0; i < this.length; i++) if (f(this[i], i)) return true; return false; };
+if (!Array.prototype.every) Array.prototype.every = function (f) { for (var i = 0; i < this.length; i++) if (!f(this[i], i)) return false; return true; };
+if (!String.prototype.trim) String.prototype.trim = function () { return this.replace(/^\s+|\s+$/g, ""); };
+var fso = new ActiveXObject("Scripting.FileSystemObject");
+var root = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullName));
+var source = fso.OpenTextFile(fso.BuildPath(root, "web_root\\admin\\iisd_configuration\\staff-demographics-edit.js"), 1).ReadAll();
+function load(name) {
+  var start = source.indexOf("function " + name + "("), open = source.indexOf("{", start), depth = 1, i = open + 1;
+  if (start < 0) throw new Error("Missing " + name);
+  while (depth) { if (source.charAt(i) === "{") depth++; if (source.charAt(i) === "}") depth--; i++; }
+  return source.substring(start, i);
+}
+eval(load("initializeAutocomplete"));
+eval(load("applyDeployedColumnGroups"));
+function assert(value, message) { if (!value) throw new Error(message); }
+function node(tag, name, value) {
+  var n = { tag: tag, tagName: tag.toUpperCase(), attrs: { name: name }, value: value || "", handlers: {}, attributes: [], validity: "", reports: 0 };
+  n.setCustomValidity = function (message) { n.validity = message; };
+  n.reportValidity = function () { n.reports++; };
+  return n;
+}
+var controls, titleRow, textareas, form, widgetEnabled, config;
+function Wrap(nodes) {
+  this.nodes = nodes || []; this.length = this.nodes.length;
+  for (var i = 0; i < this.length; i++) this[i] = this.nodes[i];
+  if (!widgetEnabled) this.autocomplete = undefined;
+}
+Wrap.prototype.attr = function (name, value) {
+  if (arguments.length === 1) return this.length ? this[0].attrs[name] : undefined;
+  for (var i = 0; i < this.length; i++) {
+    this[i].attrs[name] = value;
+    this[i].attributes.push({ name: name, value: value });
+  }
+  return this;
+};
+Wrap.prototype.prop = function (name, value) {
+  if (arguments.length === 2) { this[0][name] = value; return this; }
+  return name === "tagName" && this.length ? this[0].tag.toUpperCase() : undefined;
+};
+Wrap.prototype.val = function (value) { if (!arguments.length) return this.length ? this[0].value : undefined; this[0].value = value; return this; };
+Wrap.prototype.data = function () { return this.length ? this[0].autocompleteInstance : undefined; };
+Wrap.prototype.filter = function (selector) {
+  return new Wrap(this.nodes.filter(function (n) {
+    return typeof selector === "function" ? selector.call(n) : /^(input|select|textarea)$/.test(n.tag);
+  }));
+};
+Wrap.prototype.add = function (other) { return new Wrap(this.nodes.concat(other.nodes)); };
+Wrap.prototype.first = function () { return new Wrap(this.nodes.slice(0, 1)); };
+Wrap.prototype.find = function (selector) {
+  if (!this.length) return new Wrap([]);
+  if (selector === "input, select, textarea") return new Wrap(this[0].children || []);
+  if (selector === "option") return new Wrap(this[0].options || []);
+  return new Wrap([]);
+};
+Wrap.prototype.html = function (html) {
+  var match, regex = /<option value="([^"]*)">/g;
+  this[0].options = [];
+  while ((match = regex.exec(html))) this[0].options.push(node("option", "", match[1]));
+  return this;
+};
+Wrap.prototype.each = function (f) { for (var i = 0; i < this.length; i++) f.call(this[i], i); return this; };
+Wrap.prototype.on = function (events, f) {
+  var names = events.split(" ");
+  for (var i = 0; i < names.length; i++) {
+    if (!this[0].handlers[names[i]]) this[0].handlers[names[i]] = [];
+    this[0].handlers[names[i]].push(f);
+  }
+  return this;
+};
+Wrap.prototype.closest = function () { return new Wrap([form]); };
+Wrap.prototype.replaceWith = function (replacement) {
+  for (var i = 0; i < controls.length; i++) if (controls[i] === this[0]) controls[i] = replacement[0];
+  if (titleRow.children[0] === this[0]) titleRow.children[0] = replacement[0];
+  return this;
+};
+Wrap.prototype.autocomplete = function (arg) { if (typeof arg === "object") this[0].widget = arg; return this; };
+function $j(value) {
+  if (typeof value !== "string") return new Wrap([value]);
+  if (value === "#editPageTRTitle") return new Wrap([titleRow]);
+  if (value === "[data-iisd-autocomplete]") return new Wrap(controls.filter(function (n) { return typeof n.attrs["data-iisd-autocomplete"] !== "undefined"; }));
+  if (value === "input, select, textarea") return new Wrap(controls);
+  if (value.charAt(0) === "#") return new Wrap(textareas[value] ? [textareas[value]] : []);
+  if (value.charAt(0) === "<") return new Wrap([node(value.substring(1, value.length - 1), "", "")]);
+  return new Wrap([]);
+}
+var console = { warn: function () {} };
+function run(page, enableWidget, restricted) {
+  widgetEnabled = enableWidget;
+  var title = node("select", "resolved-title", "Legacy title");
+  if (!restricted) {
+    title.attrs["aria-readonly"] = "true";
+    title.attributes.push({ name: "aria-readonly", value: "true" });
+  }
+  var dept = node("input", "resolved-dept", "Old department");
+  var program = node("input", "resolved-program", "");
+  var supervisor = node("input", "resolved-supervisor", "");
+  var list = [dept, program, supervisor], names = ["IISD Faculty Dept", "IISD Faculty Program", "IISD Faculty Sprvsr"];
+  for (var i = 0; i < list.length; i++) { list[i].attrs["data-iisd-autocomplete"] = ""; list[i].attrs["data-iisd-code-set"] = names[i]; }
+  program.attrs["data-iisd-legacy-label"] = "Special Program";
+  controls = [title, dept, program, supervisor]; titleRow = { tag: "tr", attrs: {}, children: [title] };
+  form = { handlers: {}, capture: {}, addEventListener: function (name, handler, capture) {
+    assert(capture, "Submission protection must run in the capture phase");
+    this.capture[name] = handler;
+  } }; textareas = {};
+  var ids = ["title", "dept", "program", "sprvsr"];
+  for (i = 0; i < ids.length; i++) textareas["#iisd-faculty-code-sets-" + ids[i]] =
+    node("textarea", "", '<option value="">blank</option><option value="Allowed">Allowed</option>');
+  config = { autocompleteSettings: { title: { allowFreeForm: true }, Department: { allowFreeForm: false },
+    "Special Program": { allowFreeForm: true }, supervised_by: { allowFreeForm: false } } };
+  if (restricted) config.autocompleteSettings = {};
+  initializeAutocomplete();
+  title = controls[0];
+  assert(title.tag === "input" && title.value === "Legacy title" && (!!title.readOnly === !restricted),
+    page + ": Title select conversion must preserve value and read-only state");
+  assert(form.handlers.submit.length === 4, page + ": all four fields must validate on submission");
+  function submit() {
+    var event = { blocked: false, preventDefault: function () { this.blocked = true; } };
+    for (var j = 0; j < form.handlers.submit.length; j++) form.handlers.submit[j](event);
+    return event.blocked;
+  }
+  function capture(name, target, key) {
+    var event = { target: target, key: key, blocked: false, stopped: false,
+      preventDefault: function () { this.blocked = true; },
+      stopImmediatePropagation: function () { this.stopped = true; } };
+    form.capture[name](event);
+    return event;
+  }
+  assert(!submit(), page + ": unchanged legacy values must survive");
+  if (restricted) {
+    for (i = 0; i < controls.length; i++) {
+      var previous = controls[i].value;
+      controls[i].value = "Invalid";
+      controls[i].handlers.input[0]();
+      assert(controls[i].validity && submit(), page + ": unchecked field " + i + " must reject typing");
+      var reports = controls[i].reports;
+      controls[i].handlers.blur[0]();
+      assert(controls[i].reports === reports + 1, page + ": invalid field must report an error on blur");
+      var keyEvent = capture("keydown", controls[i], "Enter");
+      assert(keyEvent.blocked && keyEvent.stopped, page + ": invalid Enter must stop submission before other handlers");
+      var submitButton = node("button", "", "");
+      submitButton.type = "submit";
+      assert(capture("click", submitButton).stopped && capture("submit", form).stopped,
+        page + ": invalid click and submit must stop before other handlers");
+      controls[i].value = previous;
+      controls[i].handlers.input[0]();
+      assert(!controls[i].validity && !submit(), page + ": restored legacy or blank value must be accepted");
+      assert(!capture("keydown", controls[i], "Enter").blocked, page + ": valid Enter must proceed");
+    }
+    return;
+  }
+  title.value = "Custom title"; program.value = "Custom program"; supervisor.value = "Allowed";
+  assert(!submit(), page + ": independent free-form and CodeSet values must be accepted");
+  program.handlers.blur[0]();
+  assert(!program.validity && !program.reports, page + ": free-form values must not show a blur error");
+  dept.value = "Invalid"; assert(submit() && dept.validity, page + ": Department must block non-CodeSet values");
+  dept.value = "Allowed"; supervisor.value = "Invalid"; assert(submit(), page + ": Supervised By must block non-CodeSet values");
+  supervisor.value = "Allowed"; assert(!submit(), page + ": selecting valid values clears errors");
+  if (enableWidget) {
+    var suggestions; dept.widget.source({ term: "low" }, function (results) { suggestions = results; });
+    assert(suggestions.length === 1 && suggestions[0] === "Allowed", page + ": autocomplete must use CodeSet values");
+    dept.value = "Invalid";
+    dept.autocompleteInstance = { menu: { active: { length: 1 }, element: { is: function () { return true; } } } };
+    assert(!capture("keydown", dept, "Enter").blocked, page + ": Enter must allow choosing an active autocomplete suggestion");
+  }
+}
+run("edit", true); run("new", false); run("all-unchecked", true, true);
+var requiredExtensionMappings = [{ orderId: "mapping-iisd-mobile-phone", source: "extension",
+  table: "U_IISD_Teachers", field: "mobile_phone" }];
+config = { additionalFields: [{ orderId: "mapping-old-phone", source: "extension",
+  table: "U_IISD_Teachers", field: "mobile_phone" }], order: ["group:group-phone"],
+  columnGroups: [{ groupId: "group-phone", label: "Phone", headerMode: "new",
+    members: ["school_phone", "mapping:mapping-old-phone"], memberRowIds: {},
+    memberOrder: [{ fieldKey: "mapping:mapping-old-phone" }, { fieldKey: "school_phone" }] }] };
+applyDeployedColumnGroups({ groups: [{ groupId: "group-phone", label: "Phone", headerMode: "new",
+  members: [{ fieldKey: "school_phone" }, { fieldKey: "mapping:mapping-iisd-mobile-phone" }] }] });
+assert(config.columnGroups[0].members.length === 2 &&
+  config.columnGroups[0].memberOrder[0].fieldKey === "mapping:mapping-old-phone",
+  "Default merging must use legacy mapping IDs and preserve saved member order");
+WScript.Echo("Free-form faculty edit/new enforcement passed.");

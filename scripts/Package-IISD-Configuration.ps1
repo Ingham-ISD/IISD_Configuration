@@ -20,11 +20,11 @@ if (Test-Path -LiteralPath $archivePath) {
 }
 
 $cacheVersionFiles = @(
-    "web_root\admin\iisd_configuration\settings_staff_demographics.html",
-    "web_root\admin\iisd_configuration\config-staff-demographics.js",
-    "web_root\admin\iisd_configuration\staff-demographics-edit.js",
-    "web_root\admin\faculty\edit.iisd_configuration.content.footer.txt",
-    "web_root\admin\faculty\new.iisd_configuration.content.footer.txt"
+    @{ Path = "web_root\admin\iisd_configuration\settings_staff_demographics.html"; Count = 1 },
+    @{ Path = "web_root\admin\iisd_configuration\config-staff-demographics.js"; Count = 1 },
+    @{ Path = "web_root\admin\iisd_configuration\staff-demographics-edit.js"; Count = 1 },
+    @{ Path = "web_root\admin\faculty\edit.iisd_configuration.content.footer.txt"; Count = 1 },
+    @{ Path = "web_root\admin\faculty\new.iisd_configuration.content.footer.txt"; Count = 1 }
 )
 $documentationFiles = @(
     "docs\architecture.md",
@@ -33,12 +33,13 @@ $documentationFiles = @(
 $updatedFiles = @{}
 $updatedFiles["plugin.xml"] = $manifest -replace [regex]::Escape($versionMatch.Value), "version=`"$nextVersion`""
 
-foreach ($relativePath in $cacheVersionFiles) {
+foreach ($cacheFile in $cacheVersionFiles) {
+    $relativePath = $cacheFile.Path
     $path = Join-Path $projectRoot $relativePath
     $content = [System.IO.File]::ReadAllText($path)
     $oldReference = "?v=$currentVersion"
-    if ([regex]::Matches($content, [regex]::Escape($oldReference)).Count -ne 1) {
-        throw "Expected exactly one $oldReference script reference in $relativePath."
+    if ([regex]::Matches($content, [regex]::Escape($oldReference)).Count -ne $cacheFile.Count) {
+        throw "Expected exactly $($cacheFile.Count) $oldReference cache references in $relativePath."
     }
     $updatedFiles[$relativePath] = $content.Replace($oldReference, "?v=$nextVersion")
 }
@@ -97,6 +98,7 @@ try {
             "web_root/admin/iisd_configuration/default-column-groups-staff-demographics.json",
             "web_root/admin/iisd_configuration/config-staff-demographics.js",
             "web_root/admin/iisd_configuration/staff-demographics-edit.js",
+            "web_root/admin/iisd_configuration/iisd-faculty-autocomplete.css",
             "web_root/admin/faculty/edit.iisd_configuration.content.footer.txt",
             "web_root/admin/faculty/new.iisd_configuration.content.footer.txt"
         )
@@ -130,7 +132,8 @@ try {
             throw "Package manifest does not declare version $nextVersion."
         }
 
-        foreach ($relativePath in $cacheVersionFiles) {
+        foreach ($cacheFile in $cacheVersionFiles) {
+            $relativePath = $cacheFile.Path
             $entryName = $relativePath.Replace("\", "/")
             $entry = $archive.GetEntry($entryName)
             $reader = [System.IO.StreamReader]::new($entry.Open())
@@ -140,7 +143,7 @@ try {
             finally {
                 $reader.Dispose()
             }
-            if ($content -notmatch [regex]::Escape("?v=$nextVersion")) {
+            if ([regex]::Matches($content, [regex]::Escape("?v=$nextVersion")).Count -ne $cacheFile.Count) {
                 throw "Package has a stale cache version in $entryName."
             }
         }

@@ -99,6 +99,7 @@ function getOrderableField(key) {
 function renderOrder() {}
 function renderColumnGroups() {}
 function persistToField() { persisted++; }
+function styleFacultyGroup() {}
 function select(key, value) {
   updateAccessSetting.call({
     attr: function () { return key; },
@@ -182,7 +183,9 @@ function makeHeader(id) {
   return header;
 }
 function makeMember(display) {
-  return { 0: {}, css: function () { return display; } };
+  return { 0: {}, css: function () { return display; }, addClass: function () { return this; },
+    find: function () { return { first: function () { return { css: function () {} }; },
+      each: function () {} }; } };
 }
 function group(id, headerId, members) {
   return { groupId: id, label: id, headerMode: "existingId", headerRowId: headerId, members: members };
