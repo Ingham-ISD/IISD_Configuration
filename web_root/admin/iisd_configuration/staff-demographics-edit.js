@@ -4,7 +4,7 @@ require(["jquery"], function ($j) {
 
   // Wait for the page DOM, then briefly defer work so PowerSchool's dynamic form is ready.
   $j(function () {
-    $j("body").delay(500).queue(function (next) {
+    $j("body").delay(250).queue(function (next) {
       var configValue = $j("#iisd-faculty-edit-config").val();
       if (typeof configValue !== "string") {
         console.warn("IISD Faculty Edit: configuration element was not found.");
@@ -44,6 +44,20 @@ require(["jquery"], function ($j) {
           field: "Supervised_By",
           source: "extension",
           table: "U_IISD_Teachers"
+        },
+        {
+          orderId: "mapping-iisd-mobile-phone",
+          label: "Mobile Phone",
+          field: "mobile_phone",
+          source: "extension",
+          table: "U_IISD_Teachers"
+        },
+        {
+          orderId: "mapping-iisd-mobile-carrier",
+          label: "Mobile Carrier",
+          field: "mobile_carrier",
+          source: "extension",
+          table: "U_IISD_Teachers"
         }
       ];
       if (!Array.isArray(config.additionalFields)) config.additionalFields = [];
@@ -68,6 +82,10 @@ require(["jquery"], function ($j) {
         })[0];
         var mapping = existing || required;
         if (!existing) config.additionalFields.push(mapping);
+        else {
+          // Update the orderId to match the required one so group members can find it
+          existing.orderId = required.orderId;
+        }
         // Ensure required fields participate in ordering even if old preferences omit their keys.
         var orderKey = "mapping:" + mapping.orderId;
         if (config.order.indexOf(orderKey) === -1) config.order.push(orderKey);
@@ -92,16 +110,48 @@ require(["jquery"], function ($j) {
             !/^group-[A-Za-z0-9_-]+$/.test(defaultGroup.groupId) ||
             typeof defaultGroup.label !== "string" ||
             !((defaultGroup.headerMode === "existing" && defaultGroup.label.trim()) ||
+              (defaultGroup.headerMode === "new" && defaultGroup.label.trim()) ||
               ((defaultGroup.headerMode === "existingId" || !defaultGroup.headerMode) &&
                 typeof defaultGroup.headerRowId === "string" &&
                 /^[A-Za-z][A-Za-z0-9_-]{0,79}$/.test(defaultGroup.headerRowId))) ||
             !Array.isArray(defaultGroup.members) ||
             disabledGroups.indexOf(defaultGroup.groupId) !== -1) return;
-          var exists = groups.some(function (group) {
+          var existingGroup = groups.find(function (group) {
             return group && group.groupId === defaultGroup.groupId;
           });
-          // A saved group represents an administrator's choice and takes precedence over defaults.
-          if (exists) return;
+          // If the group already exists, merge default members into it
+          if (existingGroup) {
+            var existingMembers = Array.isArray(existingGroup.members) ? existingGroup.members : [];
+            var memberRowIds = existingGroup.memberRowIds || {};
+            defaultGroup.members.forEach(function (member) {
+              if (!member || typeof member.fieldKey !== "string") return;
+              if (existingMembers.indexOf(member.fieldKey) === -1) {
+                existingMembers.push(member.fieldKey);
+              }
+              if (Array.isArray(member.rowIds)) {
+                memberRowIds[member.fieldKey] = member.rowIds;
+              } else if (typeof member.rowId === "string") {
+                memberRowIds[member.fieldKey] = [member.rowId];
+              }
+            });
+            existingGroup.members = existingMembers;
+            existingGroup.memberRowIds = memberRowIds;
+            // Rebuild memberOrder to include the new members
+            var memberOrder = [];
+            existingMembers.forEach(function (fieldKey) {
+              var rowIds = memberRowIds[fieldKey];
+              if (Array.isArray(rowIds) && rowIds.length) {
+                rowIds.forEach(function (rowId) {
+                  memberOrder.push({ fieldKey: fieldKey, rowId: rowId });
+                });
+              } else {
+                memberOrder.push({ fieldKey: fieldKey });
+              }
+            });
+            existingGroup.memberOrder = memberOrder;
+            return;
+          }
+          
           var members = [];
           var memberRowIds = {};
           defaultGroup.members.forEach(function (member) {
@@ -443,7 +493,8 @@ require(["jquery"], function ($j) {
           }
           var mapping = getMappingByOrderKey(fieldName);
           if (mapping) {
-            var $mappingRow = $j("#" + getMappingRowId(mapping));
+            var rowId = getMappingRowId(mapping);
+            var $mappingRow = $j("#" + rowId);
             return $mappingRow.length ? [$mappingRow] : [];
           }
 
@@ -644,7 +695,7 @@ require(["jquery"], function ($j) {
               $generatedHeader = $j("<tr>")
                 .attr("id", generatedHeaderId)
                 .addClass("headerrow iisd-faculty-edit-generated-header")
-                .append($j("<td>").attr("colspan", columnCount).text(group.label));
+                .append($j("<td>").attr("colspan", columnCount).addClass("bold").text(group.label));
               $facultyTableBody.append($generatedHeader);
             }
             groupRows.push($generatedHeader);
@@ -670,7 +721,31 @@ require(["jquery"], function ($j) {
               resolvedMembers.push(memberRows[rowIndex]);
               if (!groupRows.some(function (existingRow) {
                 return existingRow[0] === memberRows[rowIndex][0];
-              })) groupRows.push(memberRows[rowIndex]);
+              })) {
+                groupRows.push(memberRows[rowIndex]);
+                var $memberRow = $j(memberRows[rowIndex]);
+                var isFirstMember = resolvedMembers.length === 1;
+                var isLastMember = rowIndex === memberRows.length - 1 && memberIndex === orderedMembers.length - 1;
+                
+                // Add class to identify group members
+                $memberRow.addClass("iisd-group-member");
+                
+                // Add indent styling to the first column of group member rows
+                $memberRow.find("td, th").first().css("padding-left", "2em");
+                
+                // Add borders to create a box effect around the group
+                $memberRow.find("td, th").each(function (cellIndex) {
+                  var $cell = $j(this);
+                  var borderStyle = "1px solid #ccc";
+                  var borderCSS = {
+                    "border-left": borderStyle,
+                    "border-right": borderStyle
+                  };
+                  if (isFirstMember) borderCSS["border-top"] = borderStyle;
+                  if (isLastMember) borderCSS["border-bottom"] = borderStyle;
+                  $cell.css(borderCSS);
+                });
+              }
             }
           }
           recordGroupHeaderVisibility(headerRows, resolvedMembers);
@@ -750,11 +825,83 @@ require(["jquery"], function ($j) {
             console.info("IISD Faculty Edit: mapping requires a district-specific data binding and is not rendered:", relatedMapping.field);
           }
         }
+
+        // Apply indent/box styling to Michigan-added rows that follow a headerrow pattern
+        var $statusRow = $j("#editPageTRStatus");
+        if ($statusRow.length) {
+          var $allRows = $facultyTableBody.find("tr");
+          var statusRowIndex = $allRows.index($statusRow);
+          if (statusRowIndex !== -1) {
+            var rowsAfterStatus = $allRows.slice(statusRowIndex + 1);
+            var currentHeaderRow = null;
+            var memberRowsUnderHeader = [];
+
+            rowsAfterStatus.each(function () {
+              var $row = $j(this);
+              var isHeader = /(?:^|\s)headerrow(?:\s|$)/i.test($row.attr("class") || "");
+
+              if (isHeader) {
+                // Apply styling to the previous group of member rows
+                if (memberRowsUnderHeader.length) {
+                  memberRowsUnderHeader.forEach(function ($memberRow, memberIndex) {
+                    var isFirstMember = memberIndex === 0;
+                    var isLastMember = memberIndex === memberRowsUnderHeader.length - 1;
+
+                    // Add indent styling to the first column
+                    $memberRow.find("td, th").first().css("padding-left", "2em");
+
+                    // Add borders to create a box effect
+                    $memberRow.find("td, th").each(function () {
+                      var $cell = $j(this);
+                      var borderStyle = "1px solid #ccc";
+                      var borderCSS = {
+                        "border-left": borderStyle,
+                        "border-right": borderStyle
+                      };
+                      if (isFirstMember) borderCSS["border-top"] = borderStyle;
+                      if (isLastMember) borderCSS["border-bottom"] = borderStyle;
+                      $cell.css(borderCSS);
+                    });
+                  });
+                }
+                currentHeaderRow = $row;
+                memberRowsUnderHeader = [];
+              } else {
+                // This is a member row under the current header
+                memberRowsUnderHeader.push($row);
+              }
+            });
+
+            // Don't forget to style the last group of rows
+            if (memberRowsUnderHeader.length) {
+              memberRowsUnderHeader.forEach(function ($memberRow, memberIndex) {
+                var isFirstMember = memberIndex === 0;
+                var isLastMember = memberIndex === memberRowsUnderHeader.length - 1;
+
+                // Add indent styling to the first column
+                $memberRow.find("td, th").first().css("padding-left", "2em");
+
+                // Add borders to create a box effect
+                $memberRow.find("td, th").each(function () {
+                  var $cell = $j(this);
+                  var borderStyle = "1px solid #ccc";
+                  var borderCSS = {
+                    "border-left": borderStyle,
+                    "border-right": borderStyle
+                  };
+                  if (isFirstMember) borderCSS["border-top"] = borderStyle;
+                  if (isLastMember) borderCSS["border-bottom"] = borderStyle;
+                  $cell.css(borderCSS);
+                });
+              });
+            }
+          }
+        }
       }
 
       // Load deployment defaults before resolving order keys so newly merged groups are visible.
       // Always apply the page changes: if the defaults request fails, saved configuration still works.
-      $j.getJSON("/admin/iisd_configuration/default-column-groups-staff-demographics.json?v=26.12.54")
+      $j.getJSON("/admin/iisd_configuration/default-column-groups-staff-demographics.json?v=26.12.80")
         .done(applyDeployedColumnGroups)
         .fail(function () {
           console.warn("IISD Faculty Edit: default column-group configuration could not be loaded.");

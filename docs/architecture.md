@@ -36,7 +36,7 @@ The faculty fragments render extension labels with PowerSchool `~[text:iisd_conf
 
 The page catalog defines a versioned IISD Customizations submenu (`navIISDConfigSettings`) under `navSystemManagementCustomizations`, with Faculty Edit Settings (`iisd-config-settings-staff-demographics`) nested in its `children` list. Both catalog labels use MessageKeys from `MessageKeys/iisd_configuration.US_en.properties`. In `pagecataloging/iisdConfiguration.json`, each `title` contains the key alone (for example, `iisd_configuration.pagecataloging.settings`), without the `~[text:]` wrapper used to render MessageKeys in faculty-page fragments. The settings child points to `/admin/iisd_configuration/settings_staff_demographics.html`, with sort order `10` and district-level context `0`. The settings form stores its preference through `[pref]iisd_staff_demographics_config`, submits `ac=prim`, and uses the PowerSchool submit button. The two faculty footer fragments also perform small page-specific table styling adjustments before/after loading the shared script.
 
-The manifest name is `IISD Configuration`, its description is `Configurable form field ordering (native and extension).`, and its current version is `26.12.54`. JavaScript and default-group JSON requests include matching `?v=26.12.54` query parameters to invalidate stale browser caches after deployment. Run `.\scripts\Package-IISD-Configuration.ps1` to increment the patch component and produce `archives\IISD_Configuration_v<version>.zip`; prior root-level plugin ZIPs are migrated into the archive, and only the 10 most recently modified ZIPs are retained. The script keeps the manifest, JavaScript/JSON query versions, and version references in these docs synchronized. It marks automatic installation as required and enables automatic redeploy.
+The manifest name is `IISD Configuration`, its description is `Configurable form field ordering (native and extension).`, and its current version is `26.12.80`. JavaScript and default-group JSON requests include matching `?v=26.12.80` query parameters to invalidate stale browser caches after deployment. Run `.\scripts\Package-IISD-Configuration.ps1` to increment the patch component and produce `archives\IISD_Configuration_v<version>.zip`; prior root-level plugin ZIPs are migrated into the archive, and only the 10 most recently modified ZIPs are retained. The script keeps the manifest, JavaScript/JSON query versions, and version references in these docs synchronized. It marks automatic installation as required and enables automatic redeploy.
 
 The settings UI presents Column Groups before Faculty Field Order. Each field has a Read/Write, Read-only, or Hidden access selection; grouped rows are configured independently and a group summarizes differing selections as Mixed. Hidden rows remain enabled and submit their values; hiding is not a security restriction. Metadata-only related-table mappings remain fixed read-only until a data binding exists. Rows can be reordered by dragging or by focusing a grabber and pressing the Up/Down arrow keys; there are no Up/Down buttons. The column-group editor accepts exact visible header text or a header row ID, or can explicitly generate a new group header row and cell. This generated markup is only for the group header; configured faculty fields are always moved as complete existing rows. Fields can belong to only one group. Grouped fields are hidden from the top-level ordering table and represented by their group; each group's member rows have their own order, including individual row entries for multi-row fields such as Ethnicity. Removing a member returns it to the main order, while removing a group dissolves it and returns its members to the main order. Deployed defaults are read from `default-column-groups-staff-demographics.json` on each settings/runtime load; defaults not already saved are merged automatically, and intentionally removed shipped defaults are recorded as disabled. The page also has a mapping editor, an additional-mappings table, and the extension-field catalog. Extension mappings default their join key to `DCID`, including mappings loaded from older saved configurations without a join key. Changes update the hidden preference textarea; the actual PowerSchool save happens when the administrator submits the form.
 
@@ -46,14 +46,16 @@ The default order uses these stored keys and labels:
 
 | Key | Label | Known row ID | Validation key |
 |---|---|---|---|
-| `Last_Name` | Last name | `editPageTRName` | `teachers.last_name` |
+| `Name` | Last, First name | `editPageTRName` | `teachers.last_name` |
 | `preferredname` | Preferred name | `editPageTRPreferredName` | `teachers.preferredname` |
 | `email_addr` | Email address | `editPageTREmail_Addr` | `teachers.email_addr` |
 | `title` | Title | `editPageTRTitle` | `teachers.title` |
 | `gender` | Gender | `editPageTRGender` | `teachers.gender` |
-| `Ethnicity` | Ethnicity and Race (Hispanic/Latino, Race, Reporting Ethnicity) | Group selectors | `teachers.ethnicity` |
+| `Ethnicity` | Ethnicity and Race (Ethnicity, Race, Reporting Ethnicity) | Group selectors | `teachers.ethnicity` |
 | `teachernumber` | Teacher number | `editPageTRTeacherNumber` | `teachers.teachernumber` |
+| `stateprid` | StatePrId | `editPageTRSIF_StatePrId` | `teachers.sif_stateprid` |
 | `homeroom` | Homeroom | `editPageTRHomeroom` | `teachers.homeroom` |
+| `HomeSchool` | Home School | Group selectors | `teachers.homeschoolid` |
 | `lunch_id` | Lunch ID | `editPageTRLunchId` | `teachers.lunch_id` |
 | `home_phone` | Home phone | `editPageTRHome_Phone` | `teachers.home_phone` |
 | `school_phone` | School phone | `editPageTRSchool_Phone` | `teachers.school_phone` |
@@ -62,8 +64,9 @@ The default order uses these stored keys and labels:
 | `ssn` | Social Security number | `editPageTRSSN` | `teachers.ssn` |
 | `dob` | Date of birth | `editPageTRDOB` | `teachers.dob` |
 | `StaffStatus` | Staff type | `editPageTRStaffStatus` | `teachers.staffstatus` |
+| `Status` | Status | `editPageTRStatus` | `teachers.status` |
 
-The one `Ethnicity` order item moves the Federal Ethnicity and Race header, Hispanic/Latino selection, race selection, and reporting ethnicity together where those rows are found. Row IDs are preferred for standard fields; the script also uses form control names/IDs and PowerSchool validation metadata as fallbacks. This fallback is important on edit pages where input names may be generated identifiers.
+The one `Ethnicity` order item moves the Federal Ethnicity and Race header, Ethnicity selection, race selection, and reporting ethnicity together where those rows are found. Row IDs are preferred for standard fields; the script also uses form control names/IDs and PowerSchool validation metadata as fallbacks. This fallback is important on edit pages where input names may be generated identifiers.
 
 The default `group-ethnicity` entry in `default-column-groups-staff-demographics.json` groups Ethnicity beneath the exact `Federal Ethnicity and Race` header and explicitly selects child rows whose IDs are `TRFedEthnicity`, `TRRace`, and `TREthnicity`. The normal Ethnicity lookup also recognizes `#ethnicitySelect` as a fallback.
 
@@ -110,7 +113,7 @@ The schema's extension name is `U_IISD_Teachers`, matching the filename `U_IISD_
 
 The PowerSchool installation ZIP must contain `plugin.xml`, `pagecataloging/`, `user_schema_root/`, and `web_root/` at the archive root; do not put those entries under an extra project directory. Install the ZIP through PowerSchool Plugin Management. The checked-in `IISD_Configuration_v<version>.zip` is a package artifact and should be regenerated after source changes.
 
-The plugin manifest currently declares version `26.12.54`. The README recommends validation on a non-production PowerSchool 25+ instance. Confirm page cataloging, permissions, create/edit markup, accepted field names, and persistence behavior in the target environment before production deployment.
+The plugin manifest currently declares version `26.12.80`. The README recommends validation on a non-production PowerSchool 25+ instance. Confirm page cataloging, permissions, create/edit markup, accepted field names, and persistence behavior in the target environment before production deployment.
 
 ## Validation expectations
 

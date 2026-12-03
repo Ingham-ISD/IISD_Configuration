@@ -124,6 +124,28 @@ require(["jquery"], function ($j) {
       joinKey: "DCID",
       writeBack: "",
       orderId: "mapping-iisd-supervised-by"
+    },
+    {
+      label: "Mobile Phone",
+      field: "mobile_phone",
+      source: "extension",
+      table: "U_IISD_Teachers",
+      coreTable: "Users",
+      alternateCoreTable: "Teachers",
+      joinKey: "DCID",
+      writeBack: "",
+      orderId: "mapping-iisd-mobile-phone"
+    },
+    {
+      label: "Mobile Carrier",
+      field: "mobile_carrier",
+      source: "extension",
+      table: "U_IISD_Teachers",
+      coreTable: "Users",
+      alternateCoreTable: "Teachers",
+      joinKey: "DCID",
+      writeBack: "",
+      orderId: "mapping-iisd-mobile-carrier"
     }
   ];
 
@@ -168,15 +190,20 @@ require(["jquery"], function ($j) {
   /**
    * Add required dropdown mappings when loading an existing preference.
    * Compare table/field names case-insensitively to avoid adding duplicates from legacy casing.
+   * Update existing mappings to use the correct required orderId so the JSON group members match.
    */
   function ensureRequiredExtensionMappings(mappings) {
     requiredExtensionMappings.forEach(function (required) {
-      var alreadyConfigured = mappings.some(function (mapping) {
-        return mapping.source === "extension" &&
+      var existing = mappings.find(function (mapping) {
+        return mapping && mapping.source === "extension" &&
           mapping.table.toLowerCase() === required.table.toLowerCase() &&
           mapping.field.toLowerCase() === required.field.toLowerCase();
       });
-      if (alreadyConfigured) return;
+      if (existing) {
+        // Update the orderId to match the required one so group members can find it
+        existing.orderId = required.orderId;
+        return;
+      }
       var copy = {};
       Object.keys(required).forEach(function (key) { copy[key] = required[key]; });
       mappings.push(copy);
@@ -473,9 +500,34 @@ require(["jquery"], function ($j) {
     var groupedFields = getGroupedFieldKeys();
     deployedColumnGroups.forEach(function (deployedGroup) {
       if (!deployedGroup || targetConfig.disabledDefaultGroups.indexOf(deployedGroup.groupId) !== -1) return;
-      // Saved groups always win; disabled defaults stay disabled rather than reappearing on reload.
       var existingGroup = getGroupById(deployedGroup.groupId);
-      if (existingGroup) return;
+      
+      // If group already exists, still add any missing valid members from deployment defaults
+      if (existingGroup) {
+        deployedGroup.members.forEach(function (member) {
+          if (!member) return;
+          var memberFieldKey = member.fieldKey;
+          var alreadyHasMember = existingGroup.members.indexOf(memberFieldKey) !== -1;
+          var isValid = validFieldKeys.indexOf(memberFieldKey) !== -1;
+          var isGrouped = groupedFields[memberFieldKey];
+          if (!alreadyHasMember && isValid && !isGrouped) {
+            existingGroup.members.push(memberFieldKey);
+            if (Array.isArray(member.rowIds)) existingGroup.memberRowIds[memberFieldKey] = member.rowIds;
+            else if (typeof member.rowId === "string") existingGroup.memberRowIds[memberFieldKey] = [member.rowId];
+            groupedFields[memberFieldKey] = true;
+            // Also update memberOrder
+            if (Array.isArray(existingGroup.memberRowIds[memberFieldKey]) && existingGroup.memberRowIds[memberFieldKey].length) {
+              existingGroup.memberRowIds[memberFieldKey].forEach(function (rowId) {
+                existingGroup.memberOrder.push({ fieldKey: memberFieldKey, rowId: rowId });
+              });
+            } else {
+              existingGroup.memberOrder.push({ fieldKey: memberFieldKey });
+            }
+          }
+        });
+        return;
+      }
+      
       var members = [];
       var memberRowIds = {};
       deployedGroup.members.forEach(function (member) {
@@ -1291,7 +1343,7 @@ require(["jquery"], function ($j) {
 
   // Load saved settings first, then merge deployed groups before rendering either UI.
   config = readConfig();
-  $j.getJSON("/admin/iisd_configuration/default-column-groups-staff-demographics.json?v=26.12.54")
+  $j.getJSON("/admin/iisd_configuration/default-column-groups-staff-demographics.json?v=26.12.80")
     .done(function (defaultsConfig) {
       // Validate the fetched defaults independently; a malformed optional file should not
       // invalidate the administrator's saved field order or mappings.
@@ -1302,6 +1354,7 @@ require(["jquery"], function ($j) {
       deployedColumnGroups = defaultsConfig.groups.filter(function (group) {
         var validHeader = group && (
           (group.headerMode === "existing" && typeof group.label === "string" && group.label.trim()) ||
+          (group.headerMode === "new" && typeof group.label === "string" && group.label.trim()) ||
           ((group.headerMode === "existingId" || !group.headerMode) &&
             typeof group.headerRowId === "string" &&
             /^[A-Za-z][A-Za-z0-9_-]{0,79}$/.test(group.headerRowId))

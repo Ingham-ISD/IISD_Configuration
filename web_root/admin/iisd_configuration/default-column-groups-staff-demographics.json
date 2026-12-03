@@ -15,6 +15,39 @@
           ]
         }
       ]
+    },
+    {
+      "groupId": "group-address",
+      "label": "Address",
+      "headerMode": "new",
+      "members": [
+        {
+          "fieldKey": "street"
+        },
+        {
+          "fieldKey": "city"
+        }
+      ]
+    },
+    {
+      "groupId": "group-phone-numbers",
+      "label": "Phone Numbers",
+      "headerMode": "new",
+      "members": [
+        {
+          "fieldKey": "home_phone"
+        },
+        {
+          "fieldKey": "school_phone"
+        },
+        {
+          "fieldKey": "mapping:mapping-iisd-mobile-phone"
+        },
+        {
+          "fieldKey": "mapping:mapping-iisd-mobile-carrier"
+        }
+      ]
     }
   ]
 }
+
