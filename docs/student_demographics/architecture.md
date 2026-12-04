@@ -1,0 +1,129 @@
+# Student demographics architecture
+
+## Purpose and current scope
+
+IISD Configuration is a PowerSchool SIS plugin package for configuring the order of fields on student general demographics edit page. A district settings page saves the order and additional field-mapping metadata in the PowerSchool preference `iisd_student_demographics_config`. Footer fragments on the student pages load that preference and run the shared browser script to add supported mapped controls and reorder matching form rows.
+
+## Package components
+In addition to the global package components, the student demographics module adds the following package components.
+
+| Path | Responsibility |
+|---|---|
+| `MessageKeys/iisd_configuration.US_en.properties` | Provides default English translations for page-catalog labels and extension-field labels. |
+| `web_root/admin/iisd_configuration/settings_student_demographics.html` | Settings UI, PowerSchool preference form, permissions gate, and references to its client script. |
+| `web_root/admin/iisd_configuration/config-student-demographics.js` | Defaults, mapping catalog, configuration validation/normalization, field-order controls, and form serialization. |
+| `web_root/admin/iisd_configuration/default-column-groups-student-demographics.json` | Deployment-managed default groups referencing student header-row IDs and member field/row IDs. |
+| `web_root/admin/students/generaldemographics.iisd_configuration.content.footer.txt` | Reads the saved preference, provides a hidden table of ID-addressable server-rendered extension rows, and loads the shared field-ordering script on student demographic editing. |
+| `web_root/admin/iisd_configuration/student-demographics-edit.js` | Locates supported student form rows by ID, moves complete server-resolved extension rows, and orders rows with jQuery `.after()`. |
+| `user_schema_root/U_IISD_Students.xml` | Declares the School Email and Personal Email extension fields, which are automatically included in the settings and runtime. |
+
+## Runtime and configuration flow
+
+1. A district administrator opens the cataloged settings page. The page is gated by PowerSchool's `MISCACCESS` page-modification check.
+2. `config-student-demographics.js` reads the hidden preference field and fetches `default-column-groups-student-demographics.json`. An empty preference yields version 1 defaults; stored JSON is parsed, mapping/group identifiers and order entries are validated, duplicate/unknown entries are removed, and missing order entries are added. Legal Name is inserted after Name when it is absent from an older preference; other missing entries are appended. Deployed groups absent from the preference are merged into the settings view and runtime.
+3. The student generaldemographics footer exposes the preference in a hidden textarea and loads `student-demographics-edit.js`.
+4. The shared script waits 250 ms after DOM ready, reads the preference, finds the studentdemographics form table, moves supported ID-addressable extension rows out of the hidden template table, resolves each configured order entry (including groups) to one or more page rows, then uses the previous row's ID with jQuery `.after()` to position each next row.
+
+The page catalog defines a versioned IISD Customizations submenu (`navIISDConfigSettings`) under `navSystemManagementCustomizations`, with Student Edit Settings (`iisd-config-settings-student-demographics`) nested in its `children` list. Both catalog labels use MessageKeys from `MessageKeys/iisd_configuration.US_en.properties`. In `pagecataloging/iisdConfiguration.json`, each `title` contains the key alone (for example, `iisd_configuration.pagecataloging.settings`), without the `~[text:]` wrapper used to render MessageKeys in studentdemographics-page fragments. The settings child points to `/admin/iisd_configuration/settings_student_demographics.html`, with sort order `20` and district-level context `0`. The settings form stores its preference through `[pref]iisd_student_demographics_config`, submits `ac=prim`, and uses the PowerSchool submit button.
+
+The settings form also includes PowerSchool's student legal-name checkbox, bound separately to `[pref]PSSR_StuCoreFields_LegalNameEnabled`. Verify both enabling and disabling it, including its saved state after reopening the page, in a non-production SIS.
+
+Legal Name is independently configurable. It initially follows Name, including when an older saved preference is loaded, but the administrator can move it elsewhere or change its access. The runtime finds its complete row via `legalLastName` and applies the same common-parent ordering rule as other fields. The footer sizes `legalSuffixTextInput` to 50 pixels and moves it immediately after `legalLastName`. Verify the rendered markup and placement in the target SIS.
+
+The settings UI presents Column Groups before Student Demographics Field Order. Each field has a Read/Write, Read-only, or Hidden access selection; grouped rows are configured independently and a group summarizes differing selections as Mixed. Hidden rows remain enabled and submit their values; hiding is not a security restriction. Metadata-only related-table mappings remain fixed read-only until a data binding exists. Rows can be reordered by dragging or by focusing a grabber and pressing the Up/Down arrow keys; there are no Up/Down buttons. The column-group editor accepts exact visible header text or a header row ID, or can explicitly generate a new group header row and cell. This generated markup is only for the group header; configured student demographic fields are always moved as complete existing rows. Fields can belong to only one group. Grouped fields are hidden from the top-level ordering table and represented by their group; each group's member rows have their own order, including individual row entries for multi-row fields such as Ethnicity. Removing a member returns it to the main order, while removing a group dissolves it and returns its members to the main order. Deployed defaults are read from `default-column-groups-student-demographics.json` on each settings/runtime load; defaults not already saved are merged automatically, and intentionally removed shipped defaults are recorded as disabled. The page also has a mapping editor, an additional-mappings table, and the extension-field catalog. Extension mappings default their join key to `DCID`, including mappings loaded from older saved configurations without a join key. Changes update the hidden preference textarea; the actual PowerSchool save happens when the administrator submits the form.
+
+School Email and Personal Email are automatically added as extension mappings and cannot be removed from the mapping list; their order and access can be configured. Their form bindings are `[Students.U_IISD_Students]School_Email` and `[Students.U_IISD_Students]Personal_Email`. No student fields currently use CodeSets.
+
+## Standard fields and page matching
+
+The default order uses these stored keys and labels:
+
+| Key | Label | Known row ID | Validation key |
+|---|---|---|---|
+| `Name` | Last, First name | `generalDemoPageTRLastFirst` | `students.last_name` |
+| `LegalName` | Legal Name | Row containing `legalLastName` | |
+| `HomeAddress` | Home Address | Group selectors | `students.street` |
+| `MailingAddress` | Mailing Address - Copy From Home Address | Group selectors | `students.mailing_street` |
+| `PhoneNumbers` | Phone Numbers | Group selectors | `students.home_phone` |
+| `Age` | Age | `generalDemoPageTRAge` | `students.age` |
+| `AggMembership` | Aggregate days of membership (YTD) | `generalDemoPageTRAGGMemDays` | `students.aggmembership` |
+| `Neighborhood` | Area/Neighborhood | `generalDemoPageTRArea` | `students.studentcorefields.area` |
+| `dob` | DOB | `generalDemoPageTRDOB` | `students.dob` |
+| `Ethnicity` | Federal Ethnicity and Race | Group selectors | `students.ethnicity` |
+| `gender` | Gender | `generalDemoPageTRGender` | `students.gender` |
+| `GradeLevel` | Grade Level | `generalDemoPageTRGradeLevel` | `students.grade_level` |
+| `GradYear` | Graduation Year | `generalDemoPageTRGradYear` | `students.studentcorefields.graduation_year` |
+| `PreviousStudentId` | Previous Student ID | `generalDemoPageTRPreviousStudentId` | `students.studentcorefields.prevstudentid` |
+| `ssn` | SSN | `generalDemoPageTRSSN` | `students.ssn` |
+| `StudentNumber` | Student Number | `generalDemoPageTRStudentNumber` | `students.student_number` |
+| `OldGuardianship` | Legacy Guardianship | Group selectors | `students.studentcorefields.guardianship` |
+
+The one `HomeAddress` order item moves the Home Address header, Street selection, City/State/Zip selection, and geocode selection together where those rows are found. Row IDs are preferred for standard fields; the script also uses form control names/IDs and PowerSchool validation metadata as fallbacks. This fallback is important on edit pages where input names may be generated identifiers.
+
+The default `group-homeaddress` entry in `default-column-groups-student-demographics.json` groups Home Address beneath the exact `Home Address` header and explicitly selects child rows whose IDs are `generalDemoPageTRStreetApt`, `generalDemoPageTRCityStateZip`, and `generalDemoPageTRGeoCode`. The normal Home Address lookup also recognizes `#homeAddressSelect` as a fallback.
+
+The one `MailingAddress` order item moves the Mailing Address - Copy from Home Address header, Mailing Street selection, Mailing City/State/Zip selection, and Mailing geocode selection together where those rows are found. Row IDs are preferred for standard fields; the script also uses form control names/IDs and PowerSchool validation metadata as fallbacks. This fallback is important on edit pages where input names may be generated identifiers.
+
+The default `group-mailingaddress` entry in `default-column-groups-student-demographics.json` groups Mailing Address beneath the exact `Mailing Address - Copy From Home Address` header and explicitly selects child rows whose IDs are `generalDemoPageTRMailingStreetApt`, `generalDemoPageTRMailingCityStateZip`, and `generalDemoPageTRMailingGeoCode`. The normal Mailing Address lookup also recognizes `#mailingAddressSelect` as a fallback.
+
+The one `PhoneNumbers` order item moves the Phone Numbers header, Home Phone selection, and Mobile Phone selection together where those rows are found. Row IDs are preferred for standard fields; the script also uses form control names/IDs and PowerSchool validation metadata as fallbacks. This fallback is important on edit pages where input names may be generated identifiers.
+
+The default `group-phonenumbewrs` entry in `default-column-groups-student-demographics.json` groups Phone Numbers beneath the exact `Phone Numbers` header and explicitly selects child rows whose IDs are `generalDemoPageTRHomePhone` and `generalDemoPageTRMobilePhone`. The normal Phone Numbers lookup also recognizes `#phoneNumbersSelect` as a fallback.
+
+The one `OldGuardianship` order item creates the Legacy Guardianship header, and moves Father's information selection, Mother's information selection, and Guardian informatino selection together where those rows are found. Row IDs are preferred for standard fields; the script also uses form control names/IDs and PowerSchool validation metadata as fallbacks. This fallback is important on edit pages where input names may be generated identifiers.
+
+The default `group-oldguardianship` entry in `default-column-groups-student-demographics.json` groups Guardianship beneath the exact `Legacy Guardianship` header which will be created new and explicitly selects child rows whose IDs are `generalDemoPageTRFather`, `generalDemoPageTRFatherDayPhone`, `generalDemoPageTRFatherEmployer`, `generalDemoPageTRFatherHomePhone`, `generalDemoPageTRMother`, `generalDemoPageTRMotherDayPhone`, `generalDemoPageTRMotherEmployer`, `generalDemoPageTRMotherHomePhone`, `generalDemoPageTRGuardianship`, and `generalDemoPageTRGuardianEmail`. The normal Guardianship lookup also recognizes `#guardianshipSelect` as a fallback.
+
+The one `Ethnicity` order item moves the Federal Ethnicity and Race header, Ethnicity selection, race selection, and scheduling/reporting ethnicity together where those rows are found. Row IDs are preferred for standard fields; the script also uses form control names/IDs and PowerSchool validation metadata as fallbacks. This fallback is important on edit pages where input names may be generated identifiers.
+
+The default `group-ethnicity` entry in `default-column-groups-student-demographics.json` groups Ethnicity beneath the exact `Federal Ethnicity and Race` header and explicitly selects child rows whose IDs are `generalDemoPageTREthnicity`, `generalDemoPageTRRace`, and `generalDemoPageTRSchedEthnicity`. The normal Ethnicity lookup also recognizes `#ethnicitySelect` as a fallback.
+
+Only rows found by the page-specific selectors are reordered. Default groups in `default-column-groups-student-demographics.json` target the configured header and member row IDs directly. Manually created group headers can match normalized visible text of rows with the `headerRow` class exactly, use a configured header row ID, or create a header row with the `headerrow` class and the configured label. The class match is case-insensitive; the visible text match remains case-sensitive. Group headers and member rows are reordered together, subject to the existing common-table-body rule. The implementation uses a 250 ms delay to accommodate page rendering and logs parse, lookup, and match issues to the browser console. PowerSchool markup and field names may change across versions or district customizations.
+
+Grouped headers and visible member rows share a light-gray box with 2px outer borders and 1px internal borders.
+
+The settings script's `getGroupRowLabel` function maps default student row IDs to editable, human-readable labels. Unlisted row IDs display the field label and row ID.
+
+### Deployment-managed default groups
+
+Edit `web_root/admin/iisd_configuration/default-column-groups-student-demographics.json` before packaging to seed groups automatically on the settings page and student demographics page. Each group requires a stable `groupId`, visible `label`, and ordered members. A group can target a header by `headerRowId` (`headerMode: "existingId"`) or match an existing header by exact visible text (`headerMode: "existing"`). Each member references a field already known to the order UI by `fieldKey`; include `rowId` when the field needs an explicit target row:
+
+```json
+{
+  "version": 1,
+  "groups": [
+    {
+      "groupId": "group-oldguardianship",
+      "label": "Legacy Guardianship",
+      "headerMode": "new",
+      "members": [
+        { "fieldKey": "OldGuardianship", "rowIds": ["generalDemoPageTRFather", "generalDemoPageTRFatherDayPhone", "generalDemoPageTRFatherEmployer", "generalDemoPageTRFatherHomePhone", "generalDemoPageTRMother", "generalDemoPageTRMotherDayPhone", "generalDemoPageTRMotherEmployer", "generalDemoPageTRMotherHomePhone", "generalDemoPageTRGuardianship", "generalDemoPageTRGuardianEmail"] }
+      ]
+    }
+  ]
+}
+```
+
+Use the exact field keys in the standard fields table or `mapping:<orderId>` for an additional field mapping. `rowIds` is an ordered array of exact IDs or ID suffixes, each validated as a safe HTML identifier. A member without `rowIds` uses the normal field-row lookup. Deployed groups are added when their group ID is not already in the saved preference; existing saved group settings are preserved. Removing a deployed group in settings disables that deployed group ID for that preference. Change the group ID when intentionally introducing a new default after a prior ID was disabled. The packaging script validates this file as JSON and includes it in the install ZIP.
+
+## Extension schema
+
+`user_schema_root/U_IISD_Students.xml` declares:
+
+| Schema extension name | `dbTableName` | Core table | Alternate core table | Fields |
+|---|---|---|---|---|
+| `U_IISD_Students` | `U_IISD_Students` | `Students` |  | `School_Email` (String, 255), `Personal_Email` (String, 255) |
+
+PowerSchool form references use `[coreTable.extensionName]fieldname`, not `[coreTable.dbTableName]fieldname`. The settings catalog stores the extension name (`U_IISD_Students`) as the mapping table; it retains each `dbTableName` only as schema metadata. Legacy saved mappings that use `U_IISD_Students` is normalized to the extension name when loaded.
+
+The schema's extension name is `U_IISD_Students`, matching the filename `U_IISD_Students.xml`; preserve the existing declaration unless intentionally changing and validating the schema identity.
+
+## Validation expectations
+
+Before release, run the relevant scripts in `tests/`. Also:
+
+- Parse `pagecataloging/iisdConfiguration.json` and the extension XML.
+- Exercise settings defaults, invalid/legacy JSON normalization, mapping add/remove, reordering, and save behavior.
+- In a non-production SIS, confirm standard row order on edit pages, including the complete ethnicity/race group.
+- Confirm each mapped student field and extension field is accepted and actually persists as intended. Do not treat an input appearing on the page as proof of persistence.
+- Verify related-table mappings remain metadata-only unless a specifically designed, reviewed data binding is implemented.

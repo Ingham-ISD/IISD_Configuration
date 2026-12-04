@@ -1397,7 +1397,7 @@ require(["jquery"], function ($j) {
 
   // Load saved settings first, then merge deployed groups before rendering either UI.
   config = readConfig();
-  $j.getJSON("/admin/iisd_configuration/default-column-groups-staff-demographics.json?v=26.12.103")
+  $j.getJSON("/admin/iisd_configuration/default-column-groups-staff-demographics.json?v=26.12.108")
     .done(function (defaultsConfig) {
       // Validate the fetched defaults independently; a malformed optional file should not
       // invalidate the administrator's saved field order or mappings.

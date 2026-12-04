@@ -62,8 +62,8 @@ This feature converts the faculty edit/new page dropdown fields (Department, Pro
 
 ## 🔗 Related Documentation
 
-- **Architecture:** See `../architecture.md`
-- **Field Mappings:** See `../field-mappings-and-runtime.md`
+- **Faculty architecture:** See [architecture](../faculty_demographics/architecture.md)
+- **Faculty field mappings:** See [field mappings](../faculty_demographics/field-mappings-and-runtime.md)
 
 ---
 

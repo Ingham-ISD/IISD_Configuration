@@ -23,12 +23,18 @@ $cacheVersionFiles = @(
     @{ Path = "web_root\admin\iisd_configuration\settings_staff_demographics.html"; Count = 1 },
     @{ Path = "web_root\admin\iisd_configuration\config-staff-demographics.js"; Count = 1 },
     @{ Path = "web_root\admin\iisd_configuration\staff-demographics-edit.js"; Count = 1 },
+    @{ Path = "web_root\admin\iisd_configuration\settings_student_demographics.html"; Count = 1 },
+    @{ Path = "web_root\admin\iisd_configuration\config-student-demographics.js"; Count = 1 },
+    @{ Path = "web_root\admin\iisd_configuration\student-demographics-edit.js"; Count = 1 },
+    @{ Path = "web_root\admin\students\generaldemographics.iisd_configuration.content.footer.txt"; Count = 1 },
     @{ Path = "web_root\admin\faculty\edit.iisd_configuration.content.footer.txt"; Count = 1 },
     @{ Path = "web_root\admin\faculty\new.iisd_configuration.content.footer.txt"; Count = 1 }
 )
 $documentationFiles = @(
     "docs\architecture.md",
-    "docs\field-mappings-and-runtime.md"
+    "docs\field-mappings-and-runtime.md",
+    "docs\faculty_demographics\architecture.md",
+    "docs\faculty_demographics\field-mappings-and-runtime.md"
 )
 $updatedFiles = @{}
 $updatedFiles["plugin.xml"] = $manifest -replace [regex]::Escape($versionMatch.Value), "version=`"$nextVersion`""
@@ -94,11 +100,17 @@ try {
             "MessageKeys/iisd_configuration.US_en.properties",
             "pagecataloging/iisdConfiguration.json",
             "user_schema_root/U_IISD_Teachers.xml",
+            "user_schema_root/U_IISD_Students.xml",
             "web_root/admin/iisd_configuration/settings_staff_demographics.html",
             "web_root/admin/iisd_configuration/default-column-groups-staff-demographics.json",
             "web_root/admin/iisd_configuration/config-staff-demographics.js",
             "web_root/admin/iisd_configuration/staff-demographics-edit.js",
             "web_root/admin/iisd_configuration/iisd-faculty-autocomplete.css",
+            "web_root/admin/iisd_configuration/settings_student_demographics.html",
+            "web_root/admin/iisd_configuration/config-student-demographics.js",
+            "web_root/admin/iisd_configuration/student-demographics-edit.js",
+            "web_root/admin/iisd_configuration/default-column-groups-student-demographics.json",
+            "web_root/admin/students/generaldemographics.iisd_configuration.content.footer.txt",
             "web_root/admin/faculty/edit.iisd_configuration.content.footer.txt",
             "web_root/admin/faculty/new.iisd_configuration.content.footer.txt"
         )
@@ -108,16 +120,21 @@ try {
             }
         }
 
-        $defaultGroupsEntry = $archive.GetEntry("web_root/admin/iisd_configuration/default-column-groups-staff-demographics.json")
-        $defaultGroupsReader = [System.IO.StreamReader]::new($defaultGroupsEntry.Open())
-        try {
-            $defaultGroupsConfig = $defaultGroupsReader.ReadToEnd() | ConvertFrom-Json
-        }
-        finally {
-            $defaultGroupsReader.Dispose()
-        }
-        if ($defaultGroupsConfig.version -ne 1 -or $null -eq $defaultGroupsConfig.groups) {
-            throw "Default column-group configuration must contain version 1 and a groups array."
+        foreach ($groupFile in @(
+            "web_root/admin/iisd_configuration/default-column-groups-staff-demographics.json",
+            "web_root/admin/iisd_configuration/default-column-groups-student-demographics.json"
+        )) {
+            $defaultGroupsEntry = $archive.GetEntry($groupFile)
+            $defaultGroupsReader = [System.IO.StreamReader]::new($defaultGroupsEntry.Open())
+            try {
+                $defaultGroupsConfig = $defaultGroupsReader.ReadToEnd() | ConvertFrom-Json
+            }
+            finally {
+                $defaultGroupsReader.Dispose()
+            }
+            if ($defaultGroupsConfig.version -ne 1 -or $null -eq $defaultGroupsConfig.groups) {
+                throw "$groupFile must contain version 1 and a groups array."
+            }
         }
 
         $manifestEntry = $archive.GetEntry("plugin.xml")

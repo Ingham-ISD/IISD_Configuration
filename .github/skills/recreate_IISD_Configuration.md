@@ -7,10 +7,13 @@ argument-hint: "Optional change or target environment details"
 Recreate the IISD Configuration PowerSchool plugin in the current workspace using the repository documentation as the specification:
 
 - [Architecture](../../docs/architecture.md)
-- [Field mappings and runtime contract](../../docs/field-mappings-and-runtime.md)
+- [Field mappings and runtime guidance](../../docs/field-mappings-and-runtime.md)
+- [Faculty demographics architecture](../../docs/faculty_demographics/architecture.md)
+- [Faculty demographics field mappings and runtime contract](../../docs/faculty_demographics/field-mappings-and-runtime.md)
+- [Student demographics architecture](../../docs/student_demographics/architecture.md)
 - [Project README](../../README.md)
 
-Treat those files as the source of truth for the current intended behavior. First inspect the workspace and reuse existing files/patterns where present. If rebuilding from an empty workspace, create the documented package layout and implement the manifest, page catalog entry, extension schema, district settings page and script, faculty create/edit footer fragments, and shared faculty-page script.
+Treat those files as the source of truth for the current intended behavior. First inspect the workspace and reuse existing files/patterns where present. If rebuilding from an empty workspace, create the documented package layout and implement the manifest, page catalog entries, extension schemas, district settings pages and scripts, faculty create/edit footer fragments, student general demographics edit fragment, and their runtime scripts.
 
 Requirements:
 
@@ -24,6 +27,7 @@ Requirements:
 - Resolve each configured column group on faculty pages by matching an existing server-rendered header row or generating the configured new header, then move the header with its member rows in the configured row-level `memberOrder`.
 - Include `web_root/admin/iisd_configuration/default-column-groups-staff-demographics.json` as a deployment-managed JSON file for default groups using either a header row ID or exact header text and ordered member entries. Each member uses a `fieldKey` and may include `rowIds` (exact IDs or ID suffixes) when explicit rows are required; without them, use the normal field lookup. The Ethnicity group explicitly targets the `TRFedEthnicity`, `TRRace`, and `TREthnicity` row ID suffixes. Load and merge deployed defaults automatically on settings and faculty pages, preserving saved choices and honoring disabled default IDs. Document the schema, example, stable group-ID behavior, and need to confirm row IDs against the target SIS markup.
 - Keep related-table mappings metadata-only. Do not invent arbitrary SQL or a generic related-table write-back mechanism.
+- Implement student demographics separately from faculty using its documented preference, fields, row IDs, and default groups. Include both student email extension fields automatically, support only the general demographics edit page, and do not add student CodeSets.
 - Preserve PowerSchool page/permission conventions and use safe DOM/text APIs for configured labels. Validate identifiers before using them in form names or selectors.
 - Keep the plugin ZIP layout rooted at `plugin.xml`, `pagecataloging/`, `user_schema_root/`, and `web_root/`.
 - Include `scripts/Package-IISD-Configuration.ps1`, which increments the plugin patch version, synchronizes script and default-JSON cache-busting versions, validates the package contents, creates `archives/IISD_Configuration_v<version>.zip`, and retains the 10 most recently modified ZIPs in `archives/`.

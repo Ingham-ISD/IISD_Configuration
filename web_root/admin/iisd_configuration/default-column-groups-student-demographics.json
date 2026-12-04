@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "groups": [
+    {
+      "groupId": "group-homeaddress",
+      "label": "Home Address",
+      "headerMode": "existing",
+      "members": [
+        { "fieldKey": "HomeAddress", "rowIds": ["generalDemoPageTRStreetApt", "generalDemoPageTRCityStateZip", "generalDemoPageTRGeoCode", "generalDemoPageTRArea"] }
+      ]
+    },
+    {
+      "groupId": "group-mailingaddress",
+      "label": "Mailing Address - Copy From Home Address",
+      "headerMode": "existing",
+      "members": [
+        { "fieldKey": "MailingAddress", "rowIds": ["generalDemoPageTRMailingStreetApt", "generalDemoPageTRMailingCityStateZip", "generalDemoPageTRMailingGeoCode"] }
+      ]
+    },
+    {
+      "groupId": "group-phonenumbewrs",
+      "label": "Phone Numbers",
+      "headerMode": "existing",
+      "members": [
+        { "fieldKey": "PhoneNumbers", "rowIds": ["generalDemoPageTRHomePhone", "generalDemoPageTRMobilePhone"] }
+      ]
+    },
+    {
+      "groupId": "group-ethnicity",
+      "label": "Federal Ethnicity and Race",
+      "headerMode": "existing",
+      "members": [
+        { "fieldKey": "Ethnicity", "rowIds": ["generalDemoPageTREthnicity", "generalDemoPageTRRace", "generalDemoPageTRSchedEthnicity"] }
+      ]
+    },
+    {
+      "groupId": "group-oldguardianship",
+      "label": "Legacy Guardianship",
+      "headerMode": "new",
+      "members": [
+        { "fieldKey": "OldGuardianship", "rowIds": ["generalDemoPageTRFather", "generalDemoPageTRFatherDayPhone", "generalDemoPageTRFatherEmployer", "generalDemoPageTRFatherHomePhone", "generalDemoPageTRMother", "generalDemoPageTRMotherDayPhone", "generalDemoPageTRMotherEmployer", "generalDemoPageTRMotherHomePhone", "generalDemoPageTRGuardianship", "generalDemoPageTRGuardianEmail"] }
+      ]
+    }
+  ]
+}

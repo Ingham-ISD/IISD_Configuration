@@ -14,6 +14,14 @@
           "pageURL": "/admin/iisd_configuration/settings_staff_demographics.html",
           "districtLevelContext": 0,
           "version": "26.12.0"
+        },
+        {
+          "htmlID": "iisd-config-settings-student-demographics",
+          "title": "iisd_configuration.pagecataloging.student_demographics",
+          "sortOrder": 20,
+          "pageURL": "/admin/iisd_configuration/settings_student_demographics.html",
+          "districtLevelContext": 0,
+          "version": "26.12.0"
         }
       ]
     }

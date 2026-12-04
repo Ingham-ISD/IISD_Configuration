@@ -1,0 +1,34 @@
+<textarea id="iisd-student-edit-config" hidden>~[pref:iisd_student_demographics_config]</textarea>
+<table id="iisd-student-extension-templates" style="display:none"><tbody>
+    <tr id="iisdExtension_u_iisd_students_school_email">
+      <td class="bold">~[text:iisd_configuration.extension.school_email]</td>
+      <td><input type="text" name="[Students.U_IISD_Students]School_Email" value="~([Students.U_IISD_Students]School_Email)" maxlength="255"></td>
+    </tr>
+    <tr id="iisdExtension_u_iisd_students_personal_email">
+      <td class="bold">~[text:iisd_configuration.extension.personal_email]</td>
+      <td><input type="text" name="[Students.U_IISD_Students]Personal_Email" value="~([Students.U_IISD_Students]Personal_Email)" maxlength="255"></td>
+    </tr>
+</tbody></table>
+<script src="/admin/iisd_configuration/student-demographics-edit.js?v=26.12.108"></script>
+
+
+<script>
+    $j(document).ready(function() {
+        $j("#def-StuNameSuffix").insertAfter($j("#lastName"));
+        $j("#def-StuNameSuffix").width(50);
+        $j("#MIstuNameSuffix").remove();
+
+        function positionLegalSuffix() {
+            var $suffix = $j("#legalSuffixTextInput");
+            if (!$suffix.length) return;
+            $suffix.width(50);
+            var $legalLastName = $j("#legalLastName");
+            if ($legalLastName.length) {
+                $suffix.insertAfter($legalLastName);
+            } else {
+                console.warn("IISD Student Edit: legal suffix found without a legal last name field.");
+            }
+        }
+        positionLegalSuffix();
+    });
+</script>
