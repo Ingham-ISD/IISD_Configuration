@@ -20,10 +20,10 @@ if (Test-Path -LiteralPath $archivePath) {
 }
 
 $cacheVersionFiles = @(
-    @{ Path = "web_root\admin\iisd_configuration\settings_staff_demographics.html"; Count = 1 },
+    @{ Path = "web_root\admin\iisd_configuration\settings_staff_demographics.html"; Count = 2 },
     @{ Path = "web_root\admin\iisd_configuration\config-staff-demographics.js"; Count = 1 },
     @{ Path = "web_root\admin\iisd_configuration\staff-demographics-edit.js"; Count = 1 },
-    @{ Path = "web_root\admin\iisd_configuration\settings_student_demographics.html"; Count = 1 },
+    @{ Path = "web_root\admin\iisd_configuration\settings_student_demographics.html"; Count = 2 },
     @{ Path = "web_root\admin\iisd_configuration\config-student-demographics.js"; Count = 1 },
     @{ Path = "web_root\admin\iisd_configuration\student-demographics-edit.js"; Count = 1 },
     @{ Path = "web_root\admin\students\generaldemographics.iisd_configuration.content.footer.txt"; Count = 1 },
@@ -102,10 +102,11 @@ try {
             "user_schema_root/U_IISD_Teachers.xml",
             "user_schema_root/U_IISD_Students.xml",
             "web_root/admin/iisd_configuration/settings_staff_demographics.html",
+            "web_root/admin/iisd_configuration/config-transfer.js",
             "web_root/admin/iisd_configuration/default-column-groups-staff-demographics.json",
             "web_root/admin/iisd_configuration/config-staff-demographics.js",
             "web_root/admin/iisd_configuration/staff-demographics-edit.js",
-            "web_root/admin/iisd_configuration/iisd-faculty-autocomplete.css",
+            "web_root/admin/iisd_configuration/iisd-configuration.css",
             "web_root/admin/iisd_configuration/settings_student_demographics.html",
             "web_root/admin/iisd_configuration/config-student-demographics.js",
             "web_root/admin/iisd_configuration/student-demographics-edit.js",

@@ -59,6 +59,7 @@ eval(loadFunction(settings, "parseGroupRowOrderKey"));
 eval(loadFunction(settings, "getFieldAccess"));
 eval(loadFunction(settings, "createAccessSelect"));
 eval(loadFunction(settings, "updateAccessSetting"));
+eval(loadFunction(settings, "isSubmitButtonKey"));
 eval(loadFunction(settings, "readConfig"));
 eval(loadFunction(runtime, "getGroupRowOrderEntry"));
 eval(loadFunction(runtime, "applyFieldAccess"));
@@ -128,6 +129,18 @@ saved = { readOnlyFields: ["email_addr"], order: [], columnGroups: [], additiona
 var normalized = readConfig();
 assert(normalized.readOnlyFields[0] === "email_addr" && normalized.hiddenFields.length === 0,
   "Older read-only settings must survive loading");
+var testDefaults = defaults;
+eval(settings.substring(settings.indexOf("var defaults = ["), settings.indexOf("// Catalog entries")));
+saved = { order: ["email_addr"], columnGroups: [], additionalFields: [],
+  readOnlyFields: ["sif_stateprid"], hiddenFields: ["status"] };
+normalized = readConfig();
+assert(normalized.order[0] === "email_addr" &&
+  normalized.order.indexOf("sif_stateprid") !== -1 &&
+  normalized.order.indexOf("homeschool") !== -1 &&
+  normalized.order.indexOf("status") !== -1 &&
+  normalized.readOnlyFields[0] === "sif_stateprid" && normalized.hiddenFields[0] === "status",
+  "Existing faculty configurations must gain the requested teacher fields and retain their access settings");
+defaults = testDefaults;
 saved = { hiddenFields: [race, race, "field-row:Ethnicity:bad id", "unknown"],
   readOnlyFields: ["email_addr"], order: [], columnGroups: [], additionalFields: [] };
 normalized = readConfig();
@@ -209,4 +222,44 @@ assert(hiddenHeader.hidden, "A header must be hidden when all its member rows ar
 assert(!partialHeader.hidden, "A visible member must keep its header visible");
 assert(!emptyHeader.hidden, "A group with no resolved members must keep its header");
 assert(!sharedHeader.hidden, "A visible group must keep a shared header visible");
+(function () {
+  eval(runtime.substring(runtime.indexOf("var rowIds = {"), runtime.indexOf("var mappings = Array.isArray")));
+  eval(loadFunction(runtime, "getRowsByFieldName"));
+  var activeControl, knownRow, homeSchoolDisplay;
+  var JSON = { parse: function () { return { key: activeControl.validation }; } };
+  function $j(selector) {
+    if (selector === "#homeschool" && homeSchoolDisplay) return {
+      closest: function () { return { 0: homeSchoolDisplay.row, length: 1 }; }
+    };
+    if (selector === activeControl) return {
+      attr: function (name) {
+        return name === "data-validation" ? activeControl.validation : activeControl[name];
+      },
+      closest: function () { return { 0: activeControl.row, length: 1 }; }
+    };
+    if (selector === "input, select, textarea") return {
+      each: function (callback) { callback.call(activeControl); }
+    };
+    if (knownRow && selector === "#" + knownRow.id) return { 0: knownRow, length: 1 };
+    return { length: 0, closest: function () { return this; } };
+  }
+  ["sif_stateprid", "homeschool", "status"].forEach(function (field) {
+    activeControl = { name: field, row: {} };
+    assert(getRowsByFieldName(field)[0][0] === activeControl.row,
+      "Teacher field must resolve its existing named control: " + field);
+    activeControl = { name: "generated-name", validation: "teachers." + field, row: {} };
+    assert(getRowsByFieldName(field)[0][0] === activeControl.row,
+      "Teacher field must resolve its generated control by validation key: " + field);
+  });
+  ["sif_stateprid", "status"].forEach(function (field) {
+    knownRow = { id: field === "status" ? "editPageTRStatus" : "editPageTRSIF_StatePrId" };
+    assert(getRowsByFieldName(field)[0][0] === knownRow,
+      "Teacher field must prefer its known PowerSchool row: " + field);
+  });
+  homeSchoolDisplay = { row: { readOnly: true } };
+  activeControl = { name: "unrelated", row: {} };
+  assert(getRowsByFieldName("homeschool")[0][0] === homeSchoolDisplay.row &&
+    homeSchoolDisplay.row.readOnly,
+    "Home School must resolve its non-input display by ID without changing its read-only behavior");
+})();
 WScript.Echo("Access setting checks passed.");

@@ -75,19 +75,6 @@
       gap: 0.25em;
     }
 
-    .field-editor {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(12em, 1fr));
-      gap: 0.75em;
-      max-width: 900px;
-    }
-
-    .field-editor label {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25em;
-    }
-
     .notice {
       max-width: 900px;
     }
@@ -106,26 +93,49 @@
     <form action="/admin/changesrecorded.white.html" method="POST" id="student-config-form">
       ~[if#MISCACCESS.security.pagemod=/admin/district/misc-district.html]
       <h2>Student demographics fields</h2>
-      <p class="notice">Choose the order of the standard student fields and define additional field mappings. This page
+      <p>
+        <button type="button" id="export-config" disabled>Export configuration</button>
+        <button type="button" id="import-config" disabled>Import configuration</button>
+        <input type="file" id="import-config-file" accept=".json,application/json" hidden>
+      </p>
+      <p class="notice">Export includes unsaved changes. Import replaces the current configuration after confirmation.
+      </p>
+      <p id="config-status" class="config-status" role="status" aria-live="polite"></p>
+      <p class="notice">Choose the order of the standard student fields and configure supported additional fields. This page
         stores configuration only; it does not create database columns or extension tables.</p>
       <h3>Student legal name</h3>
       <table class="grid">
         <tbody>
           <tr>
             <td class="bold">
-              <label for="student-legal-name-enabled">~[text:psx.htmlc.admin.identity.studentsPreferredNameDOSettings.enable_student_legal_name_fields]</label>
+              <label
+                for="student-legal-name-enabled">~[text:psx.htmlc.admin.identity.studentsPreferredNameDOSettings.enable_student_legal_name_fields]</label>
             </td>
             <td align="center">
-              <input id="student-legal-name-enabled" type="checkbox" name="[pref]PSSR_StuCoreFields_LegalNameEnabled" value="1">
+              <input id="student-legal-name-enabled" type="checkbox" name="[pref]PSSR_StuCoreFields_LegalNameEnabled"
+                value="1">
+            </td>
+          </tr>
+          <tr>
+            <td class="bold">
+              <label for="disableOriginalContactTypes">
+                ~[text:psx.html.admin_district.misc-district.disable_original_contact_types]
+              </label>
+            </td>
+            <td>
+              <input id="disableOriginalContactTypes" type="checkbox" name="[pref]disable_original_contact_types"
+                value="1">
             </td>
           </tr>
         </tbody>
       </table>
       <h3>Column groups</h3>
       <p class="notice">A group replaces its member fields in the main order. Existing headers are matched by exact
-        visible text in a row with a <code>headerRow</code> class (case-insensitive) or by row ID; a new header can be generated when the group
+        visible text in a row with a <code>headerRow</code> class (case-insensitive) or by row ID; a new header can be
+        generated when the group
         is added. Only group header rows may be generated at runtime. Student field rows are moved complete.
-        Grouped columns can be reordered within their group.</p>
+        Grouped columns can be reordered within their group. Allow Free-Form controls whether
+        CodeSet-backed fields accept values outside the CodeSet; unchanged existing values are preserved.</p>
       <div class="group-editor">
         <label>Group header text<input id="new-group-label" type="text" maxlength="80"></label>
         <label>Header behavior
@@ -142,36 +152,23 @@
       <div id="column-groups"></div>
       <h3>Student demographics field order</h3>
       <p>Drag a field by its grabber to change the order. You can also focus a grabber and use the Up or Down arrow key.
-        Choose Read/Write, Read-only, or Hidden for each field. Hidden rows remain enabled and their values are submitted;
+        Choose Read/Write, Read-only, or Hidden for each field. Hidden rows remain enabled and their values are
+        submitted;
         hiding is not a security restriction. Extension fields use PowerSchool's standard
         read/write field notation and default to a DCID join.</p>
+      <p><button type="button" id="add-submit-button">Add Submit button</button>
+        Add as many as needed, then move them to the desired positions.</p>
       <table class="grid" id="field-order">
         <thead>
           <tr>
             <th scope="col">Order</th>
             <th scope="col">Field</th>
             <th scope="col">Access</th>
+            <th scope="col">Allow Free-Form</th>
           </tr>
         </thead>
         <tbody></tbody>
       </table>
-      <h3>Add a field mapping</h3>
-      <div class="field-editor">
-        <label>Display label<input id="new-label" type="text" maxlength="80"></label>
-        <label>Field / column<input id="new-field" type="text" maxlength="64"></label>
-        <label>Source
-          <select id="new-source">
-            <option value="student">Student form field</option>
-            <option value="table">Related PowerSchool table</option>
-            <option value="extension">Extension table</option>
-          </select>
-        </label>
-        <label>Extension / source table<input id="new-table" type="text" maxlength="64"></label>
-        <label>Core table<input id="new-core-table" type="text" maxlength="64"></label>
-        <label>Join key<input id="new-join" type="text" maxlength="64" placeholder="DCID (extension default)"></label>
-        <label>Write-back column<input id="new-write" type="text" maxlength="64"></label>
-      </div>
-      <p><button type="button" id="add-field">Add mapping</button></p>
       <h3>Additional mappings</h3>
       <table class="grid" id="additional-fields">
         <thead>
@@ -188,14 +185,15 @@
         </thead>
         <tbody></tbody>
       </table>
-      <h3>IISD custom student fields</h3>
-      <p class="notice">These fields are defined in the plugin's <code>user_schema_root</code> extension schema.
-        School Email and Personal Email are automatically included in the mappings above.</p>
+      <h3>Available additional student fields</h3>
+      <p class="notice">Add supported student and extension fields below. School Email and Personal Email
+        are automatically included in the mappings above. The Michigan fields require the state extension
+        to be installed; editable fields use text inputs.</p>
       <table class="grid" id="extension-field-catalog">
         <thead>
           <tr>
             <th>Field</th>
-            <th>Extension table</th>
+            <th>Source table</th>
             <th>Core table</th>
             <th>Alternate core table</th>
             <th></th>
@@ -203,7 +201,8 @@
         </thead>
         <tbody></tbody>
       </table>
-      <p class="notice">Extension fields must have a complete server-rendered row template in the student page fragment so
+      <p class="notice">Extension fields must have a complete server-rendered row template in the student page fragment
+        so
         PowerSchool can resolve their [coreTable.extensionName]fieldname references (for example
         [Students.U_IISD_Students]School_Email). Extension tables default to joining by
         DCID. Related-table mappings are saved as configuration metadata only and require a district-specific data
@@ -213,11 +212,11 @@
       <div class="button-row">
         ~[submitbutton]
       </div>
-      <p id="config-status" class="config-status" role="status" aria-live="polite"></p>
       [/if#MISCACCESS]
     </form>
   </div>
-  <script src="/admin/iisd_configuration/config-student-demographics.js?v=26.12.108"></script>
+  <script src="/admin/iisd_configuration/config-transfer.js?v=26.12.119"></script>
+  <script src="/admin/iisd_configuration/config-student-demographics.js?v=26.12.119"></script>
   ~[wc:admin_footer_css]
 </body>
 

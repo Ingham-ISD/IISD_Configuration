@@ -1,0 +1,166 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Configuration transfer tests</title>
+<div id="fixture"></div>
+<pre id="result">Running</pre>
+<script src="../web_root/admin/iisd_configuration/config-transfer.js"></script>
+<script>
+(async function () {
+  "use strict";
+  var result = document.getElementById("result");
+  function assert(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+  function $j(selector) {
+    var elements = Array.from(document.querySelectorAll(selector));
+    return {
+      on: function (event, handler) {
+        elements.forEach(function (element) { element.addEventListener(event, handler); });
+        return this;
+      },
+      trigger: function (event) {
+        elements.forEach(function (element) {
+          element.dispatchEvent(new Event(event));
+        });
+        return this;
+      },
+      prop: function (name, value) {
+        if (arguments.length === 1) return elements[0][name];
+        elements.forEach(function (element) { element[name] = value; });
+        return this;
+      },
+      text: function (value) {
+        elements.forEach(function (element) { element.textContent = value; });
+        return this;
+      }
+    };
+  }
+  var exported;
+  var filename;
+  URL.createObjectURL = function (blob) { exported = blob; return "blob:test"; };
+  URL.revokeObjectURL = function () {};
+  HTMLAnchorElement.prototype.click = function () { filename = this.download; };
+  var accept = true;
+  var sourceConfig;
+  window.confirm = function () { return accept; };
+  var model = {
+    version: 1, order: ["submit:submit-1", "Name", "submit:submit-2"], columnGroups: [], disabledDefaultGroups: [],
+    readOnlyFields: [], hiddenFields: [], additionalFields: []
+  };
+  function fixture(type) {
+    document.getElementById("fixture").innerHTML =
+      '<button id="export-config" disabled></button><button id="import-config" disabled></button>' +
+      '<input type="file" id="import-config-file"><input type="checkbox" id="student-legal-name-enabled">' +
+      '<p id="config-status"></p>';
+    var applied = [];
+    var config = JSON.parse(JSON.stringify(model));
+    sourceConfig = config;
+    if (type === "faculty") config.autocompleteSettings = { title: { allowFreeForm: true } };
+    if (type === "student") config.autocompleteSettings = { immcountryofbirth: { allowFreeForm: true } };
+    config.additionalFields.push({ label: "A & <B>" });
+    IISDConfigurationTransfer.setup($j, {
+      type: type,
+      getConfig: function () { return config; },
+      validateConfig: function (value) {
+        return IISDConfigurationTransfer.validateConfig(value, type,
+          function (mapping) { return typeof mapping.label === "string"; },
+          function (group) { return Array.isArray(group.members); });
+      },
+      applyConfig: function (value, legalName) { applied.push({ config: value, legalName: legalName }); }
+    });
+    return applied;
+  }
+  async function importText(text) {
+    var input = document.getElementById("import-config-file");
+    var files = new DataTransfer();
+    files.items.add(new File([text], "test.json", { type: "application/json" }));
+    input.files = files.files;
+    input.dispatchEvent(new Event("change"));
+    await new Promise(function (resolve) { setTimeout(resolve, 50); });
+  }
+  try {
+    var student = fixture("student");
+    assert(!document.getElementById("export-config").disabled, "Transfer buttons must be enabled");
+    document.getElementById("student-legal-name-enabled").checked = true;
+    document.getElementById("export-config").click();
+    var studentJson = await exported.text();
+    var studentExport = JSON.parse(studentJson);
+    assert(exported.type.indexOf("application/json") === 0 &&
+      filename === "iisd-student-demographics-configuration.json" &&
+      studentExport.iisdExport.type === "student" && studentExport.iisdExport.legalNameEnabled &&
+      studentExport.order.join(",") === "submit:submit-1,Name,submit:submit-2" &&
+      studentExport.additionalFields[0].label === "A & <B>",
+      "Student export must contain the native JSON configuration and type metadata");
+    assert(!Object.prototype.hasOwnProperty.call(sourceConfig, "iisdExport"),
+      "Export metadata must not mutate the live configuration");
+    await importText(studentJson);
+    assert(student.length === 1 && student[0].legalName &&
+      student[0].config.order.join(",") === "submit:submit-1,Name,submit:submit-2" &&
+      student[0].config.autocompleteSettings.immcountryofbirth.allowFreeForm &&
+      student[0].config.additionalFields[0].label === "A & <B>", "Student export must round trip");
+    accept = false;
+    await importText(studentJson);
+    assert(student.length === 1, "Cancelled import must not apply");
+    accept = true;
+    await importText("{not-json");
+    assert(student.length === 1 && document.getElementById("config-status").textContent.indexOf("Import failed") === 0,
+      "Malformed JSON must not apply");
+    var invalid = JSON.parse(studentJson);
+    invalid.version = 2;
+    await importText(JSON.stringify(invalid));
+    assert(student.length === 1, "Unsupported preference version must not apply");
+    invalid = JSON.parse(studentJson);
+    invalid.order = null;
+    await importText(JSON.stringify(invalid));
+    assert(student.length === 1, "Invalid preference data must not apply");
+    invalid = JSON.parse(studentJson);
+    invalid.autocompleteSettings = null;
+    await importText(JSON.stringify(invalid));
+    assert(student.length === 1, "Invalid student autocomplete settings must not apply");
+    invalid = JSON.parse(studentJson);
+    invalid.iisdExport.version = 2;
+    await importText(JSON.stringify(invalid));
+    assert(student.length === 1, "Unsupported export version must not apply");
+    invalid = JSON.parse(studentJson);
+    invalid.iisdExport.legalNameEnabled = "yes";
+    await importText(JSON.stringify(invalid));
+    assert(student.length === 1, "Invalid legal-name setting must not apply");
+    invalid = JSON.parse(studentJson);
+    delete invalid.iisdExport;
+    await importText(JSON.stringify(invalid));
+    assert(student.length === 1, "An untyped configuration must not apply");
+    await importText("null");
+    await importText("[]");
+    assert(student.length === 1, "Non-object JSON must not apply");
+    document.getElementById("student-legal-name-enabled").checked = false;
+    document.getElementById("export-config").click();
+    await importText(await exported.text());
+    assert(student.length === 2 && !student[1].legalName, "Disabled legal-name setting must round trip");
+    var legacyStudent = JSON.parse(studentJson);
+    delete legacyStudent.autocompleteSettings;
+    await importText(JSON.stringify(legacyStudent));
+    assert(student.length === 3, "Older student exports without autocomplete settings must remain importable");
+
+    var faculty = fixture("faculty");
+    await importText(studentJson);
+    assert(faculty.length === 0 && document.getElementById("config-status").textContent.indexOf("not a faculty") !== -1,
+      "Faculty must reject student exports");
+    document.getElementById("export-config").click();
+    var facultyJson = await exported.text();
+    assert(filename === "iisd-faculty-demographics-configuration.json",
+      "Faculty export must use a JSON filename");
+    await importText(facultyJson);
+    assert(faculty.length === 1 && faculty[0].config.autocompleteSettings.title.allowFreeForm &&
+      faculty[0].config.order.join(",") === "submit:submit-1,Name,submit:submit-2",
+      "Faculty autocomplete settings must round trip");
+    student = fixture("student");
+    await importText(facultyJson);
+    assert(student.length === 0 && document.getElementById("config-status").textContent.indexOf("not a student") !== -1,
+      "Student must reject faculty exports");
+    result.textContent = "Configuration transfer checks passed.";
+  } catch (error) {
+    result.textContent = "FAILED: " + error.stack;
+    throw error;
+  }
+}());
+</script>

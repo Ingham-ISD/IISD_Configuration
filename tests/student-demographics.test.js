@@ -73,13 +73,27 @@ eval(loadFunction(settings, "validColumnGroup"));
 eval(loadFunction(settings, "parseGroupRowOrderKey"));
 eval(loadFunction(settings, "getGroupOrderKey"));
 eval(loadFunction(settings, "normalizeGroupMemberOrder"));
+eval(loadFunction(settings, "isSubmitButtonKey"));
 eval(loadFunction(settings, "readConfig"));
 eval(loadFunction(settings, "getGroupById"));
 eval(loadFunction(settings, "getGroupedFieldKeys"));
 eval(loadFunction(settings, "mergeDeployedColumnGroups"));
 eval(loadFunction(settings, "getFieldAccess"));
+eval(loadFunction(settings, "getCodesetKey"));
 eval(loadFunction(settings, "getOrderableFields"));
 eval(loadFunction(runtime, "applyDeployedColumnGroups"));
+eval(loadFunction(runtime, "markCountryControl"));
+
+var markedAttributes = {};
+var existingCountry = { attr: function (name, value) { markedAttributes[name] = value; return this; } };
+markCountryControl(existingCountry, { table: "s_mi_stu_gc_x", field: "IMMCountryOfBirth" });
+assert(markedAttributes.hasOwnProperty("data-iisd-student-country") &&
+  markedAttributes.hasOwnProperty("data-iisd-autocomplete"),
+  "Existing and template Country controls must be marked for autocomplete regardless of casing");
+markedAttributes = {};
+markCountryControl(existingCountry, { table: "U_IISD_Students", field: "Nickname" });
+assert(!markedAttributes.hasOwnProperty("data-iisd-student-country"),
+  "Unrelated extension fields must not receive Country autocomplete");
 
 var config = makeDefaultConfig();
 assert(config.order[0] === "Name" && config.order[1] === "LegalName" && config.order[16] === "OldGuardianship",
@@ -118,6 +132,37 @@ assert(restored.order[0] === "dob" && restored.order[1] === "Name" &&
   restored.additionalFields[0].joinKey === "DCID",
   "Saved student order, access and existing extension mapping must survive normalization: " + status +
     " order=" + restored.order.join(",") + " mappings=" + restored.additionalFields.length);
+saved.autocompleteSettings = { immcountryofbirth: { allowFreeForm: true } };
+restored = readConfig(true);
+assert(restored.autocompleteSettings.immcountryofbirth.allowFreeForm,
+  "Student CodeSet settings must survive reload and import normalization");
+saved.autocompleteSettings.immcountryofbirth.allowFreeForm = "yes";
+var invalidAutocomplete = false;
+try { readConfig(true); } catch (error) { invalidAutocomplete = true; }
+assert(invalidAutocomplete, "Invalid student CodeSet settings must be rejected during import");
+saved = {
+  order: ["Name", "mapping:mapping-home"],
+  additionalFields: [{ label: "Home Room", source: "student", field: "home_room",
+    table: "", coreTable: "", joinKey: "", writeBack: "", orderId: "mapping-home" }]
+};
+restored = readConfig();
+assert(restored.additionalFields.some(function (mapping) {
+  return mapping.source === "student" && mapping.field === "home_room" && mapping.orderId === "mapping-home";
+}) && restored.order.indexOf("mapping:mapping-home") !== -1,
+  "Existing student mappings and their order must survive without the manual editor");
+saved = { order: ["submit:submit-1", "dob", "submit:submit-2", "submit:submit-1", "submit:bad id"] };
+restored = readConfig(true);
+assert(restored.order[0] === "submit:submit-1" && restored.order[1] === "dob" &&
+  restored.order[2] === "submit:submit-2" &&
+  restored.order.filter(function (key) { return key === "submit:submit-1"; }).length === 1 &&
+  restored.order.indexOf("submit:bad id") === -1,
+  "Student reload and import normalization must preserve unique Submit buttons and their positions");
+["student", "staff"].forEach(function (page) {
+  var markup = source("web_root\\admin\\iisd_configuration\\settings_" + page + "_demographics.html");
+  assert(markup.indexOf('id="add-field"') === -1 && markup.indexOf("Add a field mapping") === -1 &&
+    markup.indexOf('id="additional-fields"') !== -1 && markup.indexOf('id="extension-field-catalog"') !== -1,
+    "Settings must remove arbitrary mapping entry while retaining saved mappings and the catalog: " + page);
+});
 saved = { order: ["LegalName", "dob", "Name"], hiddenFields: ["LegalName"] };
 restored = readConfig();
 config = restored;
@@ -259,6 +304,33 @@ assert(hiddenRow.hidden && !hiddenRow.disabled,
   "Hiding a student group member must not disable its submitted control");
 
 var fragment = source("web_root\\admin\\students\\generaldemographics.iisd_configuration.content.footer.txt");
+var homeRoomInput = /<input\b[^>]*id="iisd-student-home-room"[^>]*>/.exec(fragment);
+assert(homeRoomInput &&
+  homeRoomInput[0].indexOf('name="home_room"') !== -1 &&
+  homeRoomInput[0].indexOf('value="~(home_room)"') !== -1 &&
+  homeRoomInput[0].indexOf('list="iisd-student-home-room-options"') !== -1,
+  "Home Room must offer suggestions while retaining its editable text and saved field binding");
+var homeRoomOptions = /<datalist id="iisd-student-home-room-options">([\s\S]*?)<\/datalist>/.exec(fragment);
+assert(homeRoomOptions &&
+  /SELECT DISTINCT\s+t\.last_name TeacherLastName,/.test(homeRoomOptions[1]) &&
+  homeRoomOptions[1].indexOf("JOIN teachers t ON cc.teacherid = t.id") !== -1 &&
+  homeRoomOptions[1].indexOf("cc.dateleft > SYSDATE") !== -1 &&
+  homeRoomOptions[1].indexOf("cc.dateenrolled <= SYSDATE + 5") !== -1 &&
+  homeRoomOptions[1].indexOf("cc.studentid = ~(curstudid)") !== -1 &&
+  homeRoomOptions[1].indexOf("ORDER BY t.last_name") !== -1 &&
+  homeRoomOptions[1].indexOf("REPLACE(REPLACE(REPLACE(t.last_name, '&', '&amp;'), '<', '&lt;'), '>', '&gt;') TeacherLastNameHtml") !== -1 &&
+  homeRoomOptions[1].indexOf("<option>~(TeacherLastNameHtml)</option>") !== -1,
+  "Home Room suggestions must use the current student's active/upcoming teachers and HTML-escaped names");
+assert(fragment.indexOf('href="/admin/iisd_configuration/iisd-configuration.css"') !== -1 &&
+  fragment.indexOf("iisd-configuration.css?") === -1,
+  "The student fragment must load the shared stylesheet without a version query");
+var districtEntryInput = /<input\b[^>]*id="iisd-student-district-entry"[^>]*>/.exec(fragment);
+assert(districtEntryInput &&
+  districtEntryInput[0].indexOf('type="text"') !== -1 &&
+  districtEntryInput[0].indexOf('name="districtentrydate"') !== -1 &&
+  districtEntryInput[0].indexOf('value="~(districtentrydate)"') !== -1 &&
+  districtEntryInput[0].indexOf("data-validation='{\"type\":\"date\"}'") !== -1,
+  "District Entry Date must use PowerSchool date validation with its original text binding");
 eval(loadFunction(fragment, "positionLegalSuffix"));
 var warnings = [];
 console.warn = function (message) { warnings.push(message); };
@@ -292,4 +364,162 @@ assert(legalElements["#legalSuffixTextInput"].width === 50 &&
 delete legalElements["#legalLastName"];
 positionLegalSuffix();
 assert(warnings.length === 1, "A legal suffix without its target must report the missing field");
+
+assert(fragment.indexOf('name="home_room" value="~(home_room)"') !== -1 &&
+  fragment.indexOf('id="iisdStudent_home_room"') !== -1,
+  "Home Room must have a server-rendered student field template");
+eval(loadFunction(runtime, "getStudentMappingRow"));
+eval(loadFunction(runtime, "applyTemplateTitle"));
+var templateLabel = { text: "" };
+var templateCell = { title: "[Students]home_room" };
+var templateRow = { id: "iisdStudent_home_room", label: templateLabel, cells: [templateCell] };
+var templateInput = { name: "home_room", row: templateRow };
+templateRow.control = templateInput;
+var studentControls = [];
+var appendedRows = [];
+var studentTemplates = { "#iisdStudent_home_room": templateRow };
+function mappingSelection(nodes) {
+  return {
+    0: nodes[0], length: nodes.length,
+    find: function (selector) {
+      if (!nodes.length) return mappingSelection([]);
+      if (selector === "input, select, textarea") return mappingSelection(studentControls);
+      if (selector === "label") return mappingSelection(nodes[0].label ? [nodes[0].label] : []);
+      return mappingSelection([]);
+    },
+    filter: function (predicate) {
+      return typeof predicate === "function"
+        ? mappingSelection(nodes.filter(function (node, i) { return predicate.call(node, i); })) : this;
+    },
+    first: function () { return mappingSelection(nodes.slice(0, 1)); },
+    closest: function () { return mappingSelection(nodes.length && nodes[0].row ? [nodes[0].row] : []); },
+    children: function () { return mappingSelection(nodes.length && nodes[0].cells ? nodes[0].cells : []); },
+    attr: function (name, value) {
+      if (arguments.length === 1) return nodes.length ? nodes[0][name] : undefined;
+      if (nodes.length) nodes[0][name] = value;
+      return this;
+    },
+    text: function (value) { if (nodes.length) nodes[0].text = value; return this; },
+    detach: function () { return this; }
+  };
+}
+$j = function (value) {
+  if (typeof value === "string") return mappingSelection(studentTemplates[value] ? [studentTemplates[value]] : []);
+  return mappingSelection(value ? [value] : []);
+};
+var $studentTable = mappingSelection([{}]);
+var $studentTableBody = {
+  append: function (selection) {
+    appendedRows.push(selection[0]);
+    studentControls.push(selection[0].control);
+  }
+};
+var homeRoom = { field: "HOME_ROOM", label: "Home Room (K-6 Only)", orderId: "mapping-home" };
+var existingRow = { id: "native-home", cells: [{}] };
+studentControls = [{ name: "home_room", row: existingRow }];
+assert(getStudentMappingRow(homeRoom)[0] === existingRow && appendedRows.length === 0,
+  "Existing student controls must be reused without adding duplicate fields");
+assert(existingRow.cells[0].title === "[Students]home_room",
+  "Existing field rows must receive the template's field-name tooltip");
+studentControls = [{ name: "generated", "data-validation": '{"key":"students.home_room"}', row: existingRow }];
+JSON.parse = function (value) { return value.indexOf("students.home_room") !== -1 ? { key: "students.home_room" } : {}; };
+assert(getStudentMappingRow(homeRoom)[0] === existingRow && appendedRows.length === 0,
+  "Generated control names must be recognized by their student validation key");
+studentControls = [];
+var homeRow = getStudentMappingRow(homeRoom);
+assert(homeRow[0] === templateRow && templateRow.id === "iisd-field-mapping-home" &&
+  templateLabel.text === "Home Room (K-6 Only)" && appendedRows.length === 1,
+  "Home Room must render the configured label and add its server-rendered row");
+assert(getStudentMappingRow(homeRoom)[0] === templateRow && appendedRows.length === 1,
+  "Repeated mappings must not add another Home Room control");
+warnings = [];
+assert(getStudentMappingRow({ field: "unknown", label: "Unknown", orderId: "mapping-unknown" }).length === 0 &&
+  warnings.length === 1, "Student fields without a control or template must report the missing binding");
+
+var requestedFields = [
+  { field: "state_studentnumber", source: "student", reference: "[Students]state_studentnumber" },
+  { field: "districtentrydate", source: "student", reference: "[Students]districtentrydate" },
+  { field: "student_web_id", source: "student", reference: "[Students]student_web_id" },
+  { field: "Nickname", source: "extension", table: "U_IISD_Students", maxlength: "50" },
+  { field: "residentMembership", source: "extension" },
+  { field: "FTE", source: "extension" },
+  { field: "FTE52", source: "extension" },
+  { field: "FTE53", source: "extension" },
+  { field: "immCountryOfBirth", source: "extension" },
+  { field: "residentCounty", source: "extension" },
+  { field: "residentLEA", source: "extension" },
+  { field: "operISDESA", source: "extension" }
+];
+requestedFields.forEach(function (item) {
+  var table = item.table || "S_MI_STU_GC_X";
+  var reference = item.reference || "[Students." + table + "]" + item.field;
+  var id = item.source === "student" ? "iisdStudent_" + item.field.toLowerCase() :
+    "iisdExtension_" + table.toLowerCase() + "_" + item.field.toLowerCase();
+  var start = fragment.indexOf('<tr id="' + id + '">');
+  var end = fragment.indexOf("</tr>", start);
+  var rowMarkup = fragment.substring(start, end);
+  var binding = item.source === "student" ? item.field : reference;
+  var isIsdesaSelect = item.field === "residentMembership" ||
+    item.field === "residentCounty" ||
+    item.field === "operISDESA";
+  var valueBinding = isIsdesaSelect ?
+    'data-current="~(' + binding + ')"' :
+    'value="~(' + binding + ')"';
+  assert(start !== -1 && end !== -1 &&
+    rowMarkup.indexOf('title="' + reference + '"') !== -1 &&
+    rowMarkup.indexOf('name="' + binding + '"') !== -1 &&
+    rowMarkup.indexOf(valueBinding) !== -1 &&
+    (!item.maxlength || rowMarkup.indexOf('maxlength="' + item.maxlength + '"') !== -1),
+    "Each requested field must have a matching tooltip and server-rendered binding: " + item.field);
+});
+
+function CatalogElement() { this.children = []; this.handlers = {}; }
+CatalogElement.prototype.attr = function () { return this; };
+CatalogElement.prototype.text = function (value) { this.label = value; return this; };
+CatalogElement.prototype.append = function (value) { this.children.push(value); return this; };
+CatalogElement.prototype.empty = function () { this.children = []; return this; };
+CatalogElement.prototype.on = function (event, handler) { this.handlers[event] = handler; return this; };
+$j = function () { return new CatalogElement(); };
+eval(loadFunction(settings, "addMapping"));
+eval(loadFunction(settings, "renderExtensionCatalog"));
+var $catalogBody = new CatalogElement(), persistCount = 0;
+var catalogStatus = "";
+$status = { text: function (message) { catalogStatus = message; } };
+function renderOrder() {}
+function renderColumnGroups() {}
+function renderAdditional() {}
+function persistToField() { persistCount++; }
+config = makeDefaultConfig();
+assert(config.additionalFields.length === 2, "Optional catalog fields must not be enabled by default");
+renderExtensionCatalog();
+requestedFields.forEach(function (item) {
+  var catalogIndex = studentFields.concat(extensionFields).map(function (field) { return field.field; }).indexOf(item.field);
+  assert(catalogIndex !== -1, "Requested field must be available in the catalog: " + item.field);
+  var button = $catalogBody.children[catalogIndex].children[4].children[0];
+  button.handlers.click();
+  var mapping = config.additionalFields[config.additionalFields.length - 1];
+  assert(mapping.field === item.field && mapping.source === item.source &&
+    mapping.table === (item.source === "student" ? "" : (item.table || "S_MI_STU_GC_X")) &&
+    mapping.joinKey === (item.source === "student" ? "" : "DCID") &&
+    config.order.indexOf(getMappingOrderKey(mapping)) !== -1 &&
+    getFieldAccess(getMappingOrderKey(mapping), false) === "Read/Write",
+    "Catalog additions must be ordered and editable with the correct binding: " + item.field);
+  button.handlers.click();
+  assert(config.additionalFields.filter(function (candidate) {
+    return candidate.source === item.source && candidate.field.toLowerCase() === item.field.toLowerCase();
+  }).length === 1 && catalogStatus.indexOf("already") !== -1,
+    "Repeated catalog additions must not duplicate a field: " + item.field);
+});
+assert(persistCount === requestedFields.length, "Each new catalog selection must update the preference");
+saved = config;
+JSON.parse = function () { return saved; };
+restored = readConfig();
+requestedFields.forEach(function (item) {
+  var mapping = restored.additionalFields.filter(function (candidate) {
+    return candidate.source === item.source && candidate.field === item.field;
+  })[0];
+  assert(mapping && restored.order.indexOf(getMappingOrderKey(mapping)) !== -1 &&
+    (item.source === "student" || (mapping.table === (item.table || "S_MI_STU_GC_X") && mapping.coreTable === "Students")),
+    "Selected fields must survive preference reload with their order and binding: " + item.field);
+});
 WScript.Echo("Student demographics checks passed.");

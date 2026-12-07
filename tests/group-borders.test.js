@@ -9,10 +9,21 @@ var start = source.indexOf("function styleFacultyGroup("), open = source.indexOf
 if (start < 0) throw new Error("Missing group styling function");
 while (depth) { if (source.charAt(end) === "{") depth++; if (source.charAt(end) === "}") depth--; end++; }
 eval(source.substring(start, end));
+start = source.indexOf("function styleTrailingFacultyGroups(");
+open = source.indexOf("{", start); depth = 1; end = open + 1;
+if (start < 0) throw new Error("Missing trailing group styling function");
+while (depth) { if (source.charAt(end) === "{") depth++; if (source.charAt(end) === "}") depth--; end++; }
+eval(source.substring(start, end));
 function assert(value, message) { if (!value) throw new Error(message); }
 function wrap(nodes) {
   return {
     0: nodes[0], length: nodes.length,
+    attr: function (name) { return nodes[0][name]; },
+    index: function (item) {
+      for (var i = 0; i < nodes.length; i++) if (nodes[i] === item[0]) return i;
+      return -1;
+    },
+    slice: function (index) { return wrap(nodes.slice(index)); },
     css: function (name, value) {
       if (typeof name === "string" && arguments.length === 1) return nodes[0].style[name];
       var props = typeof name === "string" ? {} : name;
@@ -51,4 +62,33 @@ styleFacultyGroup([single], []);
 assert(single[0].cells[0].style["border-top"] === "2px solid #ccc" &&
   single[0].cells[0].style["border-bottom"] === "2px solid #ccc",
   "A single visible row needs both outer edges");
+var status = row(2), configuredHeader = row(1), configuredLast = row(2);
+configuredHeader[0]["class"] = "headerrow";
+var trailingHeader = row(1), trailingMember = row(2);
+trailingHeader[0]["class"] = "headerRow";
+var secondHeader = row(1), secondMember = row(2);
+secondHeader[0]["class"] = "headerrow";
+var tableRows = [status[0], configuredHeader[0], configuredLast[0],
+  trailingHeader[0], trailingMember[0], secondHeader[0], secondMember[0]];
+var $facultyTableBody = { find: function () { return wrap(tableRows); } };
+styleTrailingFacultyGroups([]);
+styleTrailingFacultyGroups(undefined);
+styleTrailingFacultyGroups([{ row: row(2) }]);
+assert(!trailingMember[0].cells[0].style["border-top"],
+  "Missing or unmatched configured rows must not style unrelated rows");
+styleTrailingFacultyGroups([{ row: status }, { row: configuredHeader }, { row: configuredLast }]);
+assert(!configuredHeader[0].cells[0].style["border-top"] &&
+  !configuredLast[0].cells[0].style["border-top"],
+  "Rows after Status but inside the configured ordering must not receive trailing group styling");
+assert(trailingHeader[0].cells[0].style["border-top"] === "2px solid #ccc" &&
+  trailingMember[0].cells[0].style["border-bottom"] === "2px solid #ccc" &&
+  secondHeader[0].cells[0].style["border-top"] === "2px solid #ccc" &&
+  secondMember[0].cells[0].style["padding-left"] === "2em",
+  "Rows after the last ordered row must retain separate header-based groups and indentation");
+var noStatusHeader = row(1), noStatusMember = row(2), lastField = row(2);
+noStatusHeader[0]["class"] = "headerrow";
+tableRows = [lastField[0], noStatusHeader[0], noStatusMember[0]];
+styleTrailingFacultyGroups([{ row: lastField }]);
+assert(noStatusMember[0].cells[0].style["border-bottom"] === "2px solid #ccc",
+  "Trailing grouping must work without a Status row");
 WScript.Echo("Faculty group border checks passed.");

@@ -4,6 +4,11 @@ require(["jquery"], function ($j) {
 
   // Wait for the page DOM, then briefly defer work so PowerSchool's dynamic form is ready.
   $j(function () {
+    $j("#iisd-student-oper-isdesa, #iisd-student-resident-county, #iisd-student-resident-membership").each(function () {
+      var $select = $j(this);
+      $select.val($j.trim($select.attr("data-current") || ""));
+    });
+
     $j("body").delay(250).queue(function (next) {
       var configValue = $j("#iisd-student-edit-config").val();
       if (typeof configValue !== "string") {
@@ -309,6 +314,52 @@ require(["jquery"], function ($j) {
             .filter("tr").first();
         }
 
+        function markCountryControl($input, mapping) {
+          if (mapping.table.toLowerCase() === "s_mi_stu_gc_x" &&
+            mapping.field.toLowerCase() === "immcountryofbirth") {
+            $input.attr("data-iisd-student-country", "").attr("data-iisd-autocomplete", "");
+          }
+        }
+
+        function applyTemplateTitle($row, $template) {
+          var title = $template.children("td, th").first().attr("title");
+          if (title) $row.children("td, th").first().attr("title", title);
+        }
+
+        function getStudentMappingRow(mapping) {
+          var fieldName = mapping.field.toLowerCase();
+          var $template = $j("#iisdStudent_" + fieldName).filter("tr").first();
+          var $existing = $studentTable.find("input, select, textarea").filter(function () {
+            var $control = $j(this);
+            if (($control.attr("name") || "").toLowerCase() === fieldName ||
+              ($control.attr("id") || "").toLowerCase() === fieldName) return true;
+            var validationData = $control.attr("data-validation");
+            if (!validationData) return false;
+            try {
+              var validation = JSON.parse(validationData);
+              return validation && typeof validation.key === "string" &&
+                validation.key.toLowerCase() === "students." + fieldName;
+            } catch (error) {
+              console.warn("IISD Student Edit: could not read a student field validation key.", error);
+              return false;
+            }
+          }).first();
+          if ($existing.length) {
+            var $existingRow = $existing.closest("tr");
+            applyTemplateTitle($existingRow, $template);
+            return $existingRow;
+          }
+
+          if (!$template.length) {
+            console.warn("IISD Student Demographics: no PowerSchool-rendered student field or template exists for mapping:", mapping.field);
+            return $j();
+          }
+          $template.find("label").first().text(mapping.label);
+          $template.detach().attr("id", getMappingRowId(mapping));
+          $studentTableBody.append($template);
+          return $template;
+        }
+
         if ($studentTableBody.length) {
           for (var mappingIndex = 0; mappingIndex < mappings.length; mappingIndex += 1) {
             var mapping = mappings[mappingIndex];
@@ -333,6 +384,7 @@ require(["jquery"], function ($j) {
                 continue;
               }
               var $input = $template.find("input, select, textarea").first();
+              markCountryControl($input, mapping);
               var inputName = $input.attr("name");
               if (!inputName || inputName.indexOf("[") !== -1) {
                 console.warn("IISD Student Edit: PowerSchool did not resolve the extension field name in its fragment:", mapping.table, mapping.field);
@@ -343,22 +395,15 @@ require(["jquery"], function ($j) {
               }).first();
               if ($existingInput.length) {
                 // Reuse a control already rendered by PowerSchool rather than submitting duplicates.
-                mappingRows[mapping.orderId] = $existingInput.closest("tr");
+                var $existingExtensionRow = $existingInput.closest("tr");
+                applyTemplateTitle($existingExtensionRow, $template);
+                markCountryControl($existingInput, mapping);
+                mappingRows[mapping.orderId] = $existingExtensionRow;
                 continue;
               }
               $newRow = $template.detach().attr("id", getMappingRowId(mapping));
             } else {
-              // Student mappings must refer to controls already rendered by PowerSchool.
-              // Reuse and move that native row instead of synthesizing a replacement control or cells.
-              var studentInputName = mapping.field;
-              var $existingStudentInput = $studentTable.find("[name]").filter(function () {
-                return ($j(this).attr("name") || "").toLowerCase() === studentInputName.toLowerCase();
-              }).first();
-              if ($existingStudentInput.length) {
-                mappingRows[mapping.orderId] = $existingStudentInput.closest("tr");
-                continue;
-              }
-              console.warn("IISD Student Demographics: no PowerSchool-rendered student field exists for mapping:", mapping.field);
+              mappingRows[mapping.orderId] = getStudentMappingRow(mapping);
               continue;
             }
             if (!$studentTableBody.length) continue;
@@ -585,9 +630,8 @@ require(["jquery"], function ($j) {
             var generatedHeaderId = "iisdStudentEditHeader_" + group.groupId;
             var $generatedHeader = $studentTableBody.find("#" + generatedHeaderId).filter("tr").first();
             if (!$generatedHeader.length) {
-              // Header markup is the sole row/cell exception: it is generated only for an
-              // administrator-selected new group. Derive the span from an existing form row,
-              // and use .text() so the configured label is rendered as text, not markup.
+              // Generate a header only for an administrator-selected new group. Derive the
+              // span from an existing form row and render the configured label as text.
               var columnCount = 0;
               $studentTableBody.children("tr").not(isHeaderRow).first().children("td, th").each(function () {
                 var span = parseInt($j(this).attr("colspan"), 10);
@@ -635,7 +679,71 @@ require(["jquery"], function ($j) {
           return groupRows;
         }
 
+        function createSubmitRows(order, $table, $body) {
+          var rows = {};
+          if (!order.some(function (key) {
+            return typeof key === "string" && /^submit:submit-[A-Za-z0-9_-]{1,70}$/.test(key);
+          })) return rows;
+          if (!$body.length) {
+            console.error("IISD Student Edit: unable to find the demographics table for additional Submit buttons.");
+            return rows;
+          }
+          var $form = $table.closest("form");
+          var $candidates = $form.find("button[name=submit], button[type=submit], button:not([type]), input[type=submit], input[type=image]")
+            .filter(function () { return this.form === $form[0]; });
+          var $footerCandidates = $candidates.filter(function () { return $j(this).closest(".button-row").length; });
+          var $original = $footerCandidates.length === 1 ? $footerCandidates : $candidates;
+          if ($original.length !== 1) {
+            console.error("IISD Student Edit: unable to identify the original Submit button; additional buttons are disabled.");
+          }
+          var buttons = [];
+          var columnCount = 0;
+          $body.children("tr").not(isHeaderRow).first().children("td, th").each(function () {
+            var span = parseInt($j(this).attr("colspan"), 10);
+            columnCount += span > 0 ? span : 1;
+          });
+          order.forEach(function (key) {
+            if (typeof key !== "string" || !/^submit:submit-[A-Za-z0-9_-]{1,70}$/.test(key) || rows[key]) return;
+            var $button = $j("<button>").attr("type", "button").text("Submit");
+            if ($original.length === 1) {
+              $button.on("click", function () { $original[0].click(); });
+              buttons.push($button);
+            } else {
+              $button.prop("disabled", true).attr("title", "Original Submit button not found. Use the original Submit button.");
+            }
+            var $cell = $j("<td>").attr("colspan", columnCount || 2).css("text-align", "right").append($button);
+            if ($original.length !== 1) $cell.append($j("<span>").text(" Additional Submit button unavailable; use the original Submit button."));
+            var $row = $j("<tr>").addClass("iisd-student-edit-submit-row").append($cell);
+            $body.append($row);
+            rows[key] = [$row];
+          });
+          if ($original.length === 1 && typeof window.MutationObserver === "function") {
+            var syncDisabled = function () {
+              buttons.forEach(function ($button) { $button.prop("disabled", $original.is(":disabled")); });
+            };
+            var observer = new window.MutationObserver(syncDisabled);
+            observer.observe($original[0], { attributes: true, attributeFilter: ["disabled"] });
+            $original.parents("fieldset").each(function () {
+              observer.observe(this, { attributes: true, attributeFilter: ["disabled"] });
+            });
+            syncDisabled();
+          }
+          return rows;
+        }
+
+        function positionFirstSubmitRow(orderedRows, submitRows, $body) {
+          if (!Object.prototype.hasOwnProperty.call(submitRows, orderedRows[0].field)) return;
+          var $firstSubmit = orderedRows[0].row;
+          var firstExisting = orderedRows.filter(function (entry) {
+            return !Object.prototype.hasOwnProperty.call(submitRows, entry.field) &&
+              entry.row.parent().is($firstSubmit.parent());
+          })[0];
+          if (firstExisting) firstExisting.row.before($firstSubmit);
+          else $body.prepend($firstSubmit);
+        }
+
         if (Array.isArray(config.order)) {
+          var submitRows = createSubmitRows(config.order, $studentTable, $studentTableBody);
           // Resolve every configured key first; the same row can be referenced by both a group
           // and a field key, so collect each DOM row only once.
           var orderedRows = [];
@@ -643,11 +751,11 @@ require(["jquery"], function ($j) {
             var fieldName = config.order[orderIndex];
             var columnGroup = getGroupByOrderKey(fieldName);
             var rowEntry = getGroupRowOrderEntry(fieldName);
-            var fieldRows = columnGroup
+            var fieldRows = Object.prototype.hasOwnProperty.call(submitRows, fieldName) ? submitRows[fieldName] : (columnGroup
               ? getRowsForColumnGroup(columnGroup)
               : rowEntry
                 ? getRowsByFieldName(rowEntry.fieldKey, false, [rowEntry.rowId])
-                : getRowsByFieldName(fieldName);
+                : getRowsByFieldName(fieldName));
             for (var fieldRowIndex = 0; fieldRowIndex < fieldRows.length; fieldRowIndex += 1) {
               var $row = fieldRows[fieldRowIndex];
               var alreadyAdded = false;
@@ -666,6 +774,7 @@ require(["jquery"], function ($j) {
           hideFullyHiddenGroupHeaders();
 
           if (orderedRows.length) {
+            positionFirstSubmitRow(orderedRows, submitRows, $studentTableBody);
             // Only reorder rows sharing the first row's tbody; moving rows across tables would
             // break page structure and could detach unrelated PowerSchool controls.
             var $parent = orderedRows[0].row.parent();
@@ -711,15 +820,126 @@ require(["jquery"], function ($j) {
 
       }
 
+      function initializeStudentAutocomplete() {
+        $j("[data-iisd-student-country]").each(function () {
+          var $input = $j(this);
+          if ($input.prop("tagName").toLowerCase() !== "input") {
+            var $replacement = $j("<input>").attr("type", "text");
+            var attributes = $input[0].attributes;
+            for (var index = 0; index < attributes.length; index += 1) {
+              var attribute = attributes[index];
+              if (attribute.name !== "type" && attribute.name !== "value" && attribute.name !== "multiple") {
+                $replacement.attr(attribute.name, attribute.value);
+              }
+            }
+            $replacement.val($input.val() || "");
+            if ($input.attr("aria-readonly") === "true") $replacement.prop("readOnly", true);
+            $input.replaceWith($replacement);
+            $input = $replacement;
+          }
+          var options = [];
+          var $textarea = $j("#iisd-student-code-sets-country");
+          if ($textarea.length) {
+            $j("<div>").html($textarea.val()).find("option").each(function () {
+              var value = $j(this).val();
+              if (value) options.push(value);
+            });
+          }
+          if (!options.length) {
+            console.error("IISD Student Edit: the Country CodeSet has no available values.");
+            $input.after($j("<span>").text(" Country CodeSet has no available values; contact an administrator."));
+          }
+          var setting = (config.autocompleteSettings || {}).immcountryofbirth;
+          var allowFreeForm = !!setting && setting.allowFreeForm === true;
+          var originalValue = $input.val() || "";
+
+          function validate() {
+            var value = $input.val() || "";
+            var valid = $input[0].disabled || $input[0].readOnly || allowFreeForm ||
+              !value || value === originalValue || options.indexOf(value) !== -1;
+            if ($input[0].setCustomValidity) {
+              $input[0].setCustomValidity(valid ? "" :
+                (options.length ? "Choose a value from the Country CodeSet." :
+                  "The Country CodeSet has no available values; contact an administrator."));
+            }
+            return valid;
+          }
+
+          $input.on("input change", validate);
+          $input.on("blur", function () {
+            if (!validate() && $input[0].reportValidity) $input[0].reportValidity();
+          });
+          var $form = $input.closest("form");
+          if (!$form.length) {
+            console.error("IISD Student Edit: Country of Birth is not inside a form; CodeSet submission validation is unavailable.");
+            $input.after($j("<span>").text(" Country validation is unavailable; contact an administrator."));
+            return;
+          }
+          $form.on("submit", function (event) {
+            if (!validate()) {
+              event.preventDefault();
+              if ($input[0].reportValidity) $input[0].reportValidity();
+            }
+          });
+          function blockInvalidSubmission(event) {
+            if (!validate()) {
+              event.preventDefault();
+              event.stopImmediatePropagation();
+              if ($input[0].reportValidity) $input[0].reportValidity();
+            }
+          }
+          $form[0].addEventListener("submit", blockInvalidSubmission, true);
+          $form[0].addEventListener("click", function (event) {
+            var target = event.target;
+            while (target && target !== $form[0]) {
+              var tag = (target.tagName || "").toLowerCase();
+              var type = (target.type || (tag === "button" ? "submit" : "")).toLowerCase();
+              if ((tag === "button" || tag === "input") && (type === "submit" || type === "image")) {
+                blockInvalidSubmission(event);
+                return;
+              }
+              target = target.parentNode;
+            }
+          }, true);
+          $form[0].addEventListener("keydown", function (event) {
+            var target = event.target;
+            if ((event.key !== "Enter" && event.keyCode !== 13) || event.isComposing ||
+              !target || (target.tagName || "").toLowerCase() !== "input") return;
+            var type = (target.type || "text").toLowerCase();
+            if (["button", "submit", "reset", "checkbox", "radio", "image", "file"].indexOf(type) !== -1) return;
+            var widget = $j(target).data("ui-autocomplete") || $j(target).data("autocomplete");
+            if (widget && widget.menu && widget.menu.active && widget.menu.active.length &&
+              widget.menu.element.is(":visible")) return;
+            blockInvalidSubmission(event);
+          }, true);
+          if (typeof $input.autocomplete === "function" && !$input[0].disabled && !$input[0].readOnly) {
+            $input.autocomplete({
+              source: function (request, response) {
+                var term = request.term.toLowerCase();
+                response(options.filter(function (option) { return option.toLowerCase().indexOf(term) !== -1; }));
+              },
+              minLength: 0,
+              change: validate
+            });
+            $input.on("focus", function () {
+              if ($input.val() === "") $input.autocomplete("search", "");
+            });
+          } else if (typeof $input.autocomplete !== "function") {
+            console.warn("IISD Student Edit: jQuery UI autocomplete is unavailable; Country CodeSet validation remains active.");
+          }
+        });
+      }
+
       // Load deployment defaults before resolving order keys so newly merged groups are visible.
       // Always apply the page changes: if the defaults request fails, saved configuration still works.
-      $j.getJSON("/admin/iisd_configuration/default-column-groups-student-demographics.json?v=26.12.108")
+      $j.getJSON("/admin/iisd_configuration/default-column-groups-student-demographics.json?v=26.12.119")
         .done(applyDeployedColumnGroups)
         .fail(function () {
           console.warn("IISD Student Edit: default column-group configuration could not be loaded.");
         })
         .always(function () {
           applyStudentPageChanges();
+          initializeStudentAutocomplete();
           next();
         });
     });

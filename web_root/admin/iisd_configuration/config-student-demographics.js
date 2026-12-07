@@ -23,7 +23,13 @@ require(["jquery"], function ($j) {
     ["OldGuardianship", "Legacy Guardianship"]
   ];
 
-  // Catalog entries mirror the fields declared in user_schema_root; they do not create fields.
+  var studentFields = [
+    { label: "State Student Number", field: "state_studentnumber", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
+    { label: "District Entry Date", field: "districtentrydate", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
+    { label: "Student Web ID", field: "student_web_id", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" }
+  ];
+
+  // Catalog entries reference existing extension fields; they do not create fields.
   var extensionFields = [
     {
       label: "School Email",
@@ -40,7 +46,16 @@ require(["jquery"], function ($j) {
       dbTableName: "U_IISD_Students",
       coreTable: "Students",
       alternateCoreTable: ""
-    }
+    },
+    { label: "Nickname", field: "Nickname", table: "U_IISD_Students", dbTableName: "U_IISD_Students", coreTable: "Students", alternateCoreTable: "" },
+    { label: "Resident Membership", field: "residentMembership", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
+    { label: "FTE", field: "FTE", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
+    { label: "FTE 52", field: "FTE52", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
+    { label: "FTE 53", field: "FTE53", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
+    { label: "Country of Birth", field: "immCountryOfBirth", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
+    { label: "Resident County", field: "residentCounty", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
+    { label: "Resident LEA", field: "residentLEA", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
+    { label: "Operating ISD/ESA", field: "operISDESA", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" }
   ];
 
   // Both student extension fields are included automatically.
@@ -84,6 +99,10 @@ require(["jquery"], function ($j) {
     !$catalogBody.length || !$status.length) return;
   var config;
 
+  function isSubmitButtonKey(key) {
+    return typeof key === "string" && /^submit:submit-[A-Za-z0-9_-]{1,70}$/.test(key);
+  }
+
   /**
    * Create a fresh preference using standard field order and the required extension mappings.
    * Copy each mapping so subsequent normalization cannot mutate the constant definitions above.
@@ -103,7 +122,8 @@ require(["jquery"], function ($j) {
       disabledDefaultGroups: [],
       readOnlyFields: [],
       hiddenFields: [],
-      additionalFields: mappings
+      additionalFields: mappings,
+      autocompleteSettings: {}
     };
   }
 
@@ -157,13 +177,21 @@ require(["jquery"], function ($j) {
    * Parse and normalize the saved preference into the shape used by this settings UI.
    * Invalid entries are filtered, stable identifiers are repaired, and missing order keys appended.
    */
-  function readConfig() {
+  function readConfig(strict) {
     if (!$configField.val().trim()) {
       return makeDefaultConfig();
     }
     try {
       var value = JSON.parse($configField.val() || "{}");
       if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid configuration.");
+      if (typeof value.autocompleteSettings !== "undefined" &&
+        (!value.autocompleteSettings || typeof value.autocompleteSettings !== "object" ||
+          Array.isArray(value.autocompleteSettings))) throw new Error("Invalid autocomplete settings.");
+      if (value.autocompleteSettings && Object.keys(value.autocompleteSettings).some(function (key) {
+        var setting = value.autocompleteSettings[key];
+        return !setting || typeof setting !== "object" || Array.isArray(setting) ||
+          typeof setting.allowFreeForm !== "boolean";
+      })) throw new Error("Invalid autocomplete setting.");
       var additionalFields = Array.isArray(value.additionalFields)
         ? value.additionalFields.filter(validMapping)
         : [];
@@ -282,6 +310,7 @@ require(["jquery"], function ($j) {
       });
       if (Array.isArray(value.order)) {
         value.order.forEach(function (key) {
+          if (isSubmitButtonKey(key) && validEntries.indexOf(key) === -1) validEntries.push(key);
           var rowEntry = parseGroupRowOrderKey(key);
           if (rowEntry && fieldKeys.indexOf(rowEntry.fieldKey) !== -1 &&
             rowEntry.rowId && /^[A-Za-z][A-Za-z0-9_-]{0,79}$/.test(rowEntry.rowId) &&
@@ -310,9 +339,11 @@ require(["jquery"], function ($j) {
         disabledDefaultGroups: disabledDefaultGroups,
         readOnlyFields: readOnlyFields,
         hiddenFields: hiddenFields,
-        additionalFields: additionalFields
+        additionalFields: additionalFields,
+        autocompleteSettings: value.autocompleteSettings || {}
       };
     } catch (error) {
+      if (strict) throw error;
       $status.text("The saved configuration could not be read. Default order is shown; saving will replace the invalid value.");
       return makeDefaultConfig();
     }
@@ -510,6 +541,30 @@ require(["jquery"], function ($j) {
     return "Read/Write";
   }
 
+  function getCodesetKey(mapping) {
+    return mapping && mapping.source === "extension" &&
+      mapping.table.toLowerCase() === "s_mi_stu_gc_x" &&
+      mapping.field.toLowerCase() === "immcountryofbirth" ? "immcountryofbirth" : "";
+  }
+
+  function createFreeFormCell(item) {
+    var $cell = $j("<td>");
+    if (!item.codesetKey) return $cell;
+    var setting = config.autocompleteSettings[item.codesetKey];
+    var $checkbox = $j("<input>").attr("type", "checkbox")
+      .addClass("allow-freeform-checkbox")
+      .attr("data-codeset-key", item.codesetKey)
+      .attr("aria-label", "Allow free-form for " + item.label)
+      .prop("checked", !!setting && setting.allowFreeForm === true)
+      .on("change", function () {
+        config.autocompleteSettings[item.codesetKey] = { allowFreeForm: $j(this).prop("checked") };
+        persistToField();
+        renderOrder();
+        renderColumnGroups();
+      });
+    return $cell.append($checkbox);
+  }
+
   /** Build display/access metadata for standard fields and configured additional mappings. */
   function getOrderableFields() {
     var fields = defaults.map(function (item) {
@@ -532,7 +587,7 @@ require(["jquery"], function ($j) {
       if (mapping.source === "student") {
         detail = access !== "Read/Write"
           ? "This student field is configured as " + access.toLowerCase() + "."
-          : "Student field mapping; the control is rendered on the student page.";
+          : "Student field mapping; requires an existing page control or a server-rendered template.";
       } else if (mapping.source === "extension") {
         detail = access !== "Read/Write"
           ? "This extension field is configured as " + access.toLowerCase() + "."
@@ -543,6 +598,7 @@ require(["jquery"], function ($j) {
         label: mapping.label + " (" + mapping.field + ")",
         access: access,
         fixedReadOnly: fixedReadOnly,
+        codesetKey: getCodesetKey(mapping),
         detail: detail
       });
     });
@@ -620,6 +676,7 @@ require(["jquery"], function ($j) {
 
   /** Resolve metadata for a field, group row, or unknown key used by the order UI. */
   function getOrderableField(key) {
+    if (isSubmitButtonKey(key)) return { key: key, label: "Submit button", isSubmitButton: true };
     var fields = getOrderableFields();
     for (var index = 0; index < fields.length; index += 1) {
       if (fields[index].key === key) return fields[index];
@@ -633,6 +690,7 @@ require(["jquery"], function ($j) {
         label: getGroupRowLabel(rowEntry),
         access: access,
         fixedReadOnly: field.fixedReadOnly,
+        codesetKey: field.codesetKey,
         legacyLabel: field.legacyLabel,
         detail: field.fixedReadOnly ? field.detail : "This student row is configured as " + access.toLowerCase() + "."
       };
@@ -669,6 +727,10 @@ require(["jquery"], function ($j) {
       });
     });
     config.order.forEach(function (name) {
+      if (isSubmitButtonKey(name)) {
+        orderableFields.push(getOrderableField(name));
+        return;
+      }
       var rowEntry = parseGroupRowOrderKey(name);
       if (!rowEntry) return;
       var field = getOrderableField(name);
@@ -679,6 +741,7 @@ require(["jquery"], function ($j) {
         accessKey: name,
         fixedReadOnly: field.fixedReadOnly,
         detail: field.detail,
+        codesetKey: field.codesetKey,
         legacyLabel: field.legacyLabel
       });
     });
@@ -696,7 +759,16 @@ require(["jquery"], function ($j) {
       $row.append($j("<td>").append($grabber));
       $row.append($j("<td>").text(item.label));
       var $access;
-      if (item.key.indexOf("group:") === 0) {
+      if (item.isSubmitButton) {
+        $access = $j("<button>").attr("type", "button").text("Remove")
+          .attr("aria-label", "Remove Submit button at position " + (index + 1))
+          .on("click", function () {
+            config.order = config.order.filter(function (key) { return key !== item.key; });
+            renderOrder();
+            persistToField();
+            $status.text("Submit button removed. Save configuration to keep it.");
+          });
+      } else if (item.key.indexOf("group:") === 0) {
         $access = $j("<span>")
           .addClass("access-summary")
           .text(item.access)
@@ -705,7 +777,7 @@ require(["jquery"], function ($j) {
         $access = createAccessSelect(item);
       }
       $row.append($j("<td>").append($access));
-
+      $row.append(createFreeFormCell(item));
       $orderBody.append($row);
     });
   }
@@ -869,7 +941,7 @@ require(["jquery"], function ($j) {
       $section.append($j("<p>").append($memberSelect, $addMember));
 
       var $table = $j("<table>").addClass("grid");
-      $table.append("<thead><tr><th scope='col'>Order</th><th scope='col'>Column</th><th scope='col'>Access</th><th scope='col'></th></tr></thead>");
+      $table.append("<thead><tr><th scope='col'>Order</th><th scope='col'>Column</th><th scope='col'>Access</th><th scope='col'>Allow Free-Form</th><th scope='col'></th></tr></thead>");
       var $body = $j("<tbody>");
       group.memberOrder.forEach(function (member, index) {
         var accessKey = member.rowId
@@ -893,6 +965,7 @@ require(["jquery"], function ($j) {
         $row.append($j("<td>").append($grabber));
         $row.append($j("<td>").text(memberLabel));
         $row.append($j("<td>").append($access));
+        $row.append(createFreeFormCell(field));
         var $removeMember = $j("<button>")
           .attr("type", "button")
           .addClass("remove-group-member")
@@ -1197,12 +1270,13 @@ require(["jquery"], function ($j) {
     });
   }
 
-  /** Render schema-backed catalog fields with an action to add each to configured mappings. */
+  /** Render supported fields with an action to add each to configured mappings. */
   function renderExtensionCatalog() {
     $catalogBody.empty();
-    extensionFields.forEach(function (field) {
+    studentFields.concat(extensionFields).forEach(function (field) {
       var $row = $j("<tr>");
-      [field.label + " (" + field.field + ")", field.table, field.coreTable, field.alternateCoreTable].forEach(function (value) {
+      [field.label + " (" + field.field + ")", field.source === "student" ? "Students" : field.table,
+        field.coreTable, field.alternateCoreTable].forEach(function (value) {
         $row.append($j("<td>").text(value));
       });
 
@@ -1210,11 +1284,10 @@ require(["jquery"], function ($j) {
         .attr("type", "button")
         .text("Add to mappings")
         .on("click", function () {
-          // Avoid duplicate mappings when the same catalog action is clicked more than once.
+          var source = field.source || "extension";
           var exists = config.additionalFields.some(function (mapping) {
-            return mapping.source === "extension" &&
-              mapping.table === field.table &&
-              mapping.field === field.field;
+            return mapping.source === source && mapping.field.toLowerCase() === field.field.toLowerCase() &&
+              (source === "student" || mapping.table.toLowerCase() === field.table.toLowerCase());
           });
           if (exists) {
             $status.text(field.label + " is already in the additional mappings.");
@@ -1224,11 +1297,11 @@ require(["jquery"], function ($j) {
           addMapping({
             label: field.label,
             field: field.field,
-            source: "extension",
+            source: source,
             table: field.table,
             coreTable: field.coreTable,
             alternateCoreTable: field.alternateCoreTable,
-            joinKey: "DCID",
+            joinKey: source === "extension" ? "DCID" : "",
             writeBack: ""
           });
           renderOrder();
@@ -1242,47 +1315,17 @@ require(["jquery"], function ($j) {
     });
   }
 
-  // Validate manual mappings before adding them; extension mappings need their schema core table.
-  $j("#add-field").on("click", function () {
-    var mapping = {
-      label: $j("#new-label").val().trim(),
-      field: $j("#new-field").val().trim(),
-      source: $j("#new-source").val(),
-      table: $j("#new-table").val().trim(),
-      coreTable: $j("#new-core-table").val().trim(),
-      joinKey: $j("#new-join").val().trim(),
-      writeBack: $j("#new-write").val().trim()
-    };
-    if (mapping.source === "extension" && !mapping.joinKey) {
-      mapping.joinKey = "DCID";
-      $j("#new-join").val(mapping.joinKey);
-    }
-    if (!mapping.label || !/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(mapping.field)) {
-      $status.text("Enter a label and a field name using letters, numbers, and underscores.");
-      return;
-    }
-    if (mapping.source !== "student" && (!mapping.table || !mapping.joinKey)) {
-      $status.text("Related and extension fields require both a source table and join key.");
-      return;
-    }
-    if (mapping.source === "extension" && !/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(mapping.coreTable)) {
-      $status.text("Extension fields require a valid coreTable from the extension schema.");
-      return;
-    }
-    addMapping(mapping);
+  function addSubmitButton() {
+    var prefix = "submit:submit-" + new Date().getTime() + "-";
+    var sequence = 1;
+    while (config.order.indexOf(prefix + sequence) !== -1) sequence += 1;
+    var key = prefix + sequence;
+    config.order.push(key);
     renderOrder();
-    renderColumnGroups();
-    renderAdditional();
     persistToField();
-    $status.text("Mapping added. Save configuration to keep it.");
-  });
-
-  // Provide the extension join-key default as soon as the source type changes.
-  $j("#new-source").on("change", function () {
-    if ($j(this).val() === "extension" && !$j("#new-join").val().trim()) {
-      $j("#new-join").val("DCID");
-    }
-  });
+    $status.text("Submit button added. Move it into position and save configuration.");
+  }
+  $j("#add-submit-button").on("click", addSubmitButton);
 
   // Persist one final snapshot on submit, even if the last interaction did not trigger a render.
   $form.on("submit", function () {
@@ -1291,7 +1334,7 @@ require(["jquery"], function ($j) {
 
   // Load saved settings first, then merge deployed groups before rendering either UI.
   config = readConfig();
-  $j.getJSON("/admin/iisd_configuration/default-column-groups-student-demographics.json?v=26.12.108")
+  $j.getJSON("/admin/iisd_configuration/default-column-groups-student-demographics.json?v=26.12.119")
     .done(function (defaultsConfig) {
       // Validate the fetched defaults independently; a malformed optional file should not
       // invalidate the administrator's saved field order or mappings.
@@ -1350,5 +1393,42 @@ require(["jquery"], function ($j) {
       renderAdditional();
       renderExtensionCatalog();
       persistToField();
+      window.IISDConfigurationTransfer.setup($j, {
+        type: "student",
+        getConfig: function () { return config; },
+        validateConfig: function (value) {
+          window.IISDConfigurationTransfer.validateConfig(value, "student", validMapping, validColumnGroup);
+          var previous = $configField.val();
+          try {
+            $configField.val(JSON.stringify(value));
+            return readConfig(true);
+          } finally {
+            $configField.val(previous);
+          }
+        },
+        applyConfig: function (value, legalName) {
+          config = value;
+          $j("#student-legal-name-enabled").prop("checked", legalName);
+          mergeDeployedColumnGroups(config);
+          renderColumnGroups();
+          renderOrder();
+          renderAdditional();
+          persistToField();
+          $status.text("Imported configuration is ready to save.");
+          var $uncheckedLegalName = null;
+          if (!legalName) {
+            $uncheckedLegalName = $j("<input>", {
+              type: "hidden",
+              name: "[pref]PSSR_StuCoreFields_LegalNameEnabled",
+              value: "0"
+            }).appendTo($form);
+          }
+          try {
+            $form.trigger("submit");
+          } finally {
+            if ($uncheckedLegalName) $uncheckedLegalName.remove();
+          }
+        }
+      });
     });
 });

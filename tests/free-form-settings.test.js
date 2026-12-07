@@ -22,6 +22,7 @@ eval(load("getCodesetKey"));
 eval(load("getCodesetValue"));
 eval(load("createFreeFormCell"));
 eval(load("getOrderableFields"));
+eval(load("isSubmitButtonKey"));
 eval(load("getOrderableField"));
 eval(load("renderOrder"));
 eval(load("renderColumnGroups"));
@@ -97,4 +98,83 @@ assert(normalized.additionalFields[0].orderId === "mapping-old" &&
   normalized.columnGroups[0].members[0] === "mapping:mapping-old" &&
   normalized.readOnlyFields[0] === "mapping:mapping-old" &&
   normalized.autocompleteSettings.Department.allowFreeForm, "Legacy mapping IDs, group references and settings must survive loading");
+saved = { additionalFields: [{ source: "teacher", table: "", field: "customfield",
+  label: "Custom Field", orderId: "mapping-custom", joinKey: "", writeBack: "" }],
+  order: ["mapping:mapping-custom"], columnGroups: [] };
+normalized = readConfig();
+assert(normalized.additionalFields.some(function (mapping) {
+  return mapping.source === "teacher" && mapping.field === "customfield" && mapping.orderId === "mapping-custom";
+}) && normalized.order.indexOf("mapping:mapping-custom") !== -1,
+  "Existing faculty mappings and their order must survive without the manual editor");
+saved = { order: ["submit:submit-1", "title", "submit:submit-2", "submit:submit-1", "submit:bad id"] };
+normalized = readConfig(true);
+assert(normalized.order[0] === "submit:submit-1" && normalized.order[1] === "title" &&
+  normalized.order[2] === "submit:submit-2" &&
+  normalized.order.filter(function (key) { return key === "submit:submit-1"; }).length === 1 &&
+  normalized.order.indexOf("submit:bad id") === -1,
+  "Faculty reload and import normalization must preserve unique Submit buttons and their positions");
+eval(load("addMapping"));
+eval(load("renderExtensionCatalog"));
+config = { order: [], additionalFields: [], autocompleteSettings: {} };
+var $catalogBody = new Element("tbody"), catalogStatus = "";
+$status = { text: function (message) { catalogStatus = message; } };
+renderOrder = function () {};
+renderColumnGroups = function () {};
+function renderAdditional() {}
+renderExtensionCatalog();
+var catalogButton = $catalogBody.children[0].children[4].children[0];
+catalogButton.handlers.click();
+assert(config.additionalFields.length === 1 && config.additionalFields[0].field === "Department" &&
+  config.additionalFields[0].joinKey === "DCID" &&
+  config.order[0] === "mapping:" + config.additionalFields[0].orderId,
+  "The extension catalog must still add a mapped field to the order");
+catalogButton.handlers.click();
+assert(config.additionalFields.length === 1 && catalogStatus.indexOf("already") !== -1,
+  "The extension catalog must still reject duplicate mappings");
+
+source = fso.OpenTextFile(fso.BuildPath(root, "web_root\\admin\\iisd_configuration\\config-student-demographics.js"), 1).ReadAll();
+eval(load("getCodesetKey"));
+eval(load("createFreeFormCell"));
+eval(load("getOrderableFields"));
+eval(load("getOrderableField"));
+eval(load("renderOrder"));
+eval(load("renderColumnGroups"));
+var countryKey = "mapping:mapping-country";
+config = { order: [countryKey], readOnlyFields: [], hiddenFields: [], autocompleteSettings: {},
+  additionalFields: [{ source: "extension", table: "s_mi_stu_gc_x", field: "immCountryOfBirth",
+    label: "Country of Birth", orderId: "mapping-country" }], columnGroups: [] };
+defaults = [];
+getGroupedFieldKeys = function () {
+  var grouped = {};
+  config.columnGroups.forEach(function (group) {
+    group.members.forEach(function (key) { grouped[key] = true; });
+  });
+  return grouped;
+};
+function getGroupRowLabel(member) { return member.fieldKey; }
+renderOrder();
+assert($orderBody.children.length === 1 &&
+  $orderBody.children[0].children[3].children.length === 1 &&
+  !$orderBody.children[0].children[3].children[0].props.checked,
+  "Student Country must offer a disabled-by-default free-form setting in the field order");
+var countryCheck = $orderBody.children[0].children[3].children[0];
+countryCheck.props.checked = true;
+countryCheck.handlers.change.call(countryCheck);
+assert(savedField === "serialized" && persisted.immcountryofbirth.allowFreeForm &&
+  $orderBody.children[0].children[3].children[0].props.checked,
+  "Student Country free-form must persist and survive rerender");
+config.order = ["group:group-1"];
+config.columnGroups = [{ groupId: "group-1", label: "Student", headerMode: "new",
+  members: [countryKey], memberOrder: [{ fieldKey: countryKey }] }];
+renderColumnGroups();
+var studentGroup = $groupsContainer.children[0].children[3];
+assert(studentGroup.children[0].indexOf("Allow Free-Form") !== -1 &&
+  studentGroup.children[1].children[0].children[3].children[0].props.checked,
+  "Grouped student Country fields must expose the same saved free-form setting");
+countryCheck = studentGroup.children[1].children[0].children[3].children[0];
+countryCheck.props.checked = false;
+countryCheck.handlers.change.call(countryCheck);
+assert(!persisted.immcountryofbirth.allowFreeForm &&
+  !$groupsContainer.children[0].children[3].children[1].children[0].children[3].children[0].props.checked,
+  "Changing grouped student Country free-form must persist and rerender");
 WScript.Echo("Free-form settings rendering and persistence passed.");

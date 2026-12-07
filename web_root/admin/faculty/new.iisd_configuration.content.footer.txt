@@ -3,42 +3,42 @@
 <textarea id="iisd-faculty-code-sets-dept" hidden>~[x:codesetoptions;codetype=IISD Faculty Dept;includeblank;value=~([Users.U_IISD_Teachers]Department)]</textarea>
 <textarea id="iisd-faculty-code-sets-program" hidden>~[x:codesetoptions;codetype=IISD Faculty Program;includeblank;value=~([Users.U_IISD_Teachers]Program)]</textarea>
 <textarea id="iisd-faculty-code-sets-sprvsr" hidden>~[x:codesetoptions;codetype=IISD Faculty Sprvsr;includeblank;value=~([SchoolStaff.U_IISD_Teachers]Supervised_By)]</textarea>
-<link rel="stylesheet" href="/admin/iisd_configuration/iisd-faculty-autocomplete.css">
+<link rel="stylesheet" href="/admin/iisd_configuration/iisd-configuration.css">
 <table id="iisd-faculty-extension-templates" style="display:none"><tbody>
     <tr id="iisdExtension_u_iisd_teachers_department">
-      <td class="bold">~[text:iisd_configuration.extension.department]</td>
+      <td class="bold" title="[Users.U_IISD_Teachers]Department">~[text:iisd_configuration.extension.department]</td>
       <td><input type="text" name="[Users.U_IISD_Teachers]Department" value="~([Users.U_IISD_Teachers]Department)" data-iisd-code-set="IISD Faculty Dept" data-iisd-autocomplete></td>
     </tr>
     <tr id="iisdExtension_u_iisd_teachers_program">
-      <td class="bold">~[text:iisd_configuration.extension.program]</td>
+      <td class="bold" title="[Users.U_IISD_Teachers]Program">~[text:iisd_configuration.extension.program]</td>
       <td><input type="text" name="[Users.U_IISD_Teachers]Program" value="~([Users.U_IISD_Teachers]Program)" data-iisd-code-set="IISD Faculty Program" data-iisd-autocomplete></td>
     </tr>
     <tr id="iisdExtension_u_iisd_teachers_supervised_by">
-      <td class="bold">~[text:iisd_configuration.extension.supervised_by]</td>
+      <td class="bold" title="[SchoolStaff.U_IISD_Teachers]Supervised_By">~[text:iisd_configuration.extension.supervised_by]</td>
       <td><input type="text" name="[SchoolStaff.U_IISD_Teachers]Supervised_By" value="~([SchoolStaff.U_IISD_Teachers]Supervised_By)" data-iisd-code-set="IISD Faculty Sprvsr" data-iisd-autocomplete></td>
     </tr>
     <tr id="iisdExtension_u_iisd_teachers_smartid">
-      <td class="bold">~[text:iisd_configuration.extension.smartid]</td>
+      <td class="bold" title="[Users.U_IISD_Teachers]SMARTID">~[text:iisd_configuration.extension.smartid]</td>
       <td><input type="text" name="[Users.U_IISD_Teachers]SMARTID" value="~([Users.U_IISD_Teachers]SMARTID)"></td>
     </tr>
     <tr id="iisdExtension_u_iisd_teachers_work_location_secondary">
-      <td class="bold">~[text:iisd_configuration.extension.work_location_secondary]</td>
+      <td class="bold" title="[Users.U_IISD_Teachers]Work_Location_Secondary">~[text:iisd_configuration.extension.work_location_secondary]</td>
       <td><input type="text" name="[Users.U_IISD_Teachers]Work_Location_Secondary" value="~([Users.U_IISD_Teachers]Work_Location_Secondary)"></td>
     </tr>
     <tr id="iisdExtension_u_iisd_teachers_work_location_primary">
-      <td class="bold">~[text:iisd_configuration.extension.work_location_primary]</td>
+      <td class="bold" title="[Users.U_IISD_Teachers]Work_Location_Primary">~[text:iisd_configuration.extension.work_location_primary]</td>
       <td><input type="text" name="[Users.U_IISD_Teachers]Work_Location_Primary" value="~([Users.U_IISD_Teachers]Work_Location_Primary)"></td>
     </tr>
     <tr id="iisdExtension_u_iisd_teachers_mobile_carrier">
-      <td class="bold">~[text:iisd_configuration.extension.mobile_carrier]</td>
+      <td class="bold" title="[Users.U_IISD_Teachers]mobile_carrier">~[text:iisd_configuration.extension.mobile_carrier]</td>
       <td><input type="text" name="[Users.U_IISD_Teachers]mobile_carrier" value="~([Users.U_IISD_Teachers]mobile_carrier)"></td>
     </tr>
     <tr id="iisdExtension_u_iisd_teachers_mobile_phone">
-      <td class="bold">~[text:iisd_configuration.extension.mobile_phone]</td>
+      <td class="bold" title="[Users.U_IISD_Teachers]mobile_phone">~[text:iisd_configuration.extension.mobile_phone]</td>
       <td><input type="text" name="[Users.U_IISD_Teachers]mobile_phone" value="~([Users.U_IISD_Teachers]mobile_phone)"></td>
     </tr>
 </tbody></table>
-<script src="/admin/iisd_configuration/staff-demographics-edit.js?v=26.12.108"></script>
+<script src="/admin/iisd_configuration/staff-demographics-edit.js?v=26.12.119"></script>
 
 <script>
   $j(function () {

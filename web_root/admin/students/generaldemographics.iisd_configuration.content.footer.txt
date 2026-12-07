@@ -1,15 +1,276 @@
 <textarea id="iisd-student-edit-config" hidden>~[pref:iisd_student_demographics_config]</textarea>
+<textarea id="iisd-student-code-sets-country" hidden>~[x:codesetoptions;codetype=Country;includeblank;value=~([Students.S_MI_STU_GC_X]immCountryOfBirth)]</textarea>
+<link rel="stylesheet" href="/admin/iisd_configuration/iisd-configuration.css">
+<datalist id="iisd-student-home-room-options">
+~[tlist_sql;
+SELECT DISTINCT
+    t.last_name TeacherLastName,
+    REPLACE(REPLACE(REPLACE(t.last_name, '&', '&amp;'), '<', '&lt;'), '>', '&gt;') TeacherLastNameHtml
+FROM CC
+JOIN teachers t ON cc.teacherid = t.id
+WHERE cc.dateleft > SYSDATE
+    AND cc.dateenrolled <= SYSDATE + 5
+    AND cc.studentid = ~(curstudid)
+ORDER BY t.last_name
+]
+  <option>~(TeacherLastNameHtml)</option>
+[/tlist_sql]
+</datalist>
 <table id="iisd-student-extension-templates" style="display:none"><tbody>
+    <tr id="iisdStudent_home_room">
+      <td class="bold"><label for="iisd-student-home-room">Home Room</label></td>
+      <td><input id="iisd-student-home-room" type="text" name="home_room" value="~(home_room)" list="iisd-student-home-room-options"></td>
+    </tr>
+    <tr id="iisdStudent_state_studentnumber">
+      <td class="bold" title="[Students]state_studentnumber"><label for="iisd-student-state-number">~[text:iisd_configuration.student.state_studentnumber]</label></td>
+      <td><input id="iisd-student-state-number" type="text" name="state_studentnumber" value="~(state_studentnumber)"></td>
+    </tr>
+    <tr id="iisdStudent_districtentrydate">
+      <td class="bold" title="[Students]districtentrydate"><label for="iisd-student-district-entry">~[text:iisd_configuration.student.districtentrydate]</label></td>
+      <td><input id="iisd-student-district-entry" type="text" name="districtentrydate" value="~(districtentrydate)" data-validation='{"type":"date"}' class="psDateWidget psJSONrulesParsed hasDatePicker"></td>
+    </tr>
+    <tr id="iisdStudent_student_web_id">
+      <td class="bold" title="[Students]student_web_id"><label for="iisd-student-web-id">~[text:iisd_configuration.student.student_web_id]</label></td>
+      <td><input id="iisd-student-web-id" type="text" name="student_web_id" value="~(student_web_id)"></td>
+    </tr>
     <tr id="iisdExtension_u_iisd_students_school_email">
-      <td class="bold">~[text:iisd_configuration.extension.school_email]</td>
-      <td><input type="text" name="[Students.U_IISD_Students]School_Email" value="~([Students.U_IISD_Students]School_Email)" maxlength="255"></td>
+      <td class="bold" title="[Students.U_IISD_Students]School_Email">~[text:iisd_configuration.extension.school_email]</td>
+      <td><input type="text" name="[Students.U_IISD_Students]School_Email" value="~([Students.U_IISD_Students]School_Email)" maxlength="255" width="250px"></td>
     </tr>
     <tr id="iisdExtension_u_iisd_students_personal_email">
-      <td class="bold">~[text:iisd_configuration.extension.personal_email]</td>
-      <td><input type="text" name="[Students.U_IISD_Students]Personal_Email" value="~([Students.U_IISD_Students]Personal_Email)" maxlength="255"></td>
+      <td class="bold" title="[Students.U_IISD_Students]Personal_Email">~[text:iisd_configuration.extension.personal_email]</td>
+      <td><input type="text" name="[Students.U_IISD_Students]Personal_Email" value="~([Students.U_IISD_Students]Personal_Email)" maxlength="255" width="250px"></td>
+    </tr>
+    <tr id="iisdExtension_u_iisd_students_nickname">
+      <td class="bold" title="[Students.U_IISD_Students]Nickname"><label for="iisd-student-nickname">~[text:iisd_configuration.student.nickname]</label></td>
+      <td><input id="iisd-student-nickname" type="text" name="[Students.U_IISD_Students]Nickname" value="~([Students.U_IISD_Students]Nickname)" maxlength="50"></td>
+    </tr>
+    <tr id="iisdExtension_s_mi_stu_gc_x_residentmembership">
+      <td class="bold" title="[Students.S_MI_STU_GC_X]residentMembership"><label for="iisd-student-resident-membership">~[text:iisd_configuration.student.resident_membership]</label></td>
+      <td>
+        <select id="iisd-student-resident-membership" name="[Students.S_MI_STU_GC_X]residentMembership" data-current="~([Students.S_MI_STU_GC_X]residentMembership)">
+          <option value=""></option>
+          <optgroup label="Operating ISD/ESA Number">
+            <option value="03">(03) Allegan Area Educational Service Agency</option>
+            <option value="04">(04) Alpena-Montmorency-Alcona ESD</option>
+            <option value="08">(08) Barry ISD</option>
+            <option value="09">(09) Bay-Arenac ISD</option>
+            <option value="11">(11) Berrien RESA</option>
+            <option value="12">(12) Branch ISD</option>
+            <option value="72">(72) C.O.O.R. ISD</option>
+            <option value="13">(13) Calhoun Intermediate School District</option>
+            <option value="15">(15) Charlevoix-Emmet ISD</option>
+            <option value="16">(16) Cheb-Otsego-Presque Isle ESD</option>
+            <option value="18">(18) Clare-Gladwin Regional Education Service District</option>
+            <option value="19">(19) Clinton County RESA</option>
+            <option value="31">(31) Copper Country ISD</option>
+            <option value="21">(21) Delta-Schoolcraft ISD</option>
+            <option value="22">(22) Dickinson-Iron ISD</option>
+            <option value="17">(17) Eastern Upper Peninsula ISD</option>
+            <option value="23">(23) Eaton RESA</option>
+            <option value="25">(25) Genesee ISD</option>
+            <option value="27">(27) Gogebic-Ontonagon ISD</option>
+            <option value="29">(29) Gratiot-Isabella RESD</option>
+            <option value="14">(14) Heritage Southwest ISD</option>
+            <option value="30">(30) Hillsdale ISD</option>
+            <option value="32">(32) Huron ISD</option>
+            <option value="33">(33) Ingham ISD</option>
+            <option value="34">(34) Ionia ISD</option>
+            <option value="35">(35) Iosco RESA</option>
+            <option value="38">(38) Jackson ISD</option>
+            <option value="39">(39) Kalamazoo RESA</option>
+            <option value="41">(41) Kent ISD</option>
+            <option value="44">(44) Lapeer ISD</option>
+            <option value="46">(46) Lenawee ISD</option>
+            <option value="47">(47) Livingston ESA</option>
+            <option value="50">(50) Macomb ISD</option>
+            <option value="51">(51) Manistee ISD</option>
+            <option value="52">(52) Marquette-Alger RESA</option>
+            <option value="54">(54) Mecosta-Osceola ISD</option>
+            <option value="55">(55) Menominee ISD</option>
+            <option value="56">(56) Midland County Educational Service Agency</option>
+            <option value="58">(58) Monroe ISD</option>
+            <option value="59">(59) Montcalm Area ISD</option>
+            <option value="61">(61) Muskegon Area ISD</option>
+            <option value="62">(62) Newaygo County RESA</option>
+            <option value="63">(63) Oakland Schools</option>
+            <option value="64">(64) Oceana Intermediate School District</option>
+            <option value="70">(70) Ottawa Area ISD</option>
+            <option value="73">(73) Saginaw ISD</option>
+            <option value="76">(76) Sanilac ISD</option>
+            <option value="78">(78) Shiawassee Regional ESD</option>
+            <option value="74">(74) St. Clair County RESA</option>
+            <option value="75">(75) St. Joseph County ISD</option>
+            <option value="84">(84) State of Michigan</option>
+            <option value="28">(28) Traverse Bay Area ISD</option>
+            <option value="79">(79) Tuscola ISD</option>
+            <option value="80">(80) Van Buren ISD</option>
+            <option value="81">(81) Washtenaw ISD</option>
+            <option value="82">(82) Wayne RESA</option>
+            <option value="53">(53) West Shore Educational Service District</option>
+            <option value="83">(83) Wexford-Missaukee ISD</option>
+          </optgroup>
+        </select>
+      </td>
+    </tr>
+    <tr id="iisdExtension_s_mi_stu_gc_x_fte">
+      <td class="bold" title="[Students.S_MI_STU_GC_X]FTE"><label for="iisd-student-fte">~[text:iisd_configuration.student.fte]</label></td>
+      <td><input id="iisd-student-fte" type="text" name="[Students.S_MI_STU_GC_X]FTE" value="~([Students.S_MI_STU_GC_X]FTE)"></td>
+    </tr>
+    <tr id="iisdExtension_s_mi_stu_gc_x_fte52">
+      <td class="bold" title="[Students.S_MI_STU_GC_X]FTE52"><label for="iisd-student-fte52">~[text:iisd_configuration.student.fte52]</label></td>
+      <td><input id="iisd-student-fte52" type="text" name="[Students.S_MI_STU_GC_X]FTE52" value="~([Students.S_MI_STU_GC_X]FTE52)"></td>
+    </tr>
+    <tr id="iisdExtension_s_mi_stu_gc_x_fte53">
+      <td class="bold" title="[Students.S_MI_STU_GC_X]FTE53"><label for="iisd-student-fte53">~[text:iisd_configuration.student.fte53]</label></td>
+      <td><input id="iisd-student-fte53" type="text" name="[Students.S_MI_STU_GC_X]FTE53" value="~([Students.S_MI_STU_GC_X]FTE53)"></td>
+    </tr>
+    <tr id="iisdExtension_s_mi_stu_gc_x_immcountryofbirth">
+      <td class="bold" title="[Students.S_MI_STU_GC_X]immCountryOfBirth"><label for="iisd-student-country-of-birth">~[text:iisd_configuration.student.country_of_birth]</label></td>
+      <td><input id="iisd-student-country-of-birth" type="text" name="[Students.S_MI_STU_GC_X]immCountryOfBirth" value="~([Students.S_MI_STU_GC_X]immCountryOfBirth)" data-iisd-student-country data-iisd-autocomplete></td>
+    </tr>
+    <tr id="iisdExtension_s_mi_stu_gc_x_residentcounty">
+      <td class="bold" title="[Students.S_MI_STU_GC_X]residentCounty"><label for="iisd-student-resident-county">~[text:iisd_configuration.student.resident_county]</label></td>
+      <td>
+        <select id="iisd-student-resident-county" name="[Students.S_MI_STU_GC_X]residentCounty" data-current="~([Students.S_MI_STU_GC_X]residentCounty)">
+          <option value=""></option>
+          <optgroup label="Operating ISD/ESA Number">
+            <option value="03">(03) Allegan Area Educational Service Agency</option>
+            <option value="04">(04) Alpena-Montmorency-Alcona ESD</option>
+            <option value="08">(08) Barry ISD</option>
+            <option value="09">(09) Bay-Arenac ISD</option>
+            <option value="11">(11) Berrien RESA</option>
+            <option value="12">(12) Branch ISD</option>
+            <option value="72">(72) C.O.O.R. ISD</option>
+            <option value="13">(13) Calhoun Intermediate School District</option>
+            <option value="15">(15) Charlevoix-Emmet ISD</option>
+            <option value="16">(16) Cheb-Otsego-Presque Isle ESD</option>
+            <option value="18">(18) Clare-Gladwin Regional Education Service District</option>
+            <option value="19">(19) Clinton County RESA</option>
+            <option value="31">(31) Copper Country ISD</option>
+            <option value="21">(21) Delta-Schoolcraft ISD</option>
+            <option value="22">(22) Dickinson-Iron ISD</option>
+            <option value="17">(17) Eastern Upper Peninsula ISD</option>
+            <option value="23">(23) Eaton RESA</option>
+            <option value="25">(25) Genesee ISD</option>
+            <option value="27">(27) Gogebic-Ontonagon ISD</option>
+            <option value="29">(29) Gratiot-Isabella RESD</option>
+            <option value="14">(14) Heritage Southwest ISD</option>
+            <option value="30">(30) Hillsdale ISD</option>
+            <option value="32">(32) Huron ISD</option>
+            <option value="33">(33) Ingham ISD</option>
+            <option value="34">(34) Ionia ISD</option>
+            <option value="35">(35) Iosco RESA</option>
+            <option value="38">(38) Jackson ISD</option>
+            <option value="39">(39) Kalamazoo RESA</option>
+            <option value="41">(41) Kent ISD</option>
+            <option value="44">(44) Lapeer ISD</option>
+            <option value="46">(46) Lenawee ISD</option>
+            <option value="47">(47) Livingston ESA</option>
+            <option value="50">(50) Macomb ISD</option>
+            <option value="51">(51) Manistee ISD</option>
+            <option value="52">(52) Marquette-Alger RESA</option>
+            <option value="54">(54) Mecosta-Osceola ISD</option>
+            <option value="55">(55) Menominee ISD</option>
+            <option value="56">(56) Midland County Educational Service Agency</option>
+            <option value="58">(58) Monroe ISD</option>
+            <option value="59">(59) Montcalm Area ISD</option>
+            <option value="61">(61) Muskegon Area ISD</option>
+            <option value="62">(62) Newaygo County RESA</option>
+            <option value="63">(63) Oakland Schools</option>
+            <option value="64">(64) Oceana Intermediate School District</option>
+            <option value="70">(70) Ottawa Area ISD</option>
+            <option value="73">(73) Saginaw ISD</option>
+            <option value="76">(76) Sanilac ISD</option>
+            <option value="78">(78) Shiawassee Regional ESD</option>
+            <option value="74">(74) St. Clair County RESA</option>
+            <option value="75">(75) St. Joseph County ISD</option>
+            <option value="84">(84) State of Michigan</option>
+            <option value="28">(28) Traverse Bay Area ISD</option>
+            <option value="79">(79) Tuscola ISD</option>
+            <option value="80">(80) Van Buren ISD</option>
+            <option value="81">(81) Washtenaw ISD</option>
+            <option value="82">(82) Wayne RESA</option>
+            <option value="53">(53) West Shore Educational Service District</option>
+            <option value="83">(83) Wexford-Missaukee ISD</option>
+          </optgroup>
+        </select>
+      </td>
+    </tr>
+    <tr id="iisdExtension_s_mi_stu_gc_x_residentlea">
+      <td class="bold" title="[Students.S_MI_STU_GC_X]residentLEA"><label for="iisd-student-resident-lea">~[text:iisd_configuration.student.resident_lea]</label></td>
+      <td><input id="iisd-student-resident-lea" type="text" name="[Students.S_MI_STU_GC_X]residentLEA" value="~([Students.S_MI_STU_GC_X]residentLEA)"></td>
+    </tr>
+    <tr id="iisdExtension_s_mi_stu_gc_x_operisdesa">
+      <td class="bold" title="[Students.S_MI_STU_GC_X]operISDESA"><label for="iisd-student-oper-isdesa">~[text:iisd_configuration.student.oper_isdesa]</label></td>
+      <td>
+        <select id="iisd-student-oper-isdesa" name="[Students.S_MI_STU_GC_X]operISDESA" data-current="~([Students.S_MI_STU_GC_X]operISDESA)">
+          <option value=""></option>
+          <optgroup label="Operating ISD/ESA Number">
+            <option value="03">(03) Allegan Area Educational Service Agency</option>
+            <option value="04">(04) Alpena-Montmorency-Alcona ESD</option>
+            <option value="08">(08) Barry ISD</option>
+            <option value="09">(09) Bay-Arenac ISD</option>
+            <option value="11">(11) Berrien RESA</option>
+            <option value="12">(12) Branch ISD</option>
+            <option value="72">(72) C.O.O.R. ISD</option>
+            <option value="13">(13) Calhoun Intermediate School District</option>
+            <option value="15">(15) Charlevoix-Emmet ISD</option>
+            <option value="16">(16) Cheb-Otsego-Presque Isle ESD</option>
+            <option value="18">(18) Clare-Gladwin Regional Education Service District</option>
+            <option value="19">(19) Clinton County RESA</option>
+            <option value="31">(31) Copper Country ISD</option>
+            <option value="21">(21) Delta-Schoolcraft ISD</option>
+            <option value="22">(22) Dickinson-Iron ISD</option>
+            <option value="17">(17) Eastern Upper Peninsula ISD</option>
+            <option value="23">(23) Eaton RESA</option>
+            <option value="25">(25) Genesee ISD</option>
+            <option value="27">(27) Gogebic-Ontonagon ISD</option>
+            <option value="29">(29) Gratiot-Isabella RESD</option>
+            <option value="14">(14) Heritage Southwest ISD</option>
+            <option value="30">(30) Hillsdale ISD</option>
+            <option value="32">(32) Huron ISD</option>
+            <option value="33">(33) Ingham ISD</option>
+            <option value="34">(34) Ionia ISD</option>
+            <option value="35">(35) Iosco RESA</option>
+            <option value="38">(38) Jackson ISD</option>
+            <option value="39">(39) Kalamazoo RESA</option>
+            <option value="41">(41) Kent ISD</option>
+            <option value="44">(44) Lapeer ISD</option>
+            <option value="46">(46) Lenawee ISD</option>
+            <option value="47">(47) Livingston ESA</option>
+            <option value="50">(50) Macomb ISD</option>
+            <option value="51">(51) Manistee ISD</option>
+            <option value="52">(52) Marquette-Alger RESA</option>
+            <option value="54">(54) Mecosta-Osceola ISD</option>
+            <option value="55">(55) Menominee ISD</option>
+            <option value="56">(56) Midland County Educational Service Agency</option>
+            <option value="58">(58) Monroe ISD</option>
+            <option value="59">(59) Montcalm Area ISD</option>
+            <option value="61">(61) Muskegon Area ISD</option>
+            <option value="62">(62) Newaygo County RESA</option>
+            <option value="63">(63) Oakland Schools</option>
+            <option value="64">(64) Oceana Intermediate School District</option>
+            <option value="70">(70) Ottawa Area ISD</option>
+            <option value="73">(73) Saginaw ISD</option>
+            <option value="76">(76) Sanilac ISD</option>
+            <option value="78">(78) Shiawassee Regional ESD</option>
+            <option value="74">(74) St. Clair County RESA</option>
+            <option value="75">(75) St. Joseph County ISD</option>
+            <option value="84">(84) State of Michigan</option>
+            <option value="28">(28) Traverse Bay Area ISD</option>
+            <option value="79">(79) Tuscola ISD</option>
+            <option value="80">(80) Van Buren ISD</option>
+            <option value="81">(81) Washtenaw ISD</option>
+            <option value="82">(82) Wayne RESA</option>
+            <option value="53">(53) West Shore Educational Service District</option>
+            <option value="83">(83) Wexford-Missaukee ISD</option>
+          </optgroup>
+        </select>
+      </td>
     </tr>
 </tbody></table>
-<script src="/admin/iisd_configuration/student-demographics-edit.js?v=26.12.108"></script>
+<script src="/admin/iisd_configuration/student-demographics-edit.js?v=26.12.119"></script>
 
 
 <script>

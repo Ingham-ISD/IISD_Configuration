@@ -46,6 +46,8 @@ Wrap.prototype.prop = function (name, value) {
 };
 Wrap.prototype.val = function (value) { if (!arguments.length) return this.length ? this[0].value : undefined; this[0].value = value; return this; };
 Wrap.prototype.data = function () { return this.length ? this[0].autocompleteInstance : undefined; };
+Wrap.prototype.after = function (item) { this[0].notice = item[0].label; return this; };
+Wrap.prototype.text = function (value) { this[0].label = value; return this; };
 Wrap.prototype.filter = function (selector) {
   return new Wrap(this.nodes.filter(function (n) {
     return typeof selector === "function" ? selector.call(n) : /^(input|select|textarea)$/.test(n.tag);
@@ -85,12 +87,14 @@ function $j(value) {
   if (typeof value !== "string") return new Wrap([value]);
   if (value === "#editPageTRTitle") return new Wrap([titleRow]);
   if (value === "[data-iisd-autocomplete]") return new Wrap(controls.filter(function (n) { return typeof n.attrs["data-iisd-autocomplete"] !== "undefined"; }));
+  if (value === "[data-iisd-student-country]") return new Wrap(controls.filter(function (n) { return typeof n.attrs["data-iisd-student-country"] !== "undefined"; }));
   if (value === "input, select, textarea") return new Wrap(controls);
   if (value.charAt(0) === "#") return new Wrap(textareas[value] ? [textareas[value]] : []);
   if (value.charAt(0) === "<") return new Wrap([node(value.substring(1, value.length - 1), "", "")]);
   return new Wrap([]);
 }
-var console = { warn: function () {} };
+var errors = [];
+var console = { warn: function () {}, error: function (message) { errors.push(message); } };
 function run(page, enableWidget, restricted) {
   widgetEnabled = enableWidget;
   var title = node("select", "resolved-title", "Legacy title");
@@ -171,6 +175,65 @@ function run(page, enableWidget, restricted) {
   }
 }
 run("edit", true); run("new", false); run("all-unchecked", true, true);
+source = fso.OpenTextFile(fso.BuildPath(root, "web_root\\admin\\iisd_configuration\\student-demographics-edit.js"), 1).ReadAll();
+eval(load("initializeStudentAutocomplete"));
+function runStudent(allowFreeForm, hasOptions, enableWidget, readOnly) {
+  widgetEnabled = enableWidget;
+  errors = [];
+  var country = node("input", "resolved-country", "Legacy country");
+  country.readOnly = !!readOnly;
+  country.attrs["data-iisd-student-country"] = "";
+  controls = [country];
+  form = { handlers: {}, capture: {}, addEventListener: function (name, handler, capture) {
+    assert(capture, "Student submission protection must run in the capture phase");
+    this.capture[name] = handler;
+  } };
+  textareas = { "#iisd-student-code-sets-country": node("textarea", "",
+    hasOptions ? '<option value="">blank</option><option value="Allowed">Allowed</option>' : "") };
+  config = { autocompleteSettings: { immcountryofbirth: { allowFreeForm: allowFreeForm } } };
+  initializeStudentAutocomplete();
+  function submit() {
+    var event = { blocked: false, preventDefault: function () { this.blocked = true; } };
+    form.handlers.submit[0](event);
+    return event.blocked;
+  }
+  assert(!submit(), "Student unchanged legacy Country values must survive");
+  country.value = "Custom";
+  country.handlers.input[0]();
+  assert(submit() === (!allowFreeForm && !readOnly), "Student free-form setting must govern non-CodeSet values");
+  if (!allowFreeForm && !readOnly) {
+    var event = { target: { tagName: "BUTTON", type: "submit" }, blocked: false,
+      preventDefault: function () { this.blocked = true; },
+      stopImmediatePropagation: function () { this.stopped = true; } };
+    form.capture.click(event);
+    assert(event.blocked && event.stopped, "Invalid student Country must block native button submission");
+    event = { target: country, key: "Enter", blocked: false,
+      preventDefault: function () { this.blocked = true; },
+      stopImmediatePropagation: function () { this.stopped = true; } };
+    form.capture.keydown(event);
+    assert(event.blocked && event.stopped, "Invalid student Country must block Enter submission");
+  }
+  if (hasOptions) {
+    country.value = "Allowed";
+    assert(!submit(), "Student Country CodeSet values must be accepted");
+    if (enableWidget && !readOnly) {
+      var suggestions;
+      country.widget.source({ term: "low" }, function (results) { suggestions = results; });
+      assert(suggestions.length === 1 && suggestions[0] === "Allowed",
+        "Student autocomplete must suggest Country CodeSet values");
+    } else if (readOnly) {
+      assert(!country.widget, "Read-only student Country must not expose an editable autocomplete");
+    }
+  } else {
+    assert(errors.length === 1 && country.notice.indexOf("no available values") !== -1,
+      "Missing Country CodeSet values must be reported visibly and in the console");
+  }
+}
+runStudent(false, true, true);
+runStudent(true, true, true);
+runStudent(false, true, false);
+runStudent(false, false, true);
+runStudent(false, true, true, true);
 var requiredExtensionMappings = [{ orderId: "mapping-iisd-mobile-phone", source: "extension",
   table: "U_IISD_Teachers", field: "mobile_phone" }];
 config = { additionalFields: [{ orderId: "mapping-old-phone", source: "extension",
@@ -183,4 +246,4 @@ applyDeployedColumnGroups({ groups: [{ groupId: "group-phone", label: "Phone", h
 assert(config.columnGroups[0].members.length === 2 &&
   config.columnGroups[0].memberOrder[0].fieldKey === "mapping:mapping-old-phone",
   "Default merging must use legacy mapping IDs and preserve saved member order");
-WScript.Echo("Free-form faculty edit/new enforcement passed.");
+WScript.Echo("Faculty and student CodeSet enforcement passed.");

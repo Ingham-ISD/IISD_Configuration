@@ -11,7 +11,9 @@ require(["jquery"], function ($j) {
     ["gender", "Gender"],
     ["Ethnicity", "Ethnicity and Race (Hispanic/Latino, Race, Reporting Ethnicity)"],
     ["teachernumber", "Teacher number"],
+    ["sif_stateprid", "StatePrId"],
     ["homeroom", "Homeroom"],
+    ["homeschool", "Home School"],
     ["lunch_id", "Lunch ID"],
     ["home_phone", "Home phone"],
     ["school_phone", "School phone"],
@@ -19,7 +21,8 @@ require(["jquery"], function ($j) {
     ["city", "City / state / ZIP"],
     ["ssn", "Social Security number"],
     ["dob", "Date of birth"],
-    ["StaffStatus", "Staff type"]
+    ["StaffStatus", "Staff type"],
+    ["status", "Status"]
   ];
 
   // Catalog entries mirror the fields declared in user_schema_root; they do not create fields.
@@ -164,6 +167,10 @@ require(["jquery"], function ($j) {
     !$catalogBody.length || !$status.length) return;
   var config;
 
+  function isSubmitButtonKey(key) {
+    return typeof key === "string" && /^submit:submit-[A-Za-z0-9_-]{1,70}$/.test(key);
+  }
+
   /**
    * Create a fresh preference using standard field order and the required extension mappings.
    * Copy each mapping so subsequent normalization cannot mutate the constant definitions above.
@@ -212,7 +219,7 @@ require(["jquery"], function ($j) {
    * Parse and normalize the saved preference into the shape used by this settings UI.
    * Invalid entries are filtered, stable identifiers are repaired, and missing order keys appended.
    */
-  function readConfig() {
+  function readConfig(strict) {
     if (!$configField.val().trim()) {
       return makeDefaultConfig();
     }
@@ -337,6 +344,7 @@ require(["jquery"], function ($j) {
       });
       if (Array.isArray(value.order)) {
         value.order.forEach(function (key) {
+          if (isSubmitButtonKey(key) && validEntries.indexOf(key) === -1) validEntries.push(key);
           var rowEntry = parseGroupRowOrderKey(key);
           if (rowEntry && fieldKeys.indexOf(rowEntry.fieldKey) !== -1 &&
             rowEntry.rowId && /^[A-Za-z][A-Za-z0-9_-]{0,79}$/.test(rowEntry.rowId) &&
@@ -378,6 +386,7 @@ require(["jquery"], function ($j) {
         autocompleteSettings: autocompleteSettings
       };
     } catch (error) {
+      if (strict) throw error;
       $status.text("The saved configuration could not be read. Default order is shown; saving will replace the invalid value.");
       return makeDefaultConfig();
     }
@@ -745,6 +754,7 @@ require(["jquery"], function ($j) {
 
   /** Resolve metadata for a field, group row, or unknown key used by the order UI. */
   function getOrderableField(key) {
+    if (isSubmitButtonKey(key)) return { key: key, label: "Submit button", isSubmitButton: true };
     var fields = getOrderableFields();
     for (var index = 0; index < fields.length; index += 1) {
       if (fields[index].key === key) return fields[index];
@@ -795,6 +805,10 @@ require(["jquery"], function ($j) {
       });
     });
     config.order.forEach(function (name) {
+      if (isSubmitButtonKey(name)) {
+        orderableFields.push(getOrderableField(name));
+        return;
+      }
       var rowEntry = parseGroupRowOrderKey(name);
       if (!rowEntry) return;
       var field = getOrderableField(name);
@@ -823,7 +837,16 @@ require(["jquery"], function ($j) {
       $row.append($j("<td>").append($grabber));
       $row.append($j("<td>").text(item.label));
       var $access;
-      if (item.key.indexOf("group:") === 0) {
+      if (item.isSubmitButton) {
+        $access = $j("<button>").attr("type", "button").text("Remove")
+          .attr("aria-label", "Remove Submit button at position " + (index + 1))
+          .on("click", function () {
+            config.order = config.order.filter(function (key) { return key !== item.key; });
+            renderOrder();
+            persistToField();
+            $status.text("Submit button removed. Save configuration to keep it.");
+          });
+      } else if (item.key.indexOf("group:") === 0) {
         $access = $j("<span>")
           .addClass("access-summary")
           .text(item.access)
@@ -1348,47 +1371,17 @@ require(["jquery"], function ($j) {
     });
   }
 
-  // Validate manual mappings before adding them; extension mappings need their schema core table.
-  $j("#add-field").on("click", function () {
-    var mapping = {
-      label: $j("#new-label").val().trim(),
-      field: $j("#new-field").val().trim(),
-      source: $j("#new-source").val(),
-      table: $j("#new-table").val().trim(),
-      coreTable: $j("#new-core-table").val().trim(),
-      joinKey: $j("#new-join").val().trim(),
-      writeBack: $j("#new-write").val().trim()
-    };
-    if (mapping.source === "extension" && !mapping.joinKey) {
-      mapping.joinKey = "DCID";
-      $j("#new-join").val(mapping.joinKey);
-    }
-    if (!mapping.label || !/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(mapping.field)) {
-      $status.text("Enter a label and a field name using letters, numbers, and underscores.");
-      return;
-    }
-    if (mapping.source !== "teacher" && (!mapping.table || !mapping.joinKey)) {
-      $status.text("Related and extension fields require both a source table and join key.");
-      return;
-    }
-    if (mapping.source === "extension" && !/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(mapping.coreTable)) {
-      $status.text("Extension fields require a valid coreTable from the extension schema.");
-      return;
-    }
-    addMapping(mapping);
+  function addSubmitButton() {
+    var prefix = "submit:submit-" + new Date().getTime() + "-";
+    var sequence = 1;
+    while (config.order.indexOf(prefix + sequence) !== -1) sequence += 1;
+    var key = prefix + sequence;
+    config.order.push(key);
     renderOrder();
-    renderColumnGroups();
-    renderAdditional();
     persistToField();
-    $status.text("Mapping added. Save configuration to keep it.");
-  });
-
-  // Provide the extension join-key default as soon as the source type changes.
-  $j("#new-source").on("change", function () {
-    if ($j(this).val() === "extension" && !$j("#new-join").val().trim()) {
-      $j("#new-join").val("DCID");
-    }
-  });
+    $status.text("Submit button added. Move it into position and save configuration.");
+  }
+  $j("#add-submit-button").on("click", addSubmitButton);
 
   // Persist one final snapshot on submit, even if the last interaction did not trigger a render.
   $form.on("submit", function () {
@@ -1397,7 +1390,7 @@ require(["jquery"], function ($j) {
 
   // Load saved settings first, then merge deployed groups before rendering either UI.
   config = readConfig();
-  $j.getJSON("/admin/iisd_configuration/default-column-groups-staff-demographics.json?v=26.12.108")
+  $j.getJSON("/admin/iisd_configuration/default-column-groups-staff-demographics.json?v=26.12.119")
     .done(function (defaultsConfig) {
       // Validate the fetched defaults independently; a malformed optional file should not
       // invalidate the administrator's saved field order or mappings.
@@ -1456,5 +1449,29 @@ require(["jquery"], function ($j) {
       renderAdditional();
       renderExtensionCatalog();
       persistToField();
+      window.IISDConfigurationTransfer.setup($j, {
+        type: "faculty",
+        getConfig: function () { return config; },
+        validateConfig: function (value) {
+          window.IISDConfigurationTransfer.validateConfig(value, "faculty", validMapping, validColumnGroup);
+          var previous = $configField.val();
+          try {
+            $configField.val(JSON.stringify(value));
+            return readConfig(true);
+          } finally {
+            $configField.val(previous);
+          }
+        },
+        applyConfig: function (value) {
+          config = value;
+          mergeDeployedColumnGroups(config);
+          renderColumnGroups();
+          renderOrder();
+          renderAdditional();
+          persistToField();
+          $status.text("Imported configuration is ready to save.");
+          $form.trigger("submit");
+        }
+      });
     });
 });

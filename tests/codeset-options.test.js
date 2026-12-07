@@ -12,8 +12,8 @@ for (var pageIndex = 0; pageIndex < pages.length; pageIndex++) {
   var page = pages[pageIndex];
   var path = fso.BuildPath(root, "web_root\\admin\\faculty\\" + page + ".iisd_configuration.content.footer.txt");
   var content = fso.OpenTextFile(path, 1).ReadAll();
-  if (content.indexOf('href="/admin/iisd_configuration/iisd-faculty-autocomplete.css"') < 0 ||
-      content.indexOf("iisd-faculty-autocomplete.css?") !== -1) {
+  if (content.indexOf('href="/admin/iisd_configuration/iisd-configuration.css"') < 0 ||
+      content.indexOf("iisd-configuration.css?") !== -1) {
     throw new Error(page + ": the stylesheet must use the unversioned URL");
   }
   for (var i = 0; i < cases.length; i++) {
@@ -29,5 +29,12 @@ for (var pageIndex = 0; pageIndex < pages.length; pageIndex++) {
       ";includeblank;value=~(" + entry[2] + ")]";
     if (options !== expected) throw new Error(page + ": incorrect options for " + entry[1]);
   }
+}
+var student = fso.OpenTextFile(fso.BuildPath(root,
+  "web_root\\admin\\students\\generaldemographics.iisd_configuration.content.footer.txt"), 1).ReadAll();
+var country = '<textarea id="iisd-student-code-sets-country" hidden>' +
+  '~[x:codesetoptions;codetype=Country;includeblank;value=~([Students.S_MI_STU_GC_X]immCountryOfBirth)]</textarea>';
+if (student.indexOf(country) < 0 || student.indexOf("data-iisd-student-country data-iisd-autocomplete") < 0) {
+  throw new Error("Student Country CodeSet options or target control are missing");
 }
 WScript.Echo("CodeSet option templates passed.");

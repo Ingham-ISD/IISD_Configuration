@@ -4,5 +4,6 @@
     <extendedTable coreTable="Students" dbTableName="U_IISD_Students" comment="">
         <field name="School_Email" type="String" length="255" comment="School Email"/>
         <field name="Personal_Email" type="String" length="255" comment="Personal Email"/>
+        <field name="Nickname" type="String" length="50" comment="Nickname"/>
     </extendedTable>
 </psExtension>

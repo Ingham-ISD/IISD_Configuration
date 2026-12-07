@@ -262,6 +262,7 @@ require(["jquery"], function ($j) {
             "editPageTREthnicity"
           ],
           teachernumber: "editPageTRTeacherNumber",
+          sif_stateprid: "editPageTRSIF_StatePrId",
           homeroom: "editPageTRHomeroom",
           lunch_id: "editPageTRLunchId",
           home_phone: "editPageTRHome_Phone",
@@ -270,7 +271,8 @@ require(["jquery"], function ($j) {
           city: "editPageTRCity",
           ssn: "editPageTRSSN",
           dob: "editPageTRDOB",
-          StaffStatus: "editPageTRStaffStatus"
+          StaffStatus: "editPageTRStaffStatus",
+          status: "editPageTRStatus"
         };
 
         var validationKeys = {
@@ -281,7 +283,9 @@ require(["jquery"], function ($j) {
           gender: "teachers.gender",
           Ethnicity: "teachers.ethnicity",
           teachernumber: "teachers.teachernumber",
+          sif_stateprid: "teachers.sif_stateprid",
           homeroom: "teachers.homeroom",
+          homeschool: "teachers.homeschool",
           lunch_id: "teachers.lunch_id",
           home_phone: "teachers.home_phone",
           school_phone: "teachers.school_phone",
@@ -289,7 +293,8 @@ require(["jquery"], function ($j) {
           city: "teachers.city",
           ssn: "teachers.ssn",
           dob: "teachers.dob",
-          StaffStatus: "teachers.staffstatus"
+          StaffStatus: "teachers.staffstatus",
+          status: "teachers.status"
         };
 
         var mappings = Array.isArray(config.additionalFields) ? config.additionalFields : [];
@@ -504,6 +509,11 @@ require(["jquery"], function ($j) {
             if (knownRows.length) return knownRows;
           }
 
+          if (fieldName === "homeschool") {
+            var $homeSchoolRow = $j("#homeschool").closest("tr");
+            if ($homeSchoolRow.length) return [$homeSchoolRow];
+          }
+
           var result = $j();
           var validationKey = validationKeys[fieldName];
           $j("input, select, textarea").each(function () {
@@ -645,9 +655,8 @@ require(["jquery"], function ($j) {
             var generatedHeaderId = "iisdFacultyEditHeader_" + group.groupId;
             var $generatedHeader = $facultyTableBody.find("#" + generatedHeaderId).filter("tr").first();
             if (!$generatedHeader.length) {
-              // Header markup is the sole row/cell exception: it is generated only for an
-              // administrator-selected new group. Derive the span from an existing form row,
-              // and use .text() so the configured label is rendered as text, not markup.
+              // Generate a header only for an administrator-selected new group. Derive the
+              // span from an existing form row and render the configured label as text.
               var columnCount = 0;
               $facultyTableBody.children("tr").not(isHeaderRow).first().children("td, th").each(function () {
                 var span = parseInt($j(this).attr("colspan"), 10);
@@ -695,7 +704,71 @@ require(["jquery"], function ($j) {
           return groupRows;
         }
 
+        function createSubmitRows(order, $table, $body) {
+          var rows = {};
+          if (!order.some(function (key) {
+            return typeof key === "string" && /^submit:submit-[A-Za-z0-9_-]{1,70}$/.test(key);
+          })) return rows;
+          if (!$body.length) {
+            console.error("IISD Faculty Edit: unable to find the demographics table for additional Submit buttons.");
+            return rows;
+          }
+          var $form = $table.closest("form");
+          var $candidates = $form.find("button[name=submit], button[type=submit], button:not([type]), input[type=submit], input[type=image]")
+            .filter(function () { return this.form === $form[0]; });
+          var $footerCandidates = $candidates.filter(function () { return $j(this).closest(".button-row").length; });
+          var $original = $footerCandidates.length === 1 ? $footerCandidates : $candidates;
+          if ($original.length !== 1) {
+            console.error("IISD Faculty Edit: unable to identify the original Submit button; additional buttons are disabled.");
+          }
+          var buttons = [];
+          var columnCount = 0;
+          $body.children("tr").not(isHeaderRow).first().children("td, th").each(function () {
+            var span = parseInt($j(this).attr("colspan"), 10);
+            columnCount += span > 0 ? span : 1;
+          });
+          order.forEach(function (key) {
+            if (typeof key !== "string" || !/^submit:submit-[A-Za-z0-9_-]{1,70}$/.test(key) || rows[key]) return;
+            var $button = $j("<button>").attr("type", "button").text("Submit");
+            if ($original.length === 1) {
+              $button.on("click", function () { $original[0].click(); });
+              buttons.push($button);
+            } else {
+              $button.prop("disabled", true).attr("title", "Original Submit button not found. Use the original Submit button.");
+            }
+            var $cell = $j("<td>").attr("colspan", columnCount || 2).css("text-align", "right").append($button);
+            if ($original.length !== 1) $cell.append($j("<span>").text(" Additional Submit button unavailable; use the original Submit button."));
+            var $row = $j("<tr>").addClass("iisd-faculty-edit-submit-row").append($cell);
+            $body.append($row);
+            rows[key] = [$row];
+          });
+          if ($original.length === 1 && typeof window.MutationObserver === "function") {
+            var syncDisabled = function () {
+              buttons.forEach(function ($button) { $button.prop("disabled", $original.is(":disabled")); });
+            };
+            var observer = new window.MutationObserver(syncDisabled);
+            observer.observe($original[0], { attributes: true, attributeFilter: ["disabled"] });
+            $original.parents("fieldset").each(function () {
+              observer.observe(this, { attributes: true, attributeFilter: ["disabled"] });
+            });
+            syncDisabled();
+          }
+          return rows;
+        }
+
+        function positionFirstSubmitRow(orderedRows, submitRows, $body) {
+          if (!Object.prototype.hasOwnProperty.call(submitRows, orderedRows[0].field)) return;
+          var $firstSubmit = orderedRows[0].row;
+          var firstExisting = orderedRows.filter(function (entry) {
+            return !Object.prototype.hasOwnProperty.call(submitRows, entry.field) &&
+              entry.row.parent().is($firstSubmit.parent());
+          })[0];
+          if (firstExisting) firstExisting.row.before($firstSubmit);
+          else $body.prepend($firstSubmit);
+        }
+
         if (Array.isArray(config.order)) {
+          var submitRows = createSubmitRows(config.order, $facultyTable, $facultyTableBody);
           // Resolve every configured key first; the same row can be referenced by both a group
           // and a field key, so collect each DOM row only once.
           var orderedRows = [];
@@ -703,11 +776,11 @@ require(["jquery"], function ($j) {
             var fieldName = config.order[orderIndex];
             var columnGroup = getGroupByOrderKey(fieldName);
             var rowEntry = getGroupRowOrderEntry(fieldName);
-            var fieldRows = columnGroup
+            var fieldRows = Object.prototype.hasOwnProperty.call(submitRows, fieldName) ? submitRows[fieldName] : (columnGroup
               ? getRowsForColumnGroup(columnGroup)
               : rowEntry
                 ? getRowsByFieldName(rowEntry.fieldKey, false, [rowEntry.rowId])
-                : getRowsByFieldName(fieldName);
+                : getRowsByFieldName(fieldName));
             for (var fieldRowIndex = 0; fieldRowIndex < fieldRows.length; fieldRowIndex += 1) {
               var $row = fieldRows[fieldRowIndex];
               var alreadyAdded = false;
@@ -726,6 +799,7 @@ require(["jquery"], function ($j) {
           hideFullyHiddenGroupHeaders();
 
           if (orderedRows.length) {
+            positionFirstSubmitRow(orderedRows, submitRows, $facultyTableBody);
             // Only reorder rows sharing the first row's tbody; moving rows across tables would
             // break page structure and could detach unrelated PowerSchool controls.
             var $parent = orderedRows[0].row.parent();
@@ -769,17 +843,16 @@ require(["jquery"], function ($j) {
           }
         }
 
-        // Apply indent/box styling to Michigan-added rows that follow a headerrow pattern
-        var $statusRow = $j("#editPageTRStatus");
-        if ($statusRow.length) {
+        function styleTrailingFacultyGroups(orderedRows) {
+          if (!orderedRows || !orderedRows.length) return;
           var $allRows = $facultyTableBody.find("tr");
-          var statusRowIndex = $allRows.index($statusRow);
-          if (statusRowIndex !== -1) {
-            var rowsAfterStatus = $allRows.slice(statusRowIndex + 1);
+          var lastOrderedRowIndex = $allRows.index(orderedRows[orderedRows.length - 1].row);
+          if (lastOrderedRowIndex !== -1) {
+            var trailingRows = $allRows.slice(lastOrderedRowIndex + 1);
             var currentHeaderRow = null;
             var memberRowsUnderHeader = [];
 
-            rowsAfterStatus.each(function () {
+            trailingRows.each(function () {
               var $row = $j(this);
               var isHeader = /(?:^|\s)headerrow(?:\s|$)/i.test($row.attr("class") || "");
 
@@ -802,6 +875,7 @@ require(["jquery"], function ($j) {
             }
           }
         }
+        styleTrailingFacultyGroups(orderedRows);
       }
 
       /** Initialize jQuery UI autocomplete on CodeSet-backed input fields. */
@@ -958,7 +1032,7 @@ require(["jquery"], function ($j) {
 
       // Load deployment defaults before resolving order keys so newly merged groups are visible.
       // Always apply the page changes: if the defaults request fails, saved configuration still works.
-      $j.getJSON("/admin/iisd_configuration/default-column-groups-staff-demographics.json?v=26.12.108")
+      $j.getJSON("/admin/iisd_configuration/default-column-groups-staff-demographics.json?v=26.12.119")
         .done(applyDeployedColumnGroups)
         .fail(function () {
           console.warn("IISD Faculty Edit: default column-group configuration could not be loaded.");
