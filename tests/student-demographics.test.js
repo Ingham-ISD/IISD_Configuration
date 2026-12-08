@@ -73,6 +73,11 @@ eval(loadFunction(settings, "normalizeGroupMemberOrder"));
 eval(loadFunction(settings, "isSubmitButtonKey"));
 eval(loadFunction(settings, "readConfig"));
 eval(loadFunction(settings, "getGroupById"));
+eval(loadFunction(settings, "isEmptyMichiganGeneralGroup"));
+eval(loadFunction(settings, "removeEmptyMichiganGeneralGroup"));
+eval(loadFunction(settings, "isMichiganGeneralMapping"));
+eval(loadFunction(settings, "addMichiganGeneralMappingsToGroup"));
+eval(loadFunction(settings, "isHomeAddressAreaGroup"));
 eval(loadFunction(settings, "getGroupedFieldKeys"));
 eval(loadFunction(settings, "mergeDeployedColumnGroups"));
 eval(loadFunction(settings, "getFieldAccess"));
@@ -120,18 +125,28 @@ assert(studentFields.some(function (field) {
   return field.field === "lunchstatus" && field.source === "student";
 }) && footer.indexOf('id="iisdStudent_lunchstatus"') !== -1,
   "Lunch Status must have a matching student catalog entry and runtime template");
+assert(studentFields.some(function (field) {
+  return field.field === "home_room" && field.source === "student";
+}) && footer.indexOf('id="iisdStudent_home_room"') !== -1,
+  "Home Room must be available as a default student mapping and have a runtime template");
 assert(config.order[0] === "Name" && config.order[1] === "LegalName" && config.order[16] === "OldGuardianship",
   "Default order must use the documented student fields");
-assert(config.additionalFields.length === 8 &&
+assert(config.order[15] === "mapping:mapping-iisd-home-room" &&
+  config.order.indexOf("Neighborhood") === -1 &&
+  config.additionalFields.length === 9 &&
   config.additionalFields[0].field === "School_Email" &&
   config.additionalFields[1].field === "Personal_Email" &&
+  config.additionalFields[8].field === "home_room" &&
+  config.additionalFields[8].source === "student" &&
   config.order.indexOf("mapping:mapping-iisd-school-email") !== -1 &&
   config.order.indexOf("mapping:mapping-iisd-personal-email") !== -1 &&
   config.additionalFields.filter(function (mapping) {
     return mapping.table === "S_MI_STU_GC_X" && mapping.field.indexOf("ethnic") === 0;
   }).length === 6,
-  "Required student and ethnic-code extension fields must be included in the initial order");
-assert(config.hiddenFields.join(",") === config.additionalFields.map(getMappingOrderKey).join(","),
+  "Required extension fields and Home Room must be included in the initial order without a standalone Neighborhood row");
+assert(config.hiddenFields.join(",") === config.additionalFields.filter(function (mapping) {
+  return mapping.source === "extension";
+}).map(getMappingOrderKey).join(","),
   "All required student extension mappings must start hidden, matching the supplied PowerSchool defaults");
 assert(runtime.indexOf("config.hiddenFields = requiredExtensionMappings.map(function (mapping)") !== -1,
   "An empty runtime preference must hide the same required mappings as the settings defaults");
@@ -210,6 +225,24 @@ config.columnGroups = [{ groupId: "group-oldguardianship" }];
 assert(getOrderableFields().some(function (field) { return field.key === "OldGuardianship"; }),
   "Legacy Guardianship must remain visible when original contact types are enabled");
 config.columnGroups = [];
+saved = {
+  order: ["group:group-homeaddress", "Neighborhood"],
+  columnGroups: [{
+    groupId: "group-homeaddress",
+    label: "Home Address",
+    headerMode: "existing",
+    members: ["HomeAddress"],
+    memberRowIds: {
+      HomeAddress: ["generalDemoPageTRStreetApt", "generalDemoPageTRArea"]
+    }
+  }]
+};
+restored = readConfig();
+config = restored;
+assert(restored.order.join(",") === "group:group-homeaddress" &&
+  !getOrderableFields().some(function (field) { return field.key === "Neighborhood"; }),
+  "Saved configs must not show Area/Neighborhood separately when Home Address already contains its row");
+saved = null;
 assert(source("web_root\\admin\\iisd_configuration\\settings_student_demographics.html").indexOf('id="reset-config"') !== -1 &&
   source("web_root\\admin\\iisd_configuration\\settings_staff_demographics.html").indexOf('id="reset-config"') !== -1,
   "Both settings pages must offer an explicit release-default reset");
@@ -250,8 +283,8 @@ assert(config.columnGroups.length === 6 && config.order.indexOf("HomeAddress") =
   "Default groups must replace their fields at the existing order position");
 assert(config.order.join(",") ===
   "Name,LegalName,group:group-homeaddress,group:group-mailingaddress,group:group-phonenumbewrs," +
-  "Age,AggMembership,Neighborhood,dob,group:group-ethnicity,gender,GradeLevel,GradYear," +
-  "PreviousStudentId,ssn,StudentNumber,group:group-oldguardianship,mapping:mapping-iisd-school-email," +
+  "Age,AggMembership,dob,group:group-ethnicity,gender,GradeLevel,GradYear," +
+  "PreviousStudentId,ssn,StudentNumber,mapping:mapping-iisd-home-room,group:group-oldguardianship,mapping:mapping-iisd-school-email," +
   "mapping:mapping-iisd-personal-email,group:group-ethnic-codes" &&
   config.columnGroups.map(function (group) { return group.groupId; }).join(",") ===
   "group-homeaddress,group-mailingaddress,group-phonenumbewrs,group-ethnicity,group-ethnic-codes,group-oldguardianship",
@@ -494,6 +527,15 @@ assert(homeRow[0] === templateRow && templateRow.id === "iisd-field-mapping-home
   "Home Room must render the configured label and add its server-rendered row");
 assert(getStudentMappingRow(homeRoom)[0] === templateRow && appendedRows.length === 1,
   "Repeated mappings must not add another Home Room control");
+var districtRow = { id: "iisdStudent_districtofresidence", label: {}, cells: [{ title: "[Students]districtOfResidence" }] };
+districtRow.control = { name: "[Students]districtOfResidence", row: districtRow };
+studentTemplates["#iisdStudent_districtofresidence"] = districtRow;
+studentControls = [];
+var districtMapping = { field: "districtOfResidence", label: "District of Residence", orderId: "mapping-district" };
+assert(getStudentMappingRow(districtMapping)[0] === districtRow && appendedRows.length === 2,
+  "District of Residence must move its student template into the form");
+assert(getStudentMappingRow(districtMapping)[0] === districtRow && appendedRows.length === 2,
+  "A bracketed Students binding must reuse the existing row without duplication");
 warnings = [];
 assert(getStudentMappingRow({ field: "unknown", label: "Unknown", orderId: "mapping-unknown" }).length === 0 &&
   warnings.length === 1, "Student fields without a control or template must report the missing binding");
@@ -501,6 +543,7 @@ assert(getStudentMappingRow({ field: "unknown", label: "Unknown", orderId: "mapp
 var requestedFields = [
   { field: "state_studentnumber", source: "student", reference: "[Students]state_studentnumber" },
   { field: "districtentrydate", source: "student", reference: "[Students]districtentrydate" },
+  { field: "districtOfResidence", source: "student", reference: "[Students]districtOfResidence", binding: "[Students]districtOfResidence" },
   { field: "student_web_id", source: "student", reference: "[Students]student_web_id" },
   { field: "Nickname", source: "extension", table: "U_IISD_Students", maxlength: "50" },
   { field: "residentMembership", source: "extension" },
@@ -520,11 +563,11 @@ requestedFields.forEach(function (item) {
   var start = fragment.indexOf('<tr id="' + id + '">');
   var end = fragment.indexOf("</tr>", start);
   var rowMarkup = fragment.substring(start, end);
-  var binding = item.source === "student" ? item.field : reference;
+  var binding = item.binding || (item.source === "student" ? item.field : reference);
   var isIsdesaSelect = item.field === "residentMembership" ||
     item.field === "residentCounty" ||
     item.field === "operISDESA";
-  var valueBinding = isIsdesaSelect ?
+  var valueBinding = isIsdesaSelect || item.field === "districtOfResidence" ?
     'data-current="~(' + binding + ')"' :
     'value="~(' + binding + ')"';
   assert(start !== -1 && end !== -1 &&
@@ -534,6 +577,27 @@ requestedFields.forEach(function (item) {
     (!item.maxlength || rowMarkup.indexOf('maxlength="' + item.maxlength + '"') !== -1),
     "Each requested field must have a matching tooltip and server-rendered binding: " + item.field);
 });
+assert(fragment.indexOf('special="lists.districts"') !== -1 &&
+  runtime.indexOf("#iisd-student-district-of-residence,") !== -1,
+  "District of Residence must preserve its PowerSchool district list and initialize the stored selection");
+var initializationStart = runtime.indexOf('    $j("#iisd-student-district-of-residence,');
+var initializationEnd = runtime.indexOf('$j("body").delay', initializationStart);
+assert(initializationStart !== -1 && initializationEnd !== -1, "Student select initialization must exist");
+var districtSelect = { current: " 321 ", value: null };
+function initializationJQuery(value) {
+  if (typeof value === "string") {
+    assert(value.indexOf("#iisd-student-district-of-residence") !== -1,
+      "The District of Residence select must be initialized");
+    return { each: function (callback) { callback.call(districtSelect); } };
+  }
+  return {
+    attr: function () { return value.current; },
+    val: function (selected) { value.value = selected; }
+  };
+}
+initializationJQuery.trim = function (value) { return value.replace(/^\s+|\s+$/g, ""); };
+new Function("$j", runtime.substring(initializationStart, initializationEnd))(initializationJQuery);
+assert(districtSelect.value === "321", "District of Residence must select the saved value");
 
 function CatalogElement() { this.children = []; this.handlers = {}; }
 CatalogElement.prototype.attr = function () { return this; };
@@ -552,7 +616,14 @@ function renderColumnGroups() {}
 function renderAdditional() {}
 function persistToField() { persistCount++; }
 config = makeDefaultConfig();
-assert(config.additionalFields.length === 8 &&
+assert(!config.columnGroups.some(function (group) {
+  return group.groupId === "group-michigan-general";
+}), "Michigan General must not appear in defaults before a matching field is added");
+assert(config.additionalFields.length === 9 &&
+  config.additionalFields.some(function (mapping) {
+    return mapping.source === "student" && mapping.field === "home_room" &&
+      mapping.orderId === "mapping-iisd-home-room";
+  }) &&
   !config.additionalFields.some(function (mapping) {
     return ["Nickname", "LearningSetting", "Pupil_Code", "BusNumberAM", "BusNumberPM",
       "Graduation_Date", "Final_Class_Rank"].indexOf(mapping.field) !== -1;
@@ -567,15 +638,46 @@ requestedFields.forEach(function (item) {
   assert(mapping.field === item.field && mapping.source === item.source &&
     mapping.table === (item.source === "student" ? "" : (item.table || "S_MI_STU_GC_X")) &&
     mapping.joinKey === (item.source === "student" ? "" : "DCID") &&
-    config.order.indexOf(getMappingOrderKey(mapping)) !== -1 &&
+    (isMichiganGeneralMapping(mapping)
+      ? config.columnGroups.some(function (group) {
+        return group.groupId === "group-michigan-general" &&
+          group.members.indexOf(getMappingOrderKey(mapping)) !== -1;
+      })
+      : config.order.indexOf(getMappingOrderKey(mapping)) !== -1) &&
     getFieldAccess(getMappingOrderKey(mapping), false) === "Read/Write",
     "Catalog additions must be ordered and editable with the correct binding: " + item.field);
+  if (item.field === "state_studentnumber") {
+    assert(!config.columnGroups.some(function (group) {
+      return group.groupId === "group-michigan-general";
+    }), "Unrelated student mappings must not create Michigan General");
+  }
+  if (item.field === "districtentrydate") {
+    var michiganGeneralGroup = config.columnGroups.filter(function (group) {
+      return group.groupId === "group-michigan-general";
+    })[0];
+    assert(michiganGeneralGroup && michiganGeneralGroup.label === "Michigan General" &&
+      michiganGeneralGroup.headerMode === "new" &&
+      michiganGeneralGroup.members.length === 1 &&
+      michiganGeneralGroup.members[0] === getMappingOrderKey(mapping) &&
+      config.order.indexOf("group:group-michigan-general") !== -1,
+      "The first matching catalog field must create a new Michigan General group");
+  }
   button.handlers.click();
   assert(config.additionalFields.filter(function (candidate) {
     return candidate.source === item.source && candidate.field.toLowerCase() === item.field.toLowerCase();
   }).length === 1 && catalogStatus.indexOf("already") !== -1,
     "Repeated catalog additions must not duplicate a field: " + item.field);
 });
+var michiganGeneralGroup = config.columnGroups.filter(function (group) {
+  return group.groupId === "group-michigan-general";
+})[0];
+assert(michiganGeneralGroup && michiganGeneralGroup.members.length === 9 &&
+  michiganGeneralGroup.members.every(function (key) {
+    return config.additionalFields.some(function (mapping) {
+      return getMappingOrderKey(mapping) === key && isMichiganGeneralMapping(mapping);
+    }) && config.order.indexOf(key) === -1;
+  }),
+  "All selected Michigan General fields must be grouped and removed from the top-level order");
 assert(persistCount === requestedFields.length, "Each new catalog selection must update the preference");
 saved = config;
 JSON.parse = function () { return saved; };
@@ -584,8 +686,78 @@ requestedFields.forEach(function (item) {
   var mapping = restored.additionalFields.filter(function (candidate) {
     return candidate.source === item.source && candidate.field === item.field;
   })[0];
-  assert(mapping && restored.order.indexOf(getMappingOrderKey(mapping)) !== -1 &&
+  var mappingKey = mapping && getMappingOrderKey(mapping);
+  var containingGroup = mapping && restored.columnGroups.filter(function (group) {
+    return group.members.indexOf(mappingKey) !== -1;
+  })[0];
+  assert(mapping && (restored.order.indexOf(mappingKey) !== -1 ||
+    containingGroup && restored.order.indexOf(getGroupOrderKey(containingGroup)) !== -1) &&
     (item.source === "student" || (mapping.table === (item.table || "S_MI_STU_GC_X") && mapping.coreTable === "Students")),
     "Selected fields must survive preference reload with their order and binding: " + item.field);
 });
+
+var emptyMichiganGroup = {
+  groupId: "group-michigan-general", label: "Michigan General", headerMode: "new", members: []
+};
+saved = {
+  order: ["Name", "group:group-michigan-general", "group:group-other"],
+  columnGroups: [emptyMichiganGroup,
+    { groupId: "group-other", label: "Other", headerMode: "new", members: [] }]
+};
+restored = readConfig(true);
+assert(restored.order.join(",") === "Name,group:group-other" &&
+  restored.columnGroups.length === 1 && restored.columnGroups[0].groupId === "group-other",
+  "Reloading an empty Michigan General group must remove only that group and its order key");
+eval(loadFunction(runtime, "getRowsForColumnGroup"));
+assert(getRowsForColumnGroup(emptyMichiganGroup).length === 0,
+  "An already-saved empty Michigan General group must not generate a student-page header");
+
+CatalogElement.prototype.prop = function () { return this; };
+$j = function (value) { return typeof value === "string" ? new CatalogElement() : value; };
+var $extraBody = new CatalogElement();
+eval(loadFunction(settings, "renderAdditional"));
+config = makeDefaultConfig();
+addMapping({ label: "District Entry", source: "student", field: "districtentrydate",
+  table: "", coreTable: "Students", joinKey: "", writeBack: "" });
+addMichiganGeneralMappingsToGroup();
+addMapping({ label: "FTE", source: "extension", field: "FTE",
+  table: "S_MI_STU_GC_X", coreTable: "Students", joinKey: "DCID", writeBack: "" });
+addMichiganGeneralMappingsToGroup();
+var saveCountBeforeRemoval = persistCount;
+renderAdditional();
+$extraBody.children[9].children[7].children[0].handlers.click();
+assert(getGroupById("group-michigan-general").members.length === 1 &&
+  config.order.indexOf("group:group-michigan-general") !== -1,
+  "Removing one mapping must retain the group while it still has a member");
+$extraBody.children[9].children[7].children[0].handlers.click();
+assert(!getGroupById("group-michigan-general") &&
+  config.order.indexOf("group:group-michigan-general") === -1 &&
+  persistCount === saveCountBeforeRemoval + 2,
+  "Removing the last mapping must remove and persist the empty group and its order entry");
+
+addMapping({ label: "FTE", source: "extension", field: "FTE",
+  table: "S_MI_STU_GC_X", coreTable: "Students", joinKey: "DCID", writeBack: "" });
+addMichiganGeneralMappingsToGroup();
+var detachedKey = getGroupById("group-michigan-general").members[0];
+var $groupsContainer = { on: function (event, selector, handler) { this.handler = handler; } };
+var startHandler = settings.indexOf('  $groupsContainer.on("click", ".remove-group-member"');
+var endHandler = settings.indexOf("\n  });", startHandler);
+assert(startHandler !== -1 && endHandler !== -1, "The group member removal handler must exist");
+eval(settings.substring(startHandler, endHandler + "\n  });".length));
+function getGroupMemberLabel() { return "FTE"; }
+var removeButton = {
+  closest: function (selector) {
+    return { attr: function (name) {
+      if (selector === ".column-group") return "group-michigan-general";
+      if (name === "data-field-key") return detachedKey;
+      return undefined;
+    } };
+  }
+};
+saveCountBeforeRemoval = persistCount;
+$groupsContainer.handler.call(removeButton);
+assert(!getGroupById("group-michigan-general") &&
+  config.order.indexOf("group:group-michigan-general") === -1 &&
+  config.order.indexOf(detachedKey) !== -1 && persistCount === saveCountBeforeRemoval + 1,
+  "Removing the last group member must retain the field in main order and persist without the group");
 WScript.Echo("Student demographics checks passed.");

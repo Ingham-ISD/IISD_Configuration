@@ -4,7 +4,7 @@ require(["jquery"], function ($j) {
 
   // Wait for the page DOM, then briefly defer work so PowerSchool's dynamic form is ready.
   $j(function () {
-    $j("#iisd-student-oper-isdesa, #iisd-student-resident-county, #iisd-student-resident-membership, " +
+    $j("#iisd-student-district-of-residence, #iisd-student-oper-isdesa, #iisd-student-resident-county, #iisd-student-resident-membership, " +
       "#iisd-student-learning-setting, #iisd-student-pupil-code, #def-ethnicIndian, #def-ethnicAsian, " +
       "#def-ethnicBlack, #def-ethnicPacific, #def-ethnicWhite, #def-ethnicHispanic").each(function () {
       var $select = $j(this);
@@ -91,11 +91,22 @@ require(["jquery"], function ($j) {
           table: "S_MI_STU_GC_X"
         }
       ];
+      var defaultStudentMappings = [{
+        orderId: "mapping-iisd-home-room",
+        label: "Home Room",
+        field: "home_room",
+        source: "student",
+        table: "",
+        coreTable: "Students",
+        alternateCoreTable: "",
+        joinKey: "",
+        writeBack: ""
+      }];
       if (!Array.isArray(config.additionalFields)) config.additionalFields = [];
       if (!Array.isArray(config.order)) config.order = hasSavedConfiguration ? [] : [
         "Name", "LegalName", "HomeAddress", "MailingAddress", "PhoneNumbers", "Age", "AggMembership",
-        "Neighborhood", "dob", "Ethnicity", "gender", "GradeLevel", "GradYear",
-        "PreviousStudentId", "ssn", "StudentNumber", "OldGuardianship"
+        "dob", "Ethnicity", "gender", "GradeLevel", "GradYear",
+        "PreviousStudentId", "ssn", "StudentNumber", "mapping:mapping-iisd-home-room", "OldGuardianship"
       ];
       if (!hasSavedConfiguration) {
         config.columnGroups = [];
@@ -119,6 +130,11 @@ require(["jquery"], function ($j) {
         // Ensure required fields participate in ordering even if old preferences omit their keys.
         var orderKey = "mapping:" + mapping.orderId;
         if (config.order.indexOf(orderKey) === -1) config.order.push(orderKey);
+      });
+      if (!hasSavedConfiguration) defaultStudentMappings.forEach(function (mapping) {
+        var copy = {};
+        Object.keys(mapping).forEach(function (key) { copy[key] = mapping[key]; });
+        config.additionalFields.push(copy);
       });
 
       function styleStudentGroup(rows, headers) {
@@ -359,7 +375,8 @@ require(["jquery"], function ($j) {
           var $template = $j("#iisdStudent_" + fieldName).filter("tr").first();
           var $existing = $studentTable.find("input, select, textarea").filter(function () {
             var $control = $j(this);
-            if (($control.attr("name") || "").toLowerCase() === fieldName ||
+            var controlName = ($control.attr("name") || "").toLowerCase();
+            if (controlName === fieldName || controlName === "[students]" + fieldName ||
               ($control.attr("id") || "").toLowerCase() === fieldName) return true;
             var validationData = $control.attr("data-validation");
             if (!validationData) return false;
@@ -648,6 +665,7 @@ require(["jquery"], function ($j) {
             typeof group.label !== "string" || !Array.isArray(group.members)) {
             return groupRows;
           }
+          if (group.groupId === "group-michigan-general" && group.members.length === 0) return groupRows;
 
           if (group.headerMode === "existingId" &&
             typeof group.headerRowId === "string" &&
@@ -970,7 +988,7 @@ require(["jquery"], function ($j) {
 
       // Load deployment defaults before resolving order keys so newly merged groups are visible.
       // Always apply the page changes: if the defaults request fails, saved configuration still works.
-      $j.getJSON("/admin/iisd_configuration/default-column-groups-student-demographics.json?v=26.12.124")
+      $j.getJSON("/admin/iisd_configuration/default-column-groups-student-demographics.json?v=26.12.128")
         .done(function (defaultsConfig) {
           if (!hasSavedConfiguration) applyDeployedColumnGroups(defaultsConfig);
         })

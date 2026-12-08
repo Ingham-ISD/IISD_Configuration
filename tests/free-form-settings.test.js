@@ -162,6 +162,7 @@ assert(config.columnGroups.map(function (group) { return group.groupId; }).join(
 source = fso.OpenTextFile(fso.BuildPath(root, "web_root\\admin\\iisd_configuration\\config-student-demographics.js"), 1).ReadAll();
 eval(load("getCodesetKey"));
 eval(load("createFreeFormCell"));
+eval(load("isHomeAddressAreaGroup"));
 eval(load("getOrderableFields"));
 eval(load("getOrderableField"));
 eval(load("renderOrder"));

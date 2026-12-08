@@ -54,6 +54,15 @@
       <td><input id="iisd-student-nickname" type="text" name="[Students.U_IISD_Students]Nickname"
           value="~([Students.U_IISD_Students]Nickname)" maxlength="50"></td>
     </tr>
+    <tr id="iisdStudent_districtofresidence">
+      <td class="bold" title="[Students]districtOfResidence"><label for="iisd-student-district-of-residence">
+          ~[text:psx.html.admin_students.edittransfer1.district_of_residence]</label></td>
+      <td>
+        <select id="iisd-student-district-of-residence" name="[Students]districtOfResidence"
+          data-current="~([Students]districtOfResidence)" special="lists.districts">
+        </select>
+      </td>
+    </tr>
     <tr id="iisdExtension_s_mi_stu_gc_x_residentmembership">
       <td class="bold" title="[Students.S_MI_STU_GC_X]residentMembership"><label
           for="iisd-student-resident-membership">~[text:iisd_configuration.student.resident_membership]</label></td>
@@ -61,66 +70,26 @@
         <select id="iisd-student-resident-membership" name="[Students.S_MI_STU_GC_X]residentMembership"
           data-current="~([Students.S_MI_STU_GC_X]residentMembership)">
           <option value=""></option>
-          <optgroup label="Operating ISD/ESA Number">
-            <option value="03">(03) Allegan Area Educational Service Agency</option>
-            <option value="04">(04) Alpena-Montmorency-Alcona ESD</option>
-            <option value="08">(08) Barry ISD</option>
-            <option value="09">(09) Bay-Arenac ISD</option>
-            <option value="11">(11) Berrien RESA</option>
-            <option value="12">(12) Branch ISD</option>
-            <option value="72">(72) C.O.O.R. ISD</option>
-            <option value="13">(13) Calhoun Intermediate School District</option>
-            <option value="15">(15) Charlevoix-Emmet ISD</option>
-            <option value="16">(16) Cheb-Otsego-Presque Isle ESD</option>
-            <option value="18">(18) Clare-Gladwin Regional Education Service District</option>
-            <option value="19">(19) Clinton County RESA</option>
-            <option value="31">(31) Copper Country ISD</option>
-            <option value="21">(21) Delta-Schoolcraft ISD</option>
-            <option value="22">(22) Dickinson-Iron ISD</option>
-            <option value="17">(17) Eastern Upper Peninsula ISD</option>
-            <option value="23">(23) Eaton RESA</option>
-            <option value="25">(25) Genesee ISD</option>
-            <option value="27">(27) Gogebic-Ontonagon ISD</option>
-            <option value="29">(29) Gratiot-Isabella RESD</option>
-            <option value="14">(14) Heritage Southwest ISD</option>
-            <option value="30">(30) Hillsdale ISD</option>
-            <option value="32">(32) Huron ISD</option>
-            <option value="33">(33) Ingham ISD</option>
-            <option value="34">(34) Ionia ISD</option>
-            <option value="35">(35) Iosco RESA</option>
-            <option value="38">(38) Jackson ISD</option>
-            <option value="39">(39) Kalamazoo RESA</option>
-            <option value="41">(41) Kent ISD</option>
-            <option value="44">(44) Lapeer ISD</option>
-            <option value="46">(46) Lenawee ISD</option>
-            <option value="47">(47) Livingston ESA</option>
-            <option value="50">(50) Macomb ISD</option>
-            <option value="51">(51) Manistee ISD</option>
-            <option value="52">(52) Marquette-Alger RESA</option>
-            <option value="54">(54) Mecosta-Osceola ISD</option>
-            <option value="55">(55) Menominee ISD</option>
-            <option value="56">(56) Midland County Educational Service Agency</option>
-            <option value="58">(58) Monroe ISD</option>
-            <option value="59">(59) Montcalm Area ISD</option>
-            <option value="61">(61) Muskegon Area ISD</option>
-            <option value="62">(62) Newaygo County RESA</option>
-            <option value="63">(63) Oakland Schools</option>
-            <option value="64">(64) Oceana Intermediate School District</option>
-            <option value="70">(70) Ottawa Area ISD</option>
-            <option value="73">(73) Saginaw ISD</option>
-            <option value="76">(76) Sanilac ISD</option>
-            <option value="78">(78) Shiawassee Regional ESD</option>
-            <option value="74">(74) St. Clair County RESA</option>
-            <option value="75">(75) St. Joseph County ISD</option>
-            <option value="84">(84) State of Michigan</option>
-            <option value="28">(28) Traverse Bay Area ISD</option>
-            <option value="79">(79) Tuscola ISD</option>
-            <option value="80">(80) Van Buren ISD</option>
-            <option value="81">(81) Washtenaw ISD</option>
-            <option value="82">(82) Wayne RESA</option>
-            <option value="53">(53) West Shore Educational Service District</option>
-            <option value="83">(83) Wexford-Missaukee ISD</option>
+          <optgroup label="Non-Resident">
+            <option value="01">(01) Non-K-12 District</option>
+            <option value="02">(02) Section 105 School of Choice (Within Same ISD)</option>
+            <option value="03">(03) Section 105c School of Choice (Outside Same ISD)</option>
+            <option value="04">(04) Nonpublic School Student (Non-Resident)</option>
+            <option value="05">(05) No Cooperative Agreement, No Release, Not Exempted</option>
+            <option value="06">(06) All Other Non-Resident Students</option>
+            <option value="07">(07) Home-Schooled Non-Resident</option>
           </optgroup>
+          <optgroup label="Resident">
+            <option value="08">(08) Nonpublic School Student (Resident)</option>
+            <option value="09">(09) Section 24 Juvenile Detention Facility</option>
+            <option value="10">(10) For New PSAs (Fall Only)</option>
+            <option value="11">(11) School for the Deaf</option>
+            <option value="12">(12) Section 6(4)(d) Non-Special Education Juvenile Detention</option>
+            <option value="13">(13) Students With Emotional Impairments Who Are Served by DHHS Facility</option>
+            <option value="14" selected>(14) All Other Resident Students</option>
+            <option value="15">(15) Home-Schooled Resident</option>
+          </optgroup>
+
         </select>
       </td>
     </tr>
@@ -155,65 +124,90 @@
         <select id="iisd-student-resident-county" name="[Students.S_MI_STU_GC_X]residentCounty"
           data-current="~([Students.S_MI_STU_GC_X]residentCounty)">
           <option value=""></option>
-          <optgroup label="Operating ISD/ESA Number">
-            <option value="03">(03) Allegan Area Educational Service Agency</option>
-            <option value="04">(04) Alpena-Montmorency-Alcona ESD</option>
-            <option value="08">(08) Barry ISD</option>
-            <option value="09">(09) Bay-Arenac ISD</option>
-            <option value="11">(11) Berrien RESA</option>
-            <option value="12">(12) Branch ISD</option>
-            <option value="72">(72) C.O.O.R. ISD</option>
-            <option value="13">(13) Calhoun Intermediate School District</option>
-            <option value="15">(15) Charlevoix-Emmet ISD</option>
-            <option value="16">(16) Cheb-Otsego-Presque Isle ESD</option>
-            <option value="18">(18) Clare-Gladwin Regional Education Service District</option>
-            <option value="19">(19) Clinton County RESA</option>
-            <option value="31">(31) Copper Country ISD</option>
-            <option value="21">(21) Delta-Schoolcraft ISD</option>
-            <option value="22">(22) Dickinson-Iron ISD</option>
-            <option value="17">(17) Eastern Upper Peninsula ISD</option>
-            <option value="23">(23) Eaton RESA</option>
-            <option value="25">(25) Genesee ISD</option>
-            <option value="27">(27) Gogebic-Ontonagon ISD</option>
-            <option value="29">(29) Gratiot-Isabella RESD</option>
-            <option value="14">(14) Heritage Southwest ISD</option>
-            <option value="30">(30) Hillsdale ISD</option>
-            <option value="32">(32) Huron ISD</option>
-            <option value="33">(33) Ingham ISD</option>
-            <option value="34">(34) Ionia ISD</option>
-            <option value="35">(35) Iosco RESA</option>
-            <option value="38">(38) Jackson ISD</option>
-            <option value="39">(39) Kalamazoo RESA</option>
-            <option value="41">(41) Kent ISD</option>
-            <option value="44">(44) Lapeer ISD</option>
-            <option value="46">(46) Lenawee ISD</option>
-            <option value="47">(47) Livingston ESA</option>
-            <option value="50">(50) Macomb ISD</option>
-            <option value="51">(51) Manistee ISD</option>
-            <option value="52">(52) Marquette-Alger RESA</option>
-            <option value="54">(54) Mecosta-Osceola ISD</option>
-            <option value="55">(55) Menominee ISD</option>
-            <option value="56">(56) Midland County Educational Service Agency</option>
-            <option value="58">(58) Monroe ISD</option>
-            <option value="59">(59) Montcalm Area ISD</option>
-            <option value="61">(61) Muskegon Area ISD</option>
-            <option value="62">(62) Newaygo County RESA</option>
-            <option value="63">(63) Oakland Schools</option>
-            <option value="64">(64) Oceana Intermediate School District</option>
-            <option value="70">(70) Ottawa Area ISD</option>
-            <option value="73">(73) Saginaw ISD</option>
-            <option value="76">(76) Sanilac ISD</option>
-            <option value="78">(78) Shiawassee Regional ESD</option>
-            <option value="74">(74) St. Clair County RESA</option>
-            <option value="75">(75) St. Joseph County ISD</option>
-            <option value="84">(84) State of Michigan</option>
-            <option value="28">(28) Traverse Bay Area ISD</option>
-            <option value="79">(79) Tuscola ISD</option>
-            <option value="80">(80) Van Buren ISD</option>
-            <option value="81">(81) Washtenaw ISD</option>
-            <option value="82">(82) Wayne RESA</option>
-            <option value="53">(53) West Shore Educational Service District</option>
-            <option value="83">(83) Wexford-Missaukee ISD</option>
+          <optgroup label="Student Resident County">
+            <option value="01">(01) Alcona</option>
+            <option value="02">(02) Alger</option>
+            <option value="03">(03) Allegan</option>
+            <option value="04">(04) Alpena</option>
+            <option value="05">(05) Antrim</option>
+            <option value="06">(06) Arenac</option>
+            <option value="07">(07) Baraga</option>
+            <option value="08">(08) Barry</option>
+            <option value="09">(09) Bay</option>
+            <option value="10">(10) Benzie</option>
+            <option value="11">(11) Berrien</option>
+            <option value="12">(12) Branch</option>
+            <option value="13">(13) Calhoun</option>
+            <option value="14">(14) Cass</option>
+            <option value="15">(15) Charlevoix</option>
+            <option value="16">(16) Cheboygan</option>
+            <option value="17">(17) Chippewa</option>
+            <option value="18">(18) Clare</option>
+            <option value="19">(19) Clinton</option>
+            <option value="20">(20) Crawford</option>
+            <option value="21">(21) Delta</option>
+            <option value="22">(22) Dickinson</option>
+            <option value="23">(23) Eaton</option>
+            <option value="24">(24) Emmet</option>
+            <option value="25">(25) Genesee</option>
+            <option value="26">(26) Gladwin</option>
+            <option value="27">(27) Gogebic</option>
+            <option value="28">(28) Grand Traverse</option>
+            <option value="29">(29) Gratiot</option>
+            <option value="30">(30) Hillsdale</option>
+            <option value="31">(31) Houghton</option>
+            <option value="32">(32) Huron</option>
+            <option value="33">(33) Ingham</option>
+            <option value="34">(34) Ionia</option>
+            <option value="35">(35) Iosco</option>
+            <option value="36">(36) Iron</option>
+            <option value="37">(37) Isabella</option>
+            <option value="38">(38) Jackson</option>
+            <option value="39">(39) Kalamazoo</option>
+            <option value="40">(40) Kalkaska</option>
+            <option value="41">(41) Kent</option>
+            <option value="42">(42) Keweenaw</option>
+            <option value="43">(43) Lake</option>
+            <option value="44">(44) Lapeer</option>
+            <option value="45">(45) Leelanau</option>
+            <option value="46">(46) Lenawee</option>
+            <option value="47">(47) Livingston</option>
+            <option value="48">(48) Luce</option>
+            <option value="49">(49) Mackinac</option>
+            <option value="50">(50) Macomb</option>
+            <option value="51">(51) Manistee</option>
+            <option value="52">(52) Marquette</option>
+            <option value="53">(53) Mason</option>
+            <option value="54">(54) Mecosta</option>
+            <option value="55">(55) Menominee</option>
+            <option value="56">(56) Midland</option>
+            <option value="57">(57) Missaukee</option>
+            <option value="58">(58) Monroe</option>
+            <option value="59">(59) Montcalm</option>
+            <option value="60">(60) Montmorency</option>
+            <option value="61">(61) Muskegon</option>
+            <option value="62">(62) Newaygo</option>
+            <option value="63">(63) Oakland</option>
+            <option value="64">(64) Oceana</option>
+            <option value="65">(65) Ogemaw</option>
+            <option value="66">(66) Ontonagon</option>
+            <option value="67">(67) Osceola</option>
+            <option value="68">(68) Oscoda</option>
+            <option value="69">(69) Otsego</option>
+            <option value="70">(70) Ottawa</option>
+            <option value="71">(71) Presque Isle</option>
+            <option value="72">(72) Roscommon</option>
+            <option value="73">(73) Saginaw</option>
+            <option value="74">(74) St. Clair</option>
+            <option value="75">(75) St. Joseph</option>
+            <option value="76">(76) Sanilac</option>
+            <option value="77">(77) Schoolcraft</option>
+            <option value="78">(78) Shiawassee</option>
+            <option value="79">(79) Tuscola</option>
+            <option value="80">(80) Van Buren</option>
+            <option value="81">(81) Washtenaw</option>
+            <option value="82">(82) Wayne</option>
+            <option value="83">(83) Wexford</option>
           </optgroup>
         </select>
       </td>
@@ -306,7 +300,7 @@
     </tr>
     <tr id="iisdStudent_lunchstatus">
       <td class="bold">
-          ~[text:psx.html.admin_students.lunch.lunch_status]
+        ~[text:psx.html.admin_students.lunch.lunch_status]
       </td>
       <td>
         <select name="[01]lunchstatus">
@@ -319,7 +313,8 @@
           <option value="FDC">~[text:psx.html.admin_students.lunch.freedc,param:(FDC)]</option>
           <option value="RDC">~[text:psx.html.admin_students.lunch.reduceddc,param:(RDC)]</option>
         </select>
-        <span style="margin-left: 1em"><strong>~[text:psx.html.admin_students.lunch.current_balance]</strong> $~(balance1)</span>
+        <span style="margin-left: 1em"><strong>~[text:psx.html.admin_students.lunch.current_balance]</strong>
+          $~(balance1)</span>
         <label style="margin-left: 2em">
           <strong>~[text:iisd_configuration.extension.attendance_letter_sent]</strong>
           <select name="[01]attendance_letter">
@@ -339,7 +334,8 @@
       </td>
     </tr>
     <tr id="iisdExtension_u_iisd_students_learningsetting">
-      <td class="bold" title="[Students.U_IISD_Students]LearningSetting">~[text:iisd_configuration.extension.learning_setting]</td>
+      <td class="bold" title="[Students.U_IISD_Students]LearningSetting">
+        ~[text:iisd_configuration.extension.learning_setting]</td>
       <td><select id="iisd-student-learning-setting" name="[Students.U_IISD_Students]LearningSetting"
           data-current="~([Students.U_IISD_Students]LearningSetting)">
           <option value="">
@@ -350,13 +346,16 @@
     <tr id="iisdExtension_u_iisd_students_graduation_date">
       <td title="[Students.U_IISD_Students]Graduation_Date">~[text:iisd_configuration.extension.graduation_date]</td>
       <td>
-        <input type="text" id="iisd-student-graduation-date" name="[Students.U_IISD_Students]Graduation_Date" value="~([Students.U_IISD_Students]Graduation_Date)" />
+        <input type="text" id="iisd-student-graduation-date" name="[Students.U_IISD_Students]Graduation_Date"
+          value="~([Students.U_IISD_Students]Graduation_Date)" data-validation='{"type":"date"}'
+          class="psDateWidget psJSONrulesParsed hasDatePicker" />
       </td>
     </tr>
     <tr id="iisdExtension_u_iisd_students_final_class_rank">
       <td title="[Students.U_IISD_Students]Final_Class_Rank">~[text:iisd_configuration.extension.final_class_rank]</td>
       <td>
-        <input type="text" id="iisd-student-final-class-rank" name="[Students.U_IISD_Students]Final_Class_Rank" value="~([Students.U_IISD_Students]Final_Class_Rank)" />
+        <input type="text" id="iisd-student-final-class-rank" name="[Students.U_IISD_Students]Final_Class_Rank"
+          value="~([Students.U_IISD_Students]Final_Class_Rank)" />
       </td>
     </tr>
     <tr id="iisdExtension_u_iisd_students_pupil_code">
@@ -367,137 +366,143 @@
           <option value="R">~[text:iisd_configuration.extension.pupil_code.resident]</option>
           <option value="RSH">~[text:iisd_configuration.extension.pupil_code.resident_suitable_home]</option>
           <option value="SR">~[text:iisd_configuration.extension.pupil_code.resident_prior_soc]</option>
-          <option value="NR">~[text:iisd_configuration.extension.pupil_code.non_resident_moved_between_count_days]</option>
+          <option value="NR">~[text:iisd_configuration.extension.pupil_code.non_resident_moved_between_count_days]
+          </option>
           <option value="RL">~[text:iisd_configuration.extension.pupil_code.non_resident_state_aid_release]</option>
           <option value="SI">~[text:iisd_configuration.extension.pupil_code.non_resident_soc_inside_ingham_isd]</option>
-          <option value="SO">~[text:iisd_configuration.extension.pupil_code.non_resident_soc_outside_ingham_isd]</option>
+          <option value="SO">~[text:iisd_configuration.extension.pupil_code.non_resident_soc_outside_ingham_isd]
+          </option>
           <option value="EM">~[text:iisd_configuration.extension.pupil_code.non_resident_employee_child]</option>
-          <option value="SEC">~[text:iisd_configuration.extension.pupil_code.non_resident_se_cooperative_agreement]</option>
-          <option value="ALT">~[text:iisd_configuration.extension.pupil_code.non_resident_alternative_education]</option>
-          <option value="EC">~[text:iisd_configuration.extension.pupil_code.non_resident_pre_k_ecse_ingham_isd_agreement]</option>
-          <option value="FMV">~[text:iisd_configuration.extension.pupil_code.non_resident_foster_mckinney_vento]</option>
+          <option value="SEC">~[text:iisd_configuration.extension.pupil_code.non_resident_se_cooperative_agreement]
+          </option>
+          <option value="ALT">~[text:iisd_configuration.extension.pupil_code.non_resident_alternative_education]
+          </option>
+          <option value="EC">
+            ~[text:iisd_configuration.extension.pupil_code.non_resident_pre_k_ecse_ingham_isd_agreement]</option>
+          <option value="FMV">~[text:iisd_configuration.extension.pupil_code.non_resident_foster_mckinney_vento]
+          </option>
         </select></td>
     </tr>
-      <tr id="tr-headerrow-ethniccodes" class="headerrow">
-        <td class="bold" colspan="2">~[text:iisd_configuration.student.ethnic_codes]</td>
-      </tr>
-      <tr id="iisdExtension_s_mi_stu_gc_x_ethnicindian">
-        <td id="ethnicIndian-td1" class="bold" title="[Students.S_MI_STU_GC_X]ethnicIndian">
-          American Indian or Alaska Native:
-        </td>
-        <td>
-          <select name="[Students.S_MI_STU_GC_X]ethnicIndian" id="def-ethnicIndian"
-            data-current="~([Students.S_MI_STU_GC_X]ethnicIndian)">
-            <optgroup label="American Indian or Alaska Native">
-              <option value="0">(0) Does not apply to this student</option>
-              <option value="1">(1) Primary racial/ethnic choice</option>
-              <option value="2">(2) Second racial/ethnic choice</option>
-              <option value="3">(3) Third racial/ethnic choice</option>
-              <option value="4">(4) Fourth racial/ethnic choice</option>
-              <option value="5">(5) Fifth racial/ethnic choice</option>
-              <option value="6">(6) Sixth racial/ethnic choice</option>
-            </optgroup>
-          </select>
-        </td>
-      </tr>
-      <tr id="iisdExtension_s_mi_stu_gc_x_ethnicasian">
-        <td id="ethnicAsian-td1" class="bold" title="[Students.S_MI_STU_GC_X]ethnicAsian">
-          Asian:
-        </td>
-        <td>
-          <select name="[Students.S_MI_STU_GC_X]ethnicAsian" id="def-ethnicAsian"
-            data-current="~([Students.S_MI_STU_GC_X]ethnicAsian)">
-            <optgroup label="Asian">
-              <option value="0">(0) Does not apply to this student</option>
-              <option value="1">(1) Primary racial/ethnic choice</option>
-              <option value="2">(2) Second racial/ethnic choice</option>
-              <option value="3">(3) Third racial/ethnic choice</option>
-              <option value="4">(4) Fourth racial/ethnic choice</option>
-              <option value="5">(5) Fifth racial/ethnic choice</option>
-              <option value="6">(6) Sixth racial/ethnic choice</option>
-            </optgroup>
-          </select>
-        </td>
-      </tr>
-      <tr id="iisdExtension_s_mi_stu_gc_x_ethnicblack">
-        <td id="ethnicBlack-td1" class="bold" title="[Students.S_MI_STU_GC_X]ethnicBlack">
-          Black or African-American:
-        </td>
-        <td>
-          <select name="[Students.S_MI_STU_GC_X]ethnicBlack" id="def-ethnicBlack"
-            data-current="~([Students.S_MI_STU_GC_X]ethnicBlack)">
-            <optgroup label="Black or African-American">
-              <option value="0">(0) Does not apply to this student</option>
-              <option value="1">(1) Primary racial/ethnic choice</option>
-              <option value="2">(2) Second racial/ethnic choice</option>
-              <option value="3">(3) Third racial/ethnic choice</option>
-              <option value="4">(4) Fourth racial/ethnic choice</option>
-              <option value="5">(5) Fifth racial/ethnic choice</option>
-              <option value="6">(6) Sixth racial/ethnic choice</option>
-            </optgroup>
-          </select>
-        </td>
-      </tr>
-      <tr id="iisdExtension_s_mi_stu_gc_x_ethnicpacific">
-        <td id="ethnicPacific-td1" class="bold" title="[Students.S_MI_STU_GC_X]ethnicPacific">
-          Native Hawaiian or Other Pacific Islander:
-        </td>
-        <td>
-          <select name="[Students.S_MI_STU_GC_X]ethnicPacific" id="def-ethnicPacific"
-            data-current="~([Students.S_MI_STU_GC_X]ethnicPacific)">
-            <optgroup label="Native Hawaiian or Other Pacific Islander">
-              <option value="0">(0) Does not apply to this student</option>
-              <option value="1">(1) Primary racial/ethnic choice</option>
-              <option value="2">(2) Second racial/ethnic choice</option>
-              <option value="3">(3) Third racial/ethnic choice</option>
-              <option value="4">(4) Fourth racial/ethnic choice</option>
-              <option value="5">(5) Fifth racial/ethnic choice</option>
-              <option value="6">(6) Sixth racial/ethnic choice</option>
-            </optgroup>
-          </select>
-        </td>
-      </tr>
-      <tr id="iisdExtension_s_mi_stu_gc_x_ethnicwhite">
-        <td id="ethnicWhite-td1" class="bold" title="[Students.S_MI_STU_GC_X]ethnicWhite">
-          White:
-        </td>
-        <td>
-          <select name="[Students.S_MI_STU_GC_X]ethnicWhite" id="def-ethnicWhite"
-            data-current="~([Students.S_MI_STU_GC_X]ethnicWhite)">
-            <optgroup label="White">
-              <option value="0">(0) Does not apply to this student</option>
-              <option value="1">(1) Primary racial/ethnic choice</option>
-              <option value="2">(2) Second racial/ethnic choice</option>
-              <option value="3">(3) Third racial/ethnic choice</option>
-              <option value="4">(4) Fourth racial/ethnic choice</option>
-              <option value="5">(5) Fifth racial/ethnic choice</option>
-              <option value="6">(6) Sixth racial/ethnic choice</option>
-            </optgroup>
-          </select>
-        </td>
-      </tr>
-      <tr id="iisdExtension_s_mi_stu_gc_x_ethnichispanic">
-        <td id="ethnicHispanic-td1" class="bold" title="[Students.S_MI_STU_GC_X]ethnicHispanic">
-          Hispanic or Latino:
-        </td>
-        <td>
-          <select name="[Students.S_MI_STU_GC_X]ethnicHispanic" id="def-ethnicHispanic"
-            data-current="~([Students.S_MI_STU_GC_X]ethnicHispanic)">
-            <optgroup label="Hispanic or Latino">
-              <option value="0">(0) Does not apply to this student</option>
-              <option value="1">(1) Primary racial/ethnic choice</option>
-              <option value="2">(2) Second racial/ethnic choice</option>
-              <option value="3">(3) Third racial/ethnic choice</option>
-              <option value="4">(4) Fourth racial/ethnic choice</option>
-              <option value="5">(5) Fifth racial/ethnic choice</option>
-              <option value="6">(6) Sixth racial/ethnic choice</option>
-            </optgroup>
-          </select>
-        </td>
-      </tr>
+    <tr id="tr-headerrow-ethniccodes" class="headerrow">
+      <td class="bold" colspan="2">~[text:iisd_configuration.student.ethnic_codes]</td>
+    </tr>
+    <tr id="iisdExtension_s_mi_stu_gc_x_ethnicindian">
+      <td id="ethnicIndian-td1" class="bold" title="[Students.S_MI_STU_GC_X]ethnicIndian">
+        American Indian or Alaska Native:
+      </td>
+      <td>
+        <select name="[Students.S_MI_STU_GC_X]ethnicIndian" id="def-ethnicIndian"
+          data-current="~([Students.S_MI_STU_GC_X]ethnicIndian)">
+          <optgroup label="American Indian or Alaska Native">
+            <option value="0">(0) Does not apply to this student</option>
+            <option value="1">(1) Primary racial/ethnic choice</option>
+            <option value="2">(2) Second racial/ethnic choice</option>
+            <option value="3">(3) Third racial/ethnic choice</option>
+            <option value="4">(4) Fourth racial/ethnic choice</option>
+            <option value="5">(5) Fifth racial/ethnic choice</option>
+            <option value="6">(6) Sixth racial/ethnic choice</option>
+          </optgroup>
+        </select>
+      </td>
+    </tr>
+    <tr id="iisdExtension_s_mi_stu_gc_x_ethnicasian">
+      <td id="ethnicAsian-td1" class="bold" title="[Students.S_MI_STU_GC_X]ethnicAsian">
+        Asian:
+      </td>
+      <td>
+        <select name="[Students.S_MI_STU_GC_X]ethnicAsian" id="def-ethnicAsian"
+          data-current="~([Students.S_MI_STU_GC_X]ethnicAsian)">
+          <optgroup label="Asian">
+            <option value="0">(0) Does not apply to this student</option>
+            <option value="1">(1) Primary racial/ethnic choice</option>
+            <option value="2">(2) Second racial/ethnic choice</option>
+            <option value="3">(3) Third racial/ethnic choice</option>
+            <option value="4">(4) Fourth racial/ethnic choice</option>
+            <option value="5">(5) Fifth racial/ethnic choice</option>
+            <option value="6">(6) Sixth racial/ethnic choice</option>
+          </optgroup>
+        </select>
+      </td>
+    </tr>
+    <tr id="iisdExtension_s_mi_stu_gc_x_ethnicblack">
+      <td id="ethnicBlack-td1" class="bold" title="[Students.S_MI_STU_GC_X]ethnicBlack">
+        Black or African-American:
+      </td>
+      <td>
+        <select name="[Students.S_MI_STU_GC_X]ethnicBlack" id="def-ethnicBlack"
+          data-current="~([Students.S_MI_STU_GC_X]ethnicBlack)">
+          <optgroup label="Black or African-American">
+            <option value="0">(0) Does not apply to this student</option>
+            <option value="1">(1) Primary racial/ethnic choice</option>
+            <option value="2">(2) Second racial/ethnic choice</option>
+            <option value="3">(3) Third racial/ethnic choice</option>
+            <option value="4">(4) Fourth racial/ethnic choice</option>
+            <option value="5">(5) Fifth racial/ethnic choice</option>
+            <option value="6">(6) Sixth racial/ethnic choice</option>
+          </optgroup>
+        </select>
+      </td>
+    </tr>
+    <tr id="iisdExtension_s_mi_stu_gc_x_ethnicpacific">
+      <td id="ethnicPacific-td1" class="bold" title="[Students.S_MI_STU_GC_X]ethnicPacific">
+        Native Hawaiian or Other Pacific Islander:
+      </td>
+      <td>
+        <select name="[Students.S_MI_STU_GC_X]ethnicPacific" id="def-ethnicPacific"
+          data-current="~([Students.S_MI_STU_GC_X]ethnicPacific)">
+          <optgroup label="Native Hawaiian or Other Pacific Islander">
+            <option value="0">(0) Does not apply to this student</option>
+            <option value="1">(1) Primary racial/ethnic choice</option>
+            <option value="2">(2) Second racial/ethnic choice</option>
+            <option value="3">(3) Third racial/ethnic choice</option>
+            <option value="4">(4) Fourth racial/ethnic choice</option>
+            <option value="5">(5) Fifth racial/ethnic choice</option>
+            <option value="6">(6) Sixth racial/ethnic choice</option>
+          </optgroup>
+        </select>
+      </td>
+    </tr>
+    <tr id="iisdExtension_s_mi_stu_gc_x_ethnicwhite">
+      <td id="ethnicWhite-td1" class="bold" title="[Students.S_MI_STU_GC_X]ethnicWhite">
+        White:
+      </td>
+      <td>
+        <select name="[Students.S_MI_STU_GC_X]ethnicWhite" id="def-ethnicWhite"
+          data-current="~([Students.S_MI_STU_GC_X]ethnicWhite)">
+          <optgroup label="White">
+            <option value="0">(0) Does not apply to this student</option>
+            <option value="1">(1) Primary racial/ethnic choice</option>
+            <option value="2">(2) Second racial/ethnic choice</option>
+            <option value="3">(3) Third racial/ethnic choice</option>
+            <option value="4">(4) Fourth racial/ethnic choice</option>
+            <option value="5">(5) Fifth racial/ethnic choice</option>
+            <option value="6">(6) Sixth racial/ethnic choice</option>
+          </optgroup>
+        </select>
+      </td>
+    </tr>
+    <tr id="iisdExtension_s_mi_stu_gc_x_ethnichispanic">
+      <td id="ethnicHispanic-td1" class="bold" title="[Students.S_MI_STU_GC_X]ethnicHispanic">
+        Hispanic or Latino:
+      </td>
+      <td>
+        <select name="[Students.S_MI_STU_GC_X]ethnicHispanic" id="def-ethnicHispanic"
+          data-current="~([Students.S_MI_STU_GC_X]ethnicHispanic)">
+          <optgroup label="Hispanic or Latino">
+            <option value="0">(0) Does not apply to this student</option>
+            <option value="1">(1) Primary racial/ethnic choice</option>
+            <option value="2">(2) Second racial/ethnic choice</option>
+            <option value="3">(3) Third racial/ethnic choice</option>
+            <option value="4">(4) Fourth racial/ethnic choice</option>
+            <option value="5">(5) Fifth racial/ethnic choice</option>
+            <option value="6">(6) Sixth racial/ethnic choice</option>
+          </optgroup>
+        </select>
+      </td>
+    </tr>
   </tbody>
 </table>
-<script src="/admin/iisd_configuration/student-demographics-edit.js?v=26.12.124"></script>
+<script src="/admin/iisd_configuration/student-demographics-edit.js?v=26.12.128"></script>
 
 
 <script>

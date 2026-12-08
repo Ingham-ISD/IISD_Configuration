@@ -24,10 +24,18 @@ require(["jquery"], function ($j) {
   ];
 
   var studentFields = [
+    { label: "Home Room", field: "home_room", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
     { label: "State Student Number", field: "state_studentnumber", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
     { label: "District Entry Date", field: "districtentrydate", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
+    { label: "District of Residence", field: "districtOfResidence", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
     { label: "Student Web ID", field: "student_web_id", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
     { label: "Lunch Status", field: "lunchstatus", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" }
+  ];
+
+  var michiganGeneralStudentFields = ["districtentrydate"];
+  var michiganGeneralExtensionFields = [
+    "operISDESA", "residentMembership", "FTE", "FTE52", "FTE53",
+    "immCountryOfBirth", "residentCounty", "residentLEA"
   ];
 
   // Catalog entries reference existing extension fields; they do not create fields.
@@ -163,6 +171,20 @@ require(["jquery"], function ($j) {
     }
   ];
 
+  var defaultStudentMappings = [
+    {
+      label: "Home Room",
+      field: "home_room",
+      source: "student",
+      table: "",
+      coreTable: "Students",
+      alternateCoreTable: "",
+      joinKey: "",
+      writeBack: "",
+      orderId: "mapping-iisd-home-room"
+    }
+  ];
+
   // Exit when this shared script is loaded outside its settings page.
   var $form = $j("#student-config-form");
   if (!$form.length) return;
@@ -202,16 +224,24 @@ require(["jquery"], function ($j) {
       Object.keys(mapping).forEach(function (key) { copy[key] = mapping[key]; });
       return copy;
     });
+    var studentMappings = defaultStudentMappings.map(function (mapping) {
+      var copy = {};
+      Object.keys(mapping).forEach(function (key) { copy[key] = mapping[key]; });
+      return copy;
+    });
+    var order = defaults.filter(function (item) {
+      return item[0] !== "Neighborhood";
+    }).map(function (item) { return item[0]; });
+    var legacyGuardianshipIndex = order.indexOf("OldGuardianship");
+    order.splice(legacyGuardianshipIndex, 0, getMappingOrderKey(studentMappings[0]));
     return {
       version: 1,
-      order: defaults.map(function (item) { return item[0]; }).concat(
-        mappings.map(getMappingOrderKey)
-      ),
+      order: order.concat(mappings.map(getMappingOrderKey)),
       columnGroups: [],
       disabledDefaultGroups: [],
       readOnlyFields: [],
       hiddenFields: mappings.map(getMappingOrderKey),
-      additionalFields: mappings,
+      additionalFields: mappings.concat(studentMappings),
       autocompleteSettings: {}
     };
   }
@@ -338,6 +368,9 @@ require(["jquery"], function ($j) {
         }
         usedGroupIds[id] = true;
       });
+      columnGroups = columnGroups.filter(function (group) {
+        return !isEmptyMichiganGeneralGroup(group);
+      });
 
       // A detached row key means that field is represented by explicit child-row entries, not its parent key.
       var detachedFieldKeys = {};
@@ -348,8 +381,10 @@ require(["jquery"], function ($j) {
         });
       }
       var savedMappingKeys = additionalFields.map(getMappingOrderKey);
+      var homeAddressContainsArea = columnGroups.some(isHomeAddressAreaGroup);
       var validEntries = fieldKeys.filter(function (key) {
-        return !groupedFields[key] && !detachedFieldKeys[key] &&
+        return !(key === "Neighborhood" && homeAddressContainsArea) &&
+          !groupedFields[key] && !detachedFieldKeys[key] &&
           (Array.isArray(value.order) && value.order.indexOf(key) !== -1 ||
             savedMappingKeys.indexOf(key) !== -1);
       });
@@ -357,7 +392,8 @@ require(["jquery"], function ($j) {
         value.order.forEach(function (key) {
           if (isSubmitButtonKey(key) && validEntries.indexOf(key) === -1) validEntries.push(key);
           var rowEntry = parseGroupRowOrderKey(key);
-          if (rowEntry && fieldKeys.indexOf(rowEntry.fieldKey) !== -1 &&
+          if (rowEntry && !(rowEntry.fieldKey === "Neighborhood" && homeAddressContainsArea) &&
+            fieldKeys.indexOf(rowEntry.fieldKey) !== -1 &&
             rowEntry.rowId && /^[A-Za-z][A-Za-z0-9_-]{0,79}$/.test(rowEntry.rowId) &&
             validEntries.indexOf(key) === -1) {
             validEntries.push(key);
@@ -507,6 +543,78 @@ require(["jquery"], function ($j) {
     return null;
   }
 
+  function isEmptyMichiganGeneralGroup(group) {
+    return group.groupId === "group-michigan-general" && group.members.length === 0;
+  }
+
+  function removeEmptyMichiganGeneralGroup() {
+    var group = getGroupById("group-michigan-general");
+    if (!group || !isEmptyMichiganGeneralGroup(group)) return;
+    config.columnGroups = config.columnGroups.filter(function (item) { return item !== group; });
+    config.order = config.order.filter(function (key) { return key !== getGroupOrderKey(group); });
+  }
+
+  function isMichiganGeneralMapping(mapping) {
+    if (!mapping || typeof mapping.field !== "string") return false;
+    var field = mapping.field.toLowerCase();
+    if (mapping.source === "student") return michiganGeneralStudentFields.indexOf(field) !== -1;
+    return mapping.source === "extension" && typeof mapping.table === "string" &&
+      mapping.table.toLowerCase() === "s_mi_stu_gc_x" &&
+      michiganGeneralExtensionFields.some(function (name) { return name.toLowerCase() === field; });
+  }
+
+  function addMichiganGeneralMappingsToGroup() {
+    var group = getGroupById("group-michigan-general");
+    var groupedFields = getGroupedFieldKeys();
+    var matchingMappings = config.additionalFields.filter(function (mapping) {
+      var key = getMappingOrderKey(mapping);
+      return isMichiganGeneralMapping(mapping) &&
+        (!groupedFields[key] || group && group.members.indexOf(key) !== -1);
+    });
+    if (!matchingMappings.length) return;
+
+    if (!group) {
+      group = {
+        groupId: "group-michigan-general",
+        label: "Michigan General",
+        headerMode: "new",
+        headerRowId: "",
+        memberRowIds: {},
+        memberOrder: [],
+        members: []
+      };
+      config.columnGroups.push(group);
+    }
+
+    var groupOrderKey = getGroupOrderKey(group);
+    var insertAt = config.order.indexOf(groupOrderKey);
+    var groupAlreadyOrdered = insertAt !== -1;
+    if (!groupAlreadyOrdered) insertAt = config.order.length;
+    matchingMappings.forEach(function (mapping) {
+      var key = getMappingOrderKey(mapping);
+      if (group.members.indexOf(key) === -1) {
+        var memberPosition = config.order.indexOf(key);
+        if (!groupAlreadyOrdered && memberPosition !== -1) insertAt = Math.min(insertAt, memberPosition);
+        group.members.push(key);
+        group.memberOrder.push({ fieldKey: key });
+      }
+      config.order = config.order.filter(function (orderKey) { return orderKey !== key; });
+    });
+    if (!groupAlreadyOrdered) {
+      config.order.splice(Math.min(insertAt, config.order.length), 0, groupOrderKey);
+    }
+  }
+
+  function isHomeAddressAreaGroup(group) {
+    if (!group || group.groupId !== "group-homeaddress") return false;
+    var rowIds = group.memberRowIds && group.memberRowIds.HomeAddress;
+    if (Array.isArray(rowIds) && rowIds.indexOf("generalDemoPageTRArea") !== -1) return true;
+    return Array.isArray(group.memberOrder) && group.memberOrder.some(function (member) {
+      return member && member.fieldKey === "HomeAddress" &&
+        member.rowId === "generalDemoPageTRArea";
+    });
+  }
+
   /**
    * Merge deployment-seeded groups without overriding saved administrator choices.
    * Members already grouped elsewhere or absent from the valid field catalog are skipped.
@@ -612,9 +720,11 @@ require(["jquery"], function ($j) {
 
   /** Build display/access metadata for standard fields and configured additional mappings. */
   function getOrderableFields() {
+    var homeAddressContainsArea = config.columnGroups.some(isHomeAddressAreaGroup);
     var fields = defaults.filter(function (item) {
       return (item[0] !== "LegalName" || legalNameEnabled) &&
-        (item[0] !== "OldGuardianship" || !originalContactTypesDisabled);
+        (item[0] !== "OldGuardianship" || !originalContactTypesDisabled) &&
+        (item[0] !== "Neighborhood" || !homeAddressContainsArea);
     }).map(function (item) {
       var access = getFieldAccess(item[0], false);
       var displayName = item[1];
@@ -1116,6 +1226,7 @@ require(["jquery"], function ($j) {
       });
       config.order.splice(groupIndex < 0 ? config.order.length : groupIndex + 1, 0, fieldKey);
     }
+    removeEmptyMichiganGeneralGroup();
     renderOrder();
     renderColumnGroups();
     persistToField();
@@ -1323,6 +1434,7 @@ require(["jquery"], function ($j) {
               return member.fieldKey !== removedOrderKey;
             });
           });
+          removeEmptyMichiganGeneralGroup();
           renderOrder();
           renderColumnGroups();
           renderAdditional();
@@ -1367,6 +1479,7 @@ require(["jquery"], function ($j) {
             joinKey: source === "extension" ? "DCID" : "",
             writeBack: ""
           });
+          addMichiganGeneralMappingsToGroup();
           renderOrder();
           renderColumnGroups();
           renderAdditional();
@@ -1457,7 +1570,7 @@ require(["jquery"], function ($j) {
 
   // Only an empty preference receives defaults automatically; saved preferences change on explicit reset.
   config = readConfig();
-  $j.getJSON("/admin/iisd_configuration/default-column-groups-student-demographics.json?v=26.12.124")
+  $j.getJSON("/admin/iisd_configuration/default-column-groups-student-demographics.json?v=26.12.128")
     .done(function (defaultsConfig) {
       // Validate the fetched defaults independently; a malformed optional file should not
       // invalidate the administrator's saved field order or mappings.
