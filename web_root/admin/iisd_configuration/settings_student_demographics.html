@@ -96,6 +96,7 @@
       <p>
         <button type="button" id="export-config" disabled>Export configuration</button>
         <button type="button" id="import-config" disabled>Import configuration</button>
+        <button type="button" id="reset-config" disabled>Reset field configuration to release defaults</button>
         <input type="file" id="import-config-file" accept=".json,application/json" hidden>
       </p>
       <p class="notice">Export includes unsaved changes. Import replaces the current configuration after confirmation.
@@ -103,7 +104,7 @@
       <p id="config-status" class="config-status" role="status" aria-live="polite"></p>
       <p class="notice">Choose the order of the standard student fields and configure supported additional fields. This page
         stores configuration only; it does not create database columns or extension tables.</p>
-      <h3>Student legal name</h3>
+      <h3>PowerSchool Preference Settings</h3>
       <table class="grid">
         <tbody>
           <tr>
@@ -111,7 +112,7 @@
               <label
                 for="student-legal-name-enabled">~[text:psx.htmlc.admin.identity.studentsPreferredNameDOSettings.enable_student_legal_name_fields]</label>
             </td>
-            <td align="center">
+            <td style="text-align: center;">
               <input id="student-legal-name-enabled" type="checkbox" name="[pref]PSSR_StuCoreFields_LegalNameEnabled"
                 value="1">
             </td>
@@ -122,7 +123,7 @@
                 ~[text:psx.html.admin_district.misc-district.disable_original_contact_types]
               </label>
             </td>
-            <td>
+            <td style="text-align: center;">
               <input id="disableOriginalContactTypes" type="checkbox" name="[pref]disable_original_contact_types"
                 value="1">
             </td>
@@ -215,8 +216,8 @@
       [/if#MISCACCESS]
     </form>
   </div>
-  <script src="/admin/iisd_configuration/config-transfer.js?v=26.12.119"></script>
-  <script src="/admin/iisd_configuration/config-student-demographics.js?v=26.12.119"></script>
+  <script src="/admin/iisd_configuration/config-transfer.js?v=26.12.124"></script>
+  <script src="/admin/iisd_configuration/config-student-demographics.js?v=26.12.124"></script>
   ~[wc:admin_footer_css]
 </body>
 

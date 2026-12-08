@@ -65,9 +65,6 @@ new Function(runtime);
 eval(settings.substring(settings.indexOf("var defaults = ["), settings.indexOf("// Exit when this shared script")));
 eval(loadFunction(settings, "getMappingOrderKey"));
 eval(loadFunction(settings, "makeDefaultConfig"));
-eval(loadFunction(settings, "ensureRequiredExtensionMappings"));
-eval(loadFunction(settings, "ensureLegalNameInOrder"));
-eval(loadFunction(runtime, "ensureLegalNameInOrder").replace("function ensureLegalNameInOrder(", "function ensureRuntimeLegalNameInOrder("));
 eval(loadFunction(settings, "validMapping"));
 eval(loadFunction(settings, "validColumnGroup"));
 eval(loadFunction(settings, "parseGroupRowOrderKey"));
@@ -96,21 +93,48 @@ assert(!markedAttributes.hasOwnProperty("data-iisd-student-country"),
   "Unrelated extension fields must not receive Country autocomplete");
 
 var config = makeDefaultConfig();
+var originalContactTypesDisabled = false;
+var footer = source("web_root\\admin\\students\\generaldemographics.iisd_configuration.content.footer.txt");
+[
+  ["U_IISD_Students", "LearningSetting", "iisdExtension_u_iisd_students_learningsetting"],
+  ["U_IISD_Students", "Pupil_Code", "iisdExtension_u_iisd_students_pupil_code"],
+  ["U_IISD_Students", "BusNumberAM", "iisdExtension_u_iisd_students_busnumberam"],
+  ["U_IISD_Students", "BusNumberPM", "iisdExtension_u_iisd_students_busnumberpm"],
+  ["U_IISD_Students", "Graduation_Date", "iisdExtension_u_iisd_students_graduation_date"],
+  ["U_IISD_Students", "Final_Class_Rank", "iisdExtension_u_iisd_students_final_class_rank"],
+  ["S_MI_STU_GC_X", "ethnicIndian", "iisdExtension_s_mi_stu_gc_x_ethnicindian"],
+  ["S_MI_STU_GC_X", "ethnicAsian", "iisdExtension_s_mi_stu_gc_x_ethnicasian"],
+  ["S_MI_STU_GC_X", "ethnicBlack", "iisdExtension_s_mi_stu_gc_x_ethnicblack"],
+  ["S_MI_STU_GC_X", "ethnicPacific", "iisdExtension_s_mi_stu_gc_x_ethnicpacific"],
+  ["S_MI_STU_GC_X", "ethnicWhite", "iisdExtension_s_mi_stu_gc_x_ethnicwhite"],
+  ["S_MI_STU_GC_X", "ethnicHispanic", "iisdExtension_s_mi_stu_gc_x_ethnichispanic"]
+].forEach(function (entry) {
+  var catalogEntry = extensionFields.filter(function (field) {
+    return field.table === entry[0] && field.field === entry[1];
+  });
+  assert(catalogEntry.length === 1 && catalogEntry[0].coreTable === "Students" &&
+    footer.indexOf('id="' + entry[2] + '"') !== -1,
+    "New extension field must have a matching catalog entry and runtime template: " + entry[1]);
+});
+assert(studentFields.some(function (field) {
+  return field.field === "lunchstatus" && field.source === "student";
+}) && footer.indexOf('id="iisdStudent_lunchstatus"') !== -1,
+  "Lunch Status must have a matching student catalog entry and runtime template");
 assert(config.order[0] === "Name" && config.order[1] === "LegalName" && config.order[16] === "OldGuardianship",
   "Default order must use the documented student fields");
-assert(config.additionalFields.length === 2 &&
+assert(config.additionalFields.length === 8 &&
   config.additionalFields[0].field === "School_Email" &&
   config.additionalFields[1].field === "Personal_Email" &&
   config.order.indexOf("mapping:mapping-iisd-school-email") !== -1 &&
-  config.order.indexOf("mapping:mapping-iisd-personal-email") !== -1,
-  "Both student extension fields must be included in the initial order");
-var savedMappings = [{
-  source: "extension", table: "u_iisd_students", field: "school_email", orderId: "custom-school"
-}];
-ensureRequiredExtensionMappings(savedMappings);
-assert(savedMappings.length === 2 && savedMappings[0].orderId === "custom-school" &&
-  savedMappings[1].field === "Personal_Email", "Required mappings must not duplicate existing fields");
-
+  config.order.indexOf("mapping:mapping-iisd-personal-email") !== -1 &&
+  config.additionalFields.filter(function (mapping) {
+    return mapping.table === "S_MI_STU_GC_X" && mapping.field.indexOf("ethnic") === 0;
+  }).length === 6,
+  "Required student and ethnic-code extension fields must be included in the initial order");
+assert(config.hiddenFields.join(",") === config.additionalFields.map(getMappingOrderKey).join(","),
+  "All required student extension mappings must start hidden, matching the supplied PowerSchool defaults");
+assert(runtime.indexOf("config.hiddenFields = requiredExtensionMappings.map(function (mapping)") !== -1,
+  "An empty runtime preference must hide the same required mappings as the settings defaults");
 var saved = {
   order: ["dob", "Name", "mapping:mapping-custom-school"],
   hiddenFields: ["dob"],
@@ -124,14 +148,12 @@ var $configField = { val: function () { return "saved"; } };
 var status = "";
 var $status = { text: function (value) { status = value; } };
 var restored = readConfig();
-assert(restored.order[0] === "dob" && restored.order[1] === "Name" &&
-  restored.order[2] === "LegalName" &&
-  restored.hiddenFields[0] === "dob" && restored.additionalFields.length === 2 &&
+assert(restored.order.join(",") === "dob,Name,mapping:mapping-custom-school" &&
+  restored.hiddenFields[0] === "dob" && restored.additionalFields.length === 1 &&
   restored.additionalFields[0].orderId === "mapping-custom-school" &&
   restored.additionalFields[0].coreTable === "Students" &&
   restored.additionalFields[0].joinKey === "DCID",
-  "Saved student order, access and existing extension mapping must survive normalization: " + status +
-    " order=" + restored.order.join(",") + " mappings=" + restored.additionalFields.length);
+  "Saved student order, access and mappings must survive without release defaults being forced: " + status);
 saved.autocompleteSettings = { immcountryofbirth: { allowFreeForm: true } };
 restored = readConfig(true);
 assert(restored.autocompleteSettings.immcountryofbirth.allowFreeForm,
@@ -166,33 +188,41 @@ assert(restored.order[0] === "submit:submit-1" && restored.order[1] === "dob" &&
 saved = { order: ["LegalName", "dob", "Name"], hiddenFields: ["LegalName"] };
 restored = readConfig();
 config = restored;
+var legalNameEnabled = true;
+originalContactTypesDisabled = false;
 var legalField = getOrderableFields().filter(function (field) { return field.key === "LegalName"; })[0];
 assert(restored.order[0] === "LegalName" && restored.order[1] === "dob" &&
   legalField && legalField.access === "Hidden",
   "Customer-selected Legal Name order and access must be retained and exposed in settings");
-var migrations = [ensureLegalNameInOrder, ensureRuntimeLegalNameInOrder];
-migrations.forEach(function (migrate) {
-  var oldOrder = ["dob", "Name", "gender"];
-  migrate(oldOrder, []);
-  assert(oldOrder.join(",") === "dob,Name,LegalName,gender",
-    "Existing preferences must insert Legal Name after Name");
-  var movedOrder = ["LegalName", "dob", "Name"];
-  migrate(movedOrder, []);
-  assert(movedOrder.join(",") === "LegalName,dob,Name",
-    "A customer-selected Legal Name position must not be changed");
-  var groupedOrder = ["dob", "group:group-name", "gender"];
-  migrate(groupedOrder, [{ groupId: "group-name", members: ["Name"] }]);
-  assert(groupedOrder.join(",") === "dob,group:group-name,LegalName,gender",
-    "A grouped Name must anchor the new Legal Name field");
-  var legalGroupOrder = ["group:group-legal", "Name"];
-  migrate(legalGroupOrder, [{ groupId: "group-legal", members: ["LegalName"] }]);
-  assert(legalGroupOrder.join(",") === "group:group-legal,Name",
-    "Grouped Legal Name must not be duplicated in the top-level order");
-  var detachedOrder = ["field-row:LegalName:legalRow", "Name"];
-  migrate(detachedOrder, []);
-  assert(detachedOrder.join(",") === "field-row:LegalName:legalRow,Name",
-    "Detached Legal Name rows must not be duplicated");
-});
+legalNameEnabled = false;
+assert(!getOrderableFields().some(function (field) { return field.key === "LegalName"; }),
+  "Legal Name must be absent from available order fields when its PowerSchool preference is unchecked");
+legalNameEnabled = true;
+assert(getOrderableFields().some(function (field) { return field.key === "LegalName"; }),
+  "Legal Name must be available in the order fields when its PowerSchool preference is checked");
+assert(getOrderableFields().some(function (field) { return field.key === "OldGuardianship"; }),
+  "Legacy Guardianship must be available in the order editor when original contact types are enabled");
+originalContactTypesDisabled = true;
+assert(!getOrderableFields().some(function (field) { return field.key === "OldGuardianship"; }),
+  "Legacy Guardianship must be hidden from the order editor when original contact types are disabled");
+originalContactTypesDisabled = false;
+config.columnGroups = [{ groupId: "group-oldguardianship" }];
+assert(getOrderableFields().some(function (field) { return field.key === "OldGuardianship"; }),
+  "Legacy Guardianship must remain visible when original contact types are enabled");
+config.columnGroups = [];
+assert(source("web_root\\admin\\iisd_configuration\\settings_student_demographics.html").indexOf('id="reset-config"') !== -1 &&
+  source("web_root\\admin\\iisd_configuration\\settings_staff_demographics.html").indexOf('id="reset-config"') !== -1,
+  "Both settings pages must offer an explicit release-default reset");
+assert(settings.indexOf("if (!hasSavedConfiguration) mergeDeployedColumnGroups(config)") !== -1 &&
+  runtime.indexOf("if (!hasSavedConfiguration) applyDeployedColumnGroups(defaultsConfig)") !== -1 &&
+  runtime.indexOf("ensureLegalNameInOrder") === -1,
+  "Saved student configuration must not be migrated to release defaults on settings or runtime load");
+assert(new RegExp("if \\(!hasSavedConfiguration\\) \\{\\r?\\n\\s+legalNameEnabled = false;\\r?\\n\\s+\\$legalNameEnabled\\.prop\\(\"checked\", false\\);").test(settings) &&
+  settings.substring(settings.indexOf('$j("#reset-config")')).indexOf("legalNameEnabled = false;") !== -1,
+  "Fresh and reset student defaults must disable Legal Name to match the supplied configuration metadata");
+assert(settings.indexOf('$form.trigger("submit")') > settings.indexOf('$j("#reset-config")') &&
+  settings.substring(settings.indexOf('$j("#reset-config")')).indexOf("mergeDeployedColumnGroups(config)") !== -1,
+  "Explicit reset must rebuild from release defaults and submit the PowerSchool preference form");
 saved = null;
 readConfig();
 assert(status.indexOf("could not be read") !== -1, "Invalid preferences must be reported");
@@ -215,13 +245,37 @@ assert(getGroupRowLabel({ fieldKey: "PhoneNumbers", rowId: "unknownRow" }) === "
 var console = { warn: function (message) { throw new Error(message); } };
 config = makeDefaultConfig();
 applyDeployedColumnGroups(groups);
-assert(config.columnGroups.length === 5 && config.order.indexOf("HomeAddress") === -1 &&
+assert(config.columnGroups.length === 6 && config.order.indexOf("HomeAddress") === -1 &&
   config.order.indexOf("group:group-homeaddress") === 2,
   "Default groups must replace their fields at the existing order position");
+assert(config.order.join(",") ===
+  "Name,LegalName,group:group-homeaddress,group:group-mailingaddress,group:group-phonenumbewrs," +
+  "Age,AggMembership,Neighborhood,dob,group:group-ethnicity,gender,GradeLevel,GradYear," +
+  "PreviousStudentId,ssn,StudentNumber,group:group-oldguardianship,mapping:mapping-iisd-school-email," +
+  "mapping:mapping-iisd-personal-email,group:group-ethnic-codes" &&
+  config.columnGroups.map(function (group) { return group.groupId; }).join(",") ===
+  "group-homeaddress,group-mailingaddress,group-phonenumbewrs,group-ethnicity,group-ethnic-codes,group-oldguardianship",
+  "Initial and reset student order must match the supplied native PowerSchool configuration");
+var homeAddressGroup = config.columnGroups.find(function (group) { return group.groupId === "group-homeaddress"; });
+assert(homeAddressGroup.memberOrder.length === 4 &&
+  homeAddressGroup.memberOrder[3].rowId === "generalDemoPageTRArea",
+  "Home Address default group must also include the Area row");
 var guardian = config.columnGroups.find(function (group) { return group.groupId === "group-oldguardianship"; });
 assert(guardian.headerMode === "new" && guardian.memberOrder.length === 10 &&
-  guardian.memberOrder[9].rowId === "generalDemoPageTRGuardianEmail",
-  "Guardianship must create a header and retain all ten independently ordered rows");
+  guardian.memberOrder[0].rowId === "generalDemoPageTRGuardianEmail" &&
+  guardian.memberOrder[1].rowId === "generalDemoPageTRGuardianship" &&
+  guardian.memberOrder[9].rowId === "generalDemoPageTRMotherHomePhone",
+  "Guardianship must create a header and match the supplied native row order");
+var ethnicCodes = config.columnGroups.find(function (group) { return group.groupId === "group-ethnic-codes"; });
+assert(ethnicCodes.headerMode === "existingId" &&
+  ethnicCodes.headerRowId === "tr-headerrow-ethniccodes" &&
+  ethnicCodes.memberOrder.length === 6 &&
+  ethnicCodes.members[0] === "mapping:mapping-iisd-ethnic-indian" &&
+  ethnicCodes.members[5] === "mapping:mapping-iisd-ethnic-hispanic",
+  "Ethnic-code rows must be grouped beneath their existing template header");
+assert(runtime.indexOf('$studentTableBody.append($header.detach());') <
+  runtime.indexOf('$j("#iisd-student-extension-templates").remove()'),
+  "Configured headers from the hidden template table must be moved before that table is removed");
 guardian.members = [];
 guardian.memberOrder = [];
 guardian.memberRowIds = {};
@@ -234,9 +288,15 @@ mergeDeployedColumnGroups(config);
 assert(guardian.members.length === 0 && guardian.memberOrder.length === 0,
   "Settings must not restore members deliberately removed from a saved group");
 config = makeDefaultConfig();
+mergeDeployedColumnGroups(config, ["group-oldguardianship"]);
+assert(config.columnGroups.length === 1 &&
+  config.columnGroups[0].groupId === "group-oldguardianship" &&
+  config.columnGroups[0].memberOrder.length === 10,
+  "Enabling original contact types must add only the complete Legacy Guardianship release group to saved configurations");
+config = makeDefaultConfig();
 config.disabledDefaultGroups = ["group-homeaddress"];
 applyDeployedColumnGroups(groups);
-assert(config.columnGroups.length === 4 && config.order.indexOf("HomeAddress") !== -1,
+assert(config.columnGroups.length === 5 && config.order.indexOf("HomeAddress") !== -1,
   "Disabled defaults must not be reintroduced");
 
 eval(runtime.substring(runtime.indexOf("var rowIds = {"), runtime.indexOf("var mappings = Array.isArray")));
@@ -311,19 +371,21 @@ assert(homeRoomInput &&
   homeRoomInput[0].indexOf('list="iisd-student-home-room-options"') !== -1,
   "Home Room must offer suggestions while retaining its editable text and saved field binding");
 var homeRoomOptions = /<datalist id="iisd-student-home-room-options">([\s\S]*?)<\/datalist>/.exec(fragment);
+var homeRoomSql = homeRoomOptions ? homeRoomOptions[1] : "";
+var compactHomeRoomSql = homeRoomSql.replace(/\s+/g, "");
 assert(homeRoomOptions &&
   /SELECT DISTINCT\s+t\.last_name TeacherLastName,/.test(homeRoomOptions[1]) &&
-  homeRoomOptions[1].indexOf("JOIN teachers t ON cc.teacherid = t.id") !== -1 &&
-  homeRoomOptions[1].indexOf("cc.dateleft > SYSDATE") !== -1 &&
-  homeRoomOptions[1].indexOf("cc.dateenrolled <= SYSDATE + 5") !== -1 &&
-  homeRoomOptions[1].indexOf("cc.studentid = ~(curstudid)") !== -1 &&
-  homeRoomOptions[1].indexOf("ORDER BY t.last_name") !== -1 &&
-  homeRoomOptions[1].indexOf("REPLACE(REPLACE(REPLACE(t.last_name, '&', '&amp;'), '<', '&lt;'), '>', '&gt;') TeacherLastNameHtml") !== -1 &&
-  homeRoomOptions[1].indexOf("<option>~(TeacherLastNameHtml)</option>") !== -1,
+  compactHomeRoomSql.indexOf("JOINteacherstONcc.teacherid=t.id") !== -1 &&
+  compactHomeRoomSql.indexOf("cc.dateleft>SYSDATE") !== -1 &&
+  compactHomeRoomSql.indexOf("cc.dateenrolled<=SYSDATE+5") !== -1 &&
+  compactHomeRoomSql.indexOf("cc.studentid=~(curstudid)") !== -1 &&
+  compactHomeRoomSql.indexOf("ORDERBYt.last_name") !== -1 &&
+  compactHomeRoomSql.indexOf("REPLACE(REPLACE(REPLACE(t.last_name,'&','&amp;'),'<','&lt;'),'>','&gt;')TeacherLastNameHtml") !== -1 &&
+  /<option>\s*~\(TeacherLastNameHtml\)\s*<\/option>/.test(homeRoomSql),
   "Home Room suggestions must use the current student's active/upcoming teachers and HTML-escaped names");
-assert(fragment.indexOf('href="/admin/iisd_configuration/iisd-configuration.css"') !== -1 &&
-  fragment.indexOf("iisd-configuration.css?") === -1,
-  "The student fragment must load the shared stylesheet without a version query");
+assert(fragment.indexOf("~[wc:iisd_configuration_styles]") !== -1 &&
+  fragment.indexOf("iisd-configuration.css") === -1,
+  "The student fragment must load the shared stylesheet through its wildcard");
 var districtEntryInput = /<input\b[^>]*id="iisd-student-district-entry"[^>]*>/.exec(fragment);
 assert(districtEntryInput &&
   districtEntryInput[0].indexOf('type="text"') !== -1 &&
@@ -490,7 +552,11 @@ function renderColumnGroups() {}
 function renderAdditional() {}
 function persistToField() { persistCount++; }
 config = makeDefaultConfig();
-assert(config.additionalFields.length === 2, "Optional catalog fields must not be enabled by default");
+assert(config.additionalFields.length === 8 &&
+  !config.additionalFields.some(function (mapping) {
+    return ["Nickname", "LearningSetting", "Pupil_Code", "BusNumberAM", "BusNumberPM",
+      "Graduation_Date", "Final_Class_Rank"].indexOf(mapping.field) !== -1;
+  }), "Optional catalog fields must not be enabled by default");
 renderExtensionCatalog();
 requestedFields.forEach(function (item) {
   var catalogIndex = studentFields.concat(extensionFields).map(function (field) { return field.field; }).indexOf(item.field);

@@ -34,11 +34,25 @@
       ]
     },
     {
+      "groupId": "group-ethnic-codes",
+      "label": "Ethnic Codes",
+      "headerMode": "existingId",
+      "headerRowId": "tr-headerrow-ethniccodes",
+      "members": [
+        { "fieldKey": "mapping:mapping-iisd-ethnic-indian" },
+        { "fieldKey": "mapping:mapping-iisd-ethnic-asian" },
+        { "fieldKey": "mapping:mapping-iisd-ethnic-black" },
+        { "fieldKey": "mapping:mapping-iisd-ethnic-pacific" },
+        { "fieldKey": "mapping:mapping-iisd-ethnic-white" },
+        { "fieldKey": "mapping:mapping-iisd-ethnic-hispanic" }
+      ]
+    },
+    {
       "groupId": "group-oldguardianship",
       "label": "Legacy Guardianship",
       "headerMode": "new",
       "members": [
-        { "fieldKey": "OldGuardianship", "rowIds": ["generalDemoPageTRFather", "generalDemoPageTRFatherDayPhone", "generalDemoPageTRFatherEmployer", "generalDemoPageTRFatherHomePhone", "generalDemoPageTRMother", "generalDemoPageTRMotherDayPhone", "generalDemoPageTRMotherEmployer", "generalDemoPageTRMotherHomePhone", "generalDemoPageTRGuardianship", "generalDemoPageTRGuardianEmail"] }
+        { "fieldKey": "OldGuardianship", "rowIds": ["generalDemoPageTRGuardianEmail", "generalDemoPageTRGuardianship", "generalDemoPageTRFather", "generalDemoPageTRFatherDayPhone", "generalDemoPageTRFatherEmployer", "generalDemoPageTRFatherHomePhone", "generalDemoPageTRMother", "generalDemoPageTRMotherDayPhone", "generalDemoPageTRMotherEmployer", "generalDemoPageTRMotherHomePhone"] }
       ]
     }
   ]

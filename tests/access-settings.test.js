@@ -55,6 +55,7 @@ function loadFunction(code, name) {
   return code.substring(start, index);
 }
 eval(loadFunction(settings, "getGroupRowOrderKey"));
+eval(loadFunction(settings, "getMappingOrderKey"));
 eval(loadFunction(settings, "parseGroupRowOrderKey"));
 eval(loadFunction(settings, "getFieldAccess"));
 eval(loadFunction(settings, "createAccessSelect"));
@@ -121,7 +122,6 @@ var defaults = [["Ethnicity", "Ethnicity"], ["email_addr", "Email"]];
 var saved;
 var JSON = { parse: function () { return saved; } };
 var $configField = { val: function () { return "saved"; } };
-function ensureRequiredExtensionMappings() {}
 function validMapping() { return true; }
 function validColumnGroup() { return true; }
 function makeDefaultConfig() { throw new Error("Unexpected default configuration"); }
@@ -135,11 +135,9 @@ saved = { order: ["email_addr"], columnGroups: [], additionalFields: [],
   readOnlyFields: ["sif_stateprid"], hiddenFields: ["status"] };
 normalized = readConfig();
 assert(normalized.order[0] === "email_addr" &&
-  normalized.order.indexOf("sif_stateprid") !== -1 &&
-  normalized.order.indexOf("homeschool") !== -1 &&
-  normalized.order.indexOf("status") !== -1 &&
+  normalized.order.length === 1 &&
   normalized.readOnlyFields[0] === "sif_stateprid" && normalized.hiddenFields[0] === "status",
-  "Existing faculty configurations must gain the requested teacher fields and retain their access settings");
+  "Existing faculty configurations must retain their order and access without adding newly released fields");
 defaults = testDefaults;
 saved = { hiddenFields: [race, race, "field-row:Ethnicity:bad id", "unknown"],
   readOnlyFields: ["email_addr"], order: [], columnGroups: [], additionalFields: [] };

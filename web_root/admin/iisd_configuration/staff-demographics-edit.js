@@ -13,6 +13,7 @@ require(["jquery"], function ($j) {
       }
 
       var config;
+      var hasSavedConfiguration = configValue.trim().length > 0;
       try {
         config = JSON.parse(configValue || "{}");
       } catch (error) {
@@ -21,45 +22,6 @@ require(["jquery"], function ($j) {
         return;
       }
 
-      // These controls are part of the faculty form contract, even for preferences saved
-      // before the mappings existed. Their names are still resolved by server-rendered templates.
-      var requiredExtensionMappings = [
-        {
-          orderId: "mapping-iisd-department",
-          label: "Department",
-          field: "Department",
-          source: "extension",
-          table: "U_IISD_Teachers"
-        },
-        {
-          orderId: "mapping-iisd-program",
-          label: "Program",
-          field: "Program",
-          source: "extension",
-          table: "U_IISD_Teachers"
-        },
-        {
-          orderId: "mapping-iisd-supervised-by",
-          label: "Supervised By",
-          field: "Supervised_By",
-          source: "extension",
-          table: "U_IISD_Teachers"
-        },
-        {
-          orderId: "mapping-iisd-mobile-phone",
-          label: "Mobile Phone",
-          field: "mobile_phone",
-          source: "extension",
-          table: "U_IISD_Teachers"
-        },
-        {
-          orderId: "mapping-iisd-mobile-carrier",
-          label: "Mobile Carrier",
-          field: "mobile_carrier",
-          source: "extension",
-          table: "U_IISD_Teachers"
-        }
-      ];
       if (!Array.isArray(config.additionalFields)) config.additionalFields = [];
       if (!Array.isArray(config.order)) config.order = [];
       // Older preferences stored each extendedTable dbTableName instead of the schema
@@ -72,21 +34,6 @@ require(["jquery"], function ($j) {
           mapping.table = "U_IISD_Teachers";
         }
       });
-      requiredExtensionMappings.forEach(function (required) {
-        // Match case-insensitively so legacy/manual preference casing does not create duplicates.
-        var existing = config.additionalFields.filter(function (mapping) {
-          return mapping && mapping.source === "extension" &&
-            typeof mapping.table === "string" && typeof mapping.field === "string" &&
-            mapping.table.toLowerCase() === required.table.toLowerCase() &&
-            mapping.field.toLowerCase() === required.field.toLowerCase();
-        })[0];
-        var mapping = existing || required;
-        if (!existing) config.additionalFields.push(mapping);
-        // Ensure required fields participate in ordering even if old preferences omit their keys.
-        var orderKey = "mapping:" + mapping.orderId;
-        if (config.order.indexOf(orderKey) === -1) config.order.push(orderKey);
-      });
-
       function styleFacultyGroup(rows, headers) {
         var visibleRows = rows.filter(function ($row) { return $row.css("display") !== "none"; });
         visibleRows.forEach(function ($row, rowIndex) {
@@ -113,22 +60,6 @@ require(["jquery"], function ($j) {
           console.warn("IISD Faculty Edit: default column-group configuration is invalid.");
           return;
         }
-        defaultsConfig.groups.forEach(function (group) {
-          if (!group || !Array.isArray(group.members)) return;
-          group.members.forEach(function (member) {
-            if (!member) return;
-            var required = requiredExtensionMappings.filter(function (entry) {
-              return member.fieldKey === "mapping:" + entry.orderId;
-            })[0];
-            if (!required) return;
-            var actual = config.additionalFields.filter(function (entry) {
-              return entry && entry.source === "extension" && typeof entry.table === "string" &&
-                typeof entry.field === "string" && entry.table.toLowerCase() === required.table.toLowerCase() &&
-                entry.field.toLowerCase() === required.field.toLowerCase();
-            })[0];
-            if (actual && actual.orderId) member.fieldKey = "mapping:" + actual.orderId;
-          });
-        });
         var groups = Array.isArray(config.columnGroups) ? config.columnGroups : [];
         var disabledGroups = Array.isArray(config.disabledDefaultGroups)
           ? config.disabledDefaultGroups
@@ -1032,8 +963,10 @@ require(["jquery"], function ($j) {
 
       // Load deployment defaults before resolving order keys so newly merged groups are visible.
       // Always apply the page changes: if the defaults request fails, saved configuration still works.
-      $j.getJSON("/admin/iisd_configuration/default-column-groups-staff-demographics.json?v=26.12.119")
-        .done(applyDeployedColumnGroups)
+      $j.getJSON("/admin/iisd_configuration/default-column-groups-staff-demographics.json?v=26.12.124")
+        .done(function (defaultsConfig) {
+          if (!hasSavedConfiguration) applyDeployedColumnGroups(defaultsConfig);
+        })
         .fail(function () {
           console.warn("IISD Faculty Edit: default column-group configuration could not be loaded.");
         })

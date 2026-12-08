@@ -20,6 +20,9 @@ function load(name) {
 eval(load("initializeAutocomplete"));
 eval(load("applyDeployedColumnGroups"));
 function assert(value, message) { if (!value) throw new Error(message); }
+assert(source.indexOf("requiredExtensionMappings") === -1 &&
+  source.indexOf("if (!hasSavedConfiguration) applyDeployedColumnGroups(defaultsConfig)") !== -1,
+  "Faculty runtime must not activate custom mappings or release groups for existing preferences");
 function node(tag, name, value) {
   var n = { tag: tag, tagName: tag.toUpperCase(), attrs: { name: name }, value: value || "", handlers: {}, attributes: [], validity: "", reports: 0 };
   n.setCustomValidity = function (message) { n.validity = message; };
@@ -234,16 +237,16 @@ runStudent(true, true, true);
 runStudent(false, true, false);
 runStudent(false, false, true);
 runStudent(false, true, true, true);
-var requiredExtensionMappings = [{ orderId: "mapping-iisd-mobile-phone", source: "extension",
-  table: "U_IISD_Teachers", field: "mobile_phone" }];
-config = { additionalFields: [{ orderId: "mapping-old-phone", source: "extension",
-  table: "U_IISD_Teachers", field: "mobile_phone" }], order: ["group:group-phone"],
-  columnGroups: [{ groupId: "group-phone", label: "Phone", headerMode: "new",
-    members: ["school_phone", "mapping:mapping-old-phone"], memberRowIds: {},
-    memberOrder: [{ fieldKey: "mapping:mapping-old-phone" }, { fieldKey: "school_phone" }] }] };
-applyDeployedColumnGroups({ groups: [{ groupId: "group-phone", label: "Phone", headerMode: "new",
-  members: [{ fieldKey: "school_phone" }, { fieldKey: "mapping:mapping-iisd-mobile-phone" }] }] });
-assert(config.columnGroups[0].members.length === 2 &&
-  config.columnGroups[0].memberOrder[0].fieldKey === "mapping:mapping-old-phone",
-  "Default merging must use legacy mapping IDs and preserve saved member order");
+config = { additionalFields: [], order: ["home_phone", "school_phone"],
+  columnGroups: [], disabledDefaultGroups: [] };
+var defaultGroupsPath = fso.BuildPath(root,
+  "web_root\\admin\\iisd_configuration\\default-column-groups-staff-demographics.json");
+var defaultGroups = eval("(" + fso.OpenTextFile(defaultGroupsPath, 1).ReadAll() + ")");
+applyDeployedColumnGroups(defaultGroups);
+var phoneGroup = config.columnGroups.filter(function (group) {
+  return group.groupId === "group-phone-numbers";
+})[0];
+assert(phoneGroup && phoneGroup.members.join(",") === "home_phone,school_phone" &&
+  config.order.indexOf("group:group-phone-numbers") !== -1,
+  "Faculty runtime default phone grouping must contain only the standard PowerSchool fields");
 WScript.Echo("Faculty and student CodeSet enforcement passed.");

@@ -93,65 +93,6 @@ require(["jquery"], function ($j) {
     }
   ];
 
-  // These CodeSet-backed fields must remain available, including for older saved preferences.
-  var requiredExtensionMappings = [
-    {
-      label: "Department",
-      field: "Department",
-      source: "extension",
-      table: "U_IISD_Teachers",
-      coreTable: "Users",
-      alternateCoreTable: "Teachers",
-      joinKey: "DCID",
-      writeBack: "",
-      orderId: "mapping-iisd-department"
-    },
-    {
-      label: "Program",
-      field: "Program",
-      source: "extension",
-      table: "U_IISD_Teachers",
-      coreTable: "Users",
-      alternateCoreTable: "Teachers",
-      joinKey: "DCID",
-      writeBack: "",
-      orderId: "mapping-iisd-program"
-    },
-    {
-      label: "Supervised By",
-      field: "Supervised_By",
-      source: "extension",
-      table: "U_IISD_Teachers",
-      coreTable: "SchoolStaff",
-      alternateCoreTable: "Teachers",
-      joinKey: "DCID",
-      writeBack: "",
-      orderId: "mapping-iisd-supervised-by"
-    },
-    {
-      label: "Mobile Phone",
-      field: "mobile_phone",
-      source: "extension",
-      table: "U_IISD_Teachers",
-      coreTable: "Users",
-      alternateCoreTable: "Teachers",
-      joinKey: "DCID",
-      writeBack: "",
-      orderId: "mapping-iisd-mobile-phone"
-    },
-    {
-      label: "Mobile Carrier",
-      field: "mobile_carrier",
-      source: "extension",
-      table: "U_IISD_Teachers",
-      coreTable: "Users",
-      alternateCoreTable: "Teachers",
-      joinKey: "DCID",
-      writeBack: "",
-      orderId: "mapping-iisd-mobile-carrier"
-    }
-  ];
-
   // Exit when this shared script is loaded outside its settings page.
   var $form = $j("#faculty-config-form");
   if (!$form.length) return;
@@ -165,6 +106,8 @@ require(["jquery"], function ($j) {
   var $status = $j("#config-status");
   if (!$configField.length || !$orderBody.length || !$groupsContainer.length || !$extraBody.length ||
     !$catalogBody.length || !$status.length) return;
+  var hasSavedConfiguration = $configField.val().trim().length > 0;
+  var releaseDefaultsLoaded = false;
   var config;
 
   function isSubmitButtonKey(key) {
@@ -172,52 +115,24 @@ require(["jquery"], function ($j) {
   }
 
   /**
-   * Create a fresh preference using standard field order and the required extension mappings.
-   * Copy each mapping so subsequent normalization cannot mutate the constant definitions above.
+   * Create a fresh preference using the standard faculty field order.
    */
   function makeDefaultConfig() {
-    var mappings = requiredExtensionMappings.map(function (mapping) {
-      var copy = {};
-      Object.keys(mapping).forEach(function (key) { copy[key] = mapping[key]; });
-      return copy;
-    });
     return {
       version: 1,
-      order: defaults.map(function (item) { return item[0]; }).concat(
-        mappings.map(getMappingOrderKey)
-      ),
+      order: defaults.map(function (item) { return item[0]; }),
       columnGroups: [],
       disabledDefaultGroups: [],
       readOnlyFields: [],
       hiddenFields: [],
-      additionalFields: mappings,
+      additionalFields: [],
       autocompleteSettings: {}
     };
   }
 
   /**
-   * Add required dropdown mappings when loading an existing preference.
-   * Compare table/field names case-insensitively to avoid adding duplicates from legacy casing.
-   */
-  function ensureRequiredExtensionMappings(mappings) {
-    requiredExtensionMappings.forEach(function (required) {
-      var existing = mappings.find(function (mapping) {
-        return mapping && mapping.source === "extension" &&
-          mapping.table.toLowerCase() === required.table.toLowerCase() &&
-          mapping.field.toLowerCase() === required.field.toLowerCase();
-      });
-      if (existing) {
-        return;
-      }
-      var copy = {};
-      Object.keys(required).forEach(function (key) { copy[key] = required[key]; });
-      mappings.push(copy);
-    });
-  }
-
-  /**
-   * Parse and normalize the saved preference into the shape used by this settings UI.
-   * Invalid entries are filtered, stable identifiers are repaired, and missing order keys appended.
+   * Parse and normalize the saved preference without adding fields introduced by later releases.
+   * Invalid entries are filtered, stable identifiers are repaired, and saved mapping/group keys retained.
    */
   function readConfig(strict) {
     if (!$configField.val().trim()) {
@@ -242,7 +157,6 @@ require(["jquery"], function ($j) {
           mapping.alternateCoreTable = schemaField.alternateCoreTable;
         }
       });
-      ensureRequiredExtensionMappings(additionalFields);
       additionalFields.forEach(function (mapping) {
         if (mapping.source !== "extension" || mapping.coreTable) return;
         var schemaField = extensionFields.filter(function (field) {
@@ -339,8 +253,11 @@ require(["jquery"], function ($j) {
           if (rowEntry) detachedFieldKeys[rowEntry.fieldKey] = true;
         });
       }
+      var savedMappingKeys = additionalFields.map(getMappingOrderKey);
       var validEntries = fieldKeys.filter(function (key) {
-        return !groupedFields[key] && !detachedFieldKeys[key];
+        return !groupedFields[key] && !detachedFieldKeys[key] &&
+          (Array.isArray(value.order) && value.order.indexOf(key) !== -1 ||
+            savedMappingKeys.indexOf(key) !== -1);
       });
       if (Array.isArray(value.order)) {
         value.order.forEach(function (key) {
@@ -354,7 +271,7 @@ require(["jquery"], function ($j) {
         });
       }
       columnGroups.forEach(function (group) { validEntries.push(getGroupOrderKey(group)); });
-      // Keep user order where valid, then append any known entries absent from older preferences.
+      // Keep saved order where valid and retain stored mappings/groups that lack an order key.
       var validOrder = [];
       if (Array.isArray(value.order)) {
         value.order.forEach(function (name) {
@@ -574,7 +491,7 @@ require(["jquery"], function ($j) {
           group.memberOrder.push({ fieldKey: fieldKey });
         }
       });
-      if (deployedGroup.headerRowId) group.headerRowId = deployedGroup.headerRowId;
+      group.headerRowId = deployedGroup.headerRowId || "";
       // Replace grouped members with the group at the earliest prior position, or append if new.
       var memberOrderIndexes = members.map(function (member) {
         return targetConfig.order.indexOf(member);
@@ -1383,14 +1300,29 @@ require(["jquery"], function ($j) {
   }
   $j("#add-submit-button").on("click", addSubmitButton);
 
+  $j("#reset-config").on("click", function () {
+    if (!releaseDefaultsLoaded) {
+      $status.text("Release defaults are unavailable; the configuration was not reset.");
+      return;
+    }
+    if (!window.confirm("Reset the faculty field configuration to this release's defaults and save it?")) return;
+    config = makeDefaultConfig();
+    mergeDeployedColumnGroups(config);
+    renderColumnGroups();
+    renderOrder();
+    renderAdditional();
+    persistToField();
+    $form.trigger("submit");
+  });
+
   // Persist one final snapshot on submit, even if the last interaction did not trigger a render.
   $form.on("submit", function () {
     persistToField();
   });
 
-  // Load saved settings first, then merge deployed groups before rendering either UI.
+  // Only an empty preference receives defaults automatically; saved preferences change on explicit reset.
   config = readConfig();
-  $j.getJSON("/admin/iisd_configuration/default-column-groups-staff-demographics.json?v=26.12.119")
+  $j.getJSON("/admin/iisd_configuration/default-column-groups-staff-demographics.json?v=26.12.124")
     .done(function (defaultsConfig) {
       // Validate the fetched defaults independently; a malformed optional file should not
       // invalidate the administrator's saved field order or mappings.
@@ -1421,22 +1353,11 @@ require(["jquery"], function ($j) {
                 return typeof rowId === "string" &&
                   /^[A-Za-z][A-Za-z0-9_-]{0,79}$/.test(rowId);
               });
-              deployedColumnGroups.forEach(function (group) {
-                group.members.forEach(function (member) {
-                  var required = requiredExtensionMappings.filter(function (entry) {
-                    return member.fieldKey === getMappingOrderKey(entry);
-                  })[0];
-                  if (!required) return;
-                  var actual = config.additionalFields.filter(function (entry) {
-                    return entry.source === "extension" && entry.table.toLowerCase() === required.table.toLowerCase() &&
-                      entry.field.toLowerCase() === required.field.toLowerCase();
-                  })[0];
-                  if (actual) member.fieldKey = getMappingOrderKey(actual);
-                });
-              });
           });
       });
-      mergeDeployedColumnGroups(config);
+      if (!hasSavedConfiguration) mergeDeployedColumnGroups(config);
+      releaseDefaultsLoaded = true;
+      $j("#reset-config").prop("disabled", false);
     })
     .fail(function () {
       // Saved configuration remains usable when the optional deployment defaults are unavailable.
@@ -1464,7 +1385,6 @@ require(["jquery"], function ($j) {
         },
         applyConfig: function (value) {
           config = value;
-          mergeDeployedColumnGroups(config);
           renderColumnGroups();
           renderOrder();
           renderAdditional();

@@ -26,7 +26,6 @@ eval(load("isSubmitButtonKey"));
 eval(load("getOrderableField"));
 eval(load("renderOrder"));
 eval(load("renderColumnGroups"));
-eval(load("ensureRequiredExtensionMappings"));
 eval(load("readConfig").replace('} catch (error) {', '} catch (error) { throw error;'));
 eval(load("validMapping"));
 eval(load("validColumnGroup"));
@@ -132,6 +131,34 @@ catalogButton.handlers.click();
 assert(config.additionalFields.length === 1 && catalogStatus.indexOf("already") !== -1,
   "The extension catalog must still reject duplicate mappings");
 
+eval(source.substring(source.indexOf("var defaults = ["), source.indexOf("// Catalog entries")));
+eval(load("makeDefaultConfig"));
+eval(load("getGroupById"));
+eval(load("getGroupedFieldKeys"));
+eval(load("mergeDeployedColumnGroups"));
+var groupDefaultsPath = fso.BuildPath(root,
+  "web_root\\admin\\iisd_configuration\\default-column-groups-staff-demographics.json");
+var deployedColumnGroups = eval("(" + fso.OpenTextFile(groupDefaultsPath, 1).ReadAll() + ")").groups;
+config = makeDefaultConfig();
+mergeDeployedColumnGroups(config);
+assert(config.order.join(",") ===
+  "Last_Name,preferredname,email_addr,title,gender,group:group-ethnicity,teachernumber,sif_stateprid," +
+  "homeroom,homeschool,lunch_id,group:group-phone-numbers,group:group-address,ssn,dob,StaffStatus,status" &&
+  config.additionalFields.length === 0,
+  "Faculty defaults must match the supplied PowerSchool field order without adding custom mappings");
+assert(config.columnGroups.map(function (group) { return group.groupId; }).join(",") ===
+  "group-ethnicity,group-address,group-phone-numbers" &&
+  config.columnGroups[0].label === "Federal Ethnicity and Race" &&
+  config.columnGroups[0].headerMode === "existing" &&
+  config.columnGroups[0].memberOrder.map(function (member) { return member.rowId; }).join(",") ===
+    "TRFedEthnicity,TRRace,TREthnicity" &&
+  config.columnGroups[1].label === "Address" &&
+  config.columnGroups[1].members.join(",") === "street,city" &&
+  config.columnGroups[2].label === "Phone Numbers" &&
+  config.columnGroups[2].members.join(",") === "home_phone,school_phone" &&
+  config.columnGroups.every(function (group) { return group.headerRowId === ""; }),
+  "Faculty default groups must match the supplied PowerSchool configuration");
+
 source = fso.OpenTextFile(fso.BuildPath(root, "web_root\\admin\\iisd_configuration\\config-student-demographics.js"), 1).ReadAll();
 eval(load("getCodesetKey"));
 eval(load("createFreeFormCell"));
@@ -139,6 +166,7 @@ eval(load("getOrderableFields"));
 eval(load("getOrderableField"));
 eval(load("renderOrder"));
 eval(load("renderColumnGroups"));
+var legalNameEnabled = true, originalContactTypesDisabled = false;
 var countryKey = "mapping:mapping-country";
 config = { order: [countryKey], readOnlyFields: [], hiddenFields: [], autocompleteSettings: {},
   additionalFields: [{ source: "extension", table: "s_mi_stu_gc_x", field: "immCountryOfBirth",

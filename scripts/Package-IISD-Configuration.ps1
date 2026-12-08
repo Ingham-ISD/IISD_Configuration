@@ -106,7 +106,7 @@ try {
             "web_root/admin/iisd_configuration/default-column-groups-staff-demographics.json",
             "web_root/admin/iisd_configuration/config-staff-demographics.js",
             "web_root/admin/iisd_configuration/staff-demographics-edit.js",
-            "web_root/admin/iisd_configuration/iisd-configuration.css",
+            "web_root/wildcards/iisd_configuration_styles.txt",
             "web_root/admin/iisd_configuration/settings_student_demographics.html",
             "web_root/admin/iisd_configuration/config-student-demographics.js",
             "web_root/admin/iisd_configuration/student-demographics-edit.js",

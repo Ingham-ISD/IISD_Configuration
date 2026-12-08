@@ -39,12 +39,6 @@
         },
         {
           "fieldKey": "school_phone"
-        },
-        {
-          "fieldKey": "mapping:mapping-iisd-mobile-phone"
-        },
-        {
-          "fieldKey": "mapping:mapping-iisd-mobile-carrier"
         }
       ]
     }

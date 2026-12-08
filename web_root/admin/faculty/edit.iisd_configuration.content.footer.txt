@@ -3,7 +3,7 @@
 <textarea id="iisd-faculty-code-sets-dept" hidden>~[x:codesetoptions;codetype=IISD Faculty Dept;includeblank;value=~([Users.U_IISD_Teachers]Department)]</textarea>
 <textarea id="iisd-faculty-code-sets-program" hidden>~[x:codesetoptions;codetype=IISD Faculty Program;includeblank;value=~([Users.U_IISD_Teachers]Program)]</textarea>
 <textarea id="iisd-faculty-code-sets-sprvsr" hidden>~[x:codesetoptions;codetype=IISD Faculty Sprvsr;includeblank;value=~([SchoolStaff.U_IISD_Teachers]Supervised_By)]</textarea>
-<link rel="stylesheet" href="/admin/iisd_configuration/iisd-configuration.css">
+~[wc:iisd_configuration_styles]
 <table id="iisd-faculty-extension-templates" style="display:none"><tbody>
     <tr id="iisdExtension_u_iisd_teachers_department">
       <td class="bold" title="[Users.U_IISD_Teachers]Department">~[text:iisd_configuration.extension.department]</td>
@@ -38,7 +38,7 @@
       <td><input type="text" name="[Users.U_IISD_Teachers]mobile_phone" value="~([Users.U_IISD_Teachers]mobile_phone)"></td>
     </tr>
 </tbody></table>
-<script src="/admin/iisd_configuration/staff-demographics-edit.js?v=26.12.119"></script>
+<script src="/admin/iisd_configuration/staff-demographics-edit.js?v=26.12.124"></script>
 
 <script>
   $j(function () {

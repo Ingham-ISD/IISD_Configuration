@@ -4,7 +4,9 @@ require(["jquery"], function ($j) {
 
   // Wait for the page DOM, then briefly defer work so PowerSchool's dynamic form is ready.
   $j(function () {
-    $j("#iisd-student-oper-isdesa, #iisd-student-resident-county, #iisd-student-resident-membership").each(function () {
+    $j("#iisd-student-oper-isdesa, #iisd-student-resident-county, #iisd-student-resident-membership, " +
+      "#iisd-student-learning-setting, #iisd-student-pupil-code, #def-ethnicIndian, #def-ethnicAsian, " +
+      "#def-ethnicBlack, #def-ethnicPacific, #def-ethnicWhite, #def-ethnicHispanic").each(function () {
       var $select = $j(this);
       $select.val($j.trim($select.attr("data-current") || ""));
     });
@@ -18,6 +20,7 @@ require(["jquery"], function ($j) {
       }
 
       var config;
+      var hasSavedConfiguration = configValue.trim().length > 0;
       try {
         config = JSON.parse(configValue || "{}");
         if (!config || typeof config !== "object" || Array.isArray(config)) {
@@ -44,41 +47,66 @@ require(["jquery"], function ($j) {
           field: "Personal_Email",
           source: "extension",
           table: "U_IISD_Students"
+        },
+        {
+          orderId: "mapping-iisd-ethnic-indian",
+          label: "American Indian or Alaska Native",
+          field: "ethnicIndian",
+          source: "extension",
+          table: "S_MI_STU_GC_X"
+        },
+        {
+          orderId: "mapping-iisd-ethnic-asian",
+          label: "Asian",
+          field: "ethnicAsian",
+          source: "extension",
+          table: "S_MI_STU_GC_X"
+        },
+        {
+          orderId: "mapping-iisd-ethnic-black",
+          label: "Black or African-American",
+          field: "ethnicBlack",
+          source: "extension",
+          table: "S_MI_STU_GC_X"
+        },
+        {
+          orderId: "mapping-iisd-ethnic-pacific",
+          label: "Native Hawaiian or Other Pacific Islander",
+          field: "ethnicPacific",
+          source: "extension",
+          table: "S_MI_STU_GC_X"
+        },
+        {
+          orderId: "mapping-iisd-ethnic-white",
+          label: "White",
+          field: "ethnicWhite",
+          source: "extension",
+          table: "S_MI_STU_GC_X"
+        },
+        {
+          orderId: "mapping-iisd-ethnic-hispanic",
+          label: "Hispanic or Latino",
+          field: "ethnicHispanic",
+          source: "extension",
+          table: "S_MI_STU_GC_X"
         }
       ];
       if (!Array.isArray(config.additionalFields)) config.additionalFields = [];
-      if (!Array.isArray(config.order)) config.order = [
+      if (!Array.isArray(config.order)) config.order = hasSavedConfiguration ? [] : [
         "Name", "LegalName", "HomeAddress", "MailingAddress", "PhoneNumbers", "Age", "AggMembership",
         "Neighborhood", "dob", "Ethnicity", "gender", "GradeLevel", "GradYear",
         "PreviousStudentId", "ssn", "StudentNumber", "OldGuardianship"
       ];
-      function ensureLegalNameInOrder(order, groups) {
-        if (order.indexOf("LegalName") !== -1 || order.some(function (key) {
-          return typeof key === "string" && key.indexOf("field-row:LegalName:") === 0;
-        }) || groups.some(function (group) {
-          return group && Array.isArray(group.members) && group.members.indexOf("LegalName") !== -1;
-        })) return;
-
-        var nameIndex = order.indexOf("Name");
-        if (nameIndex === -1) {
-          groups.some(function (group) {
-            if (!group || !Array.isArray(group.members) || group.members.indexOf("Name") === -1) return false;
-            nameIndex = order.indexOf("group:" + group.groupId);
-            return nameIndex !== -1;
-          });
-        }
-        if (nameIndex === -1) {
-          for (var index = 0; index < order.length; index += 1) {
-            if (typeof order[index] === "string" && order[index].indexOf("field-row:Name:") === 0) {
-              nameIndex = index;
-              break;
-            }
-          }
-        }
-        order.splice(nameIndex === -1 ? order.length : nameIndex + 1, 0, "LegalName");
+      if (!hasSavedConfiguration) {
+        config.columnGroups = [];
+        config.disabledDefaultGroups = [];
+        config.readOnlyFields = [];
+        config.hiddenFields = requiredExtensionMappings.map(function (mapping) {
+          return "mapping:" + mapping.orderId;
+        });
+        config.autocompleteSettings = {};
       }
-      ensureLegalNameInOrder(config.order, Array.isArray(config.columnGroups) ? config.columnGroups : []);
-      requiredExtensionMappings.forEach(function (required) {
+      if (!hasSavedConfiguration) requiredExtensionMappings.forEach(function (required) {
         // Match case-insensitively so legacy/manual preference casing does not create duplicates.
         var existing = config.additionalFields.filter(function (mapping) {
           return mapping && mapping.source === "extension" &&
@@ -412,6 +440,16 @@ require(["jquery"], function ($j) {
         } else if (mappings.length) {
           console.warn("IISD Student Edit: could not find a student form table for configured mappings.");
         }
+        var configuredGroups = Array.isArray(config.columnGroups) ? config.columnGroups : [];
+        configuredGroups.forEach(function (group) {
+          if (!group || group.headerMode !== "existingId" ||
+            typeof group.headerRowId !== "string" ||
+            !/^[A-Za-z][A-Za-z0-9_-]{0,79}$/.test(group.headerRowId)) return;
+          var $header = $j("#" + group.headerRowId).filter("tr").first();
+          if ($header.length && $header.closest("#iisd-student-extension-templates").length) {
+            $studentTableBody.append($header.detach());
+          }
+        });
         // Remove unused source rows after configured rows have been moved into the form.
         $j("#iisd-student-extension-templates").remove();
 
@@ -932,8 +970,10 @@ require(["jquery"], function ($j) {
 
       // Load deployment defaults before resolving order keys so newly merged groups are visible.
       // Always apply the page changes: if the defaults request fails, saved configuration still works.
-      $j.getJSON("/admin/iisd_configuration/default-column-groups-student-demographics.json?v=26.12.119")
-        .done(applyDeployedColumnGroups)
+      $j.getJSON("/admin/iisd_configuration/default-column-groups-student-demographics.json?v=26.12.124")
+        .done(function (defaultsConfig) {
+          if (!hasSavedConfiguration) applyDeployedColumnGroups(defaultsConfig);
+        })
         .fail(function () {
           console.warn("IISD Student Edit: default column-group configuration could not be loaded.");
         })
