@@ -33,7 +33,7 @@ require(["jquery"], function ($j) {
       }
 
       // These extension fields are included even when no preference has been saved.
-      var requiredExtensionMappings = [
+      var defaultExtensionMappings = [
         {
           orderId: "mapping-iisd-school-email",
           label: "School Email",
@@ -112,20 +112,20 @@ require(["jquery"], function ($j) {
         config.columnGroups = [];
         config.disabledDefaultGroups = [];
         config.readOnlyFields = [];
-        config.hiddenFields = requiredExtensionMappings.map(function (mapping) {
+        config.hiddenFields = defaultExtensionMappings.map(function (mapping) {
           return "mapping:" + mapping.orderId;
         });
         config.autocompleteSettings = {};
       }
-      if (!hasSavedConfiguration) requiredExtensionMappings.forEach(function (required) {
+      if (!hasSavedConfiguration) defaultExtensionMappings.forEach(function (defaultMapping) {
         // Match case-insensitively so legacy/manual preference casing does not create duplicates.
         var existing = config.additionalFields.filter(function (mapping) {
           return mapping && mapping.source === "extension" &&
             typeof mapping.table === "string" && typeof mapping.field === "string" &&
-            mapping.table.toLowerCase() === required.table.toLowerCase() &&
-            mapping.field.toLowerCase() === required.field.toLowerCase();
+            mapping.table.toLowerCase() === defaultMapping.table.toLowerCase() &&
+            mapping.field.toLowerCase() === defaultMapping.field.toLowerCase();
         })[0];
-        var mapping = existing || required;
+        var mapping = existing || defaultMapping;
         if (!existing) config.additionalFields.push(mapping);
         // Ensure required fields participate in ordering even if old preferences omit their keys.
         var orderKey = "mapping:" + mapping.orderId;
@@ -167,14 +167,14 @@ require(["jquery"], function ($j) {
           if (!group || !Array.isArray(group.members)) return;
           group.members.forEach(function (member) {
             if (!member) return;
-            var required = requiredExtensionMappings.filter(function (entry) {
+            var defaultMapping = defaultExtensionMappings.filter(function (entry) {
               return member.fieldKey === "mapping:" + entry.orderId;
             })[0];
-            if (!required) return;
+            if (!defaultMapping) return;
             var actual = config.additionalFields.filter(function (entry) {
               return entry && entry.source === "extension" && typeof entry.table === "string" &&
-                typeof entry.field === "string" && entry.table.toLowerCase() === required.table.toLowerCase() &&
-                entry.field.toLowerCase() === required.field.toLowerCase();
+                typeof entry.field === "string" && entry.table.toLowerCase() === defaultMapping.table.toLowerCase() &&
+                entry.field.toLowerCase() === defaultMapping.field.toLowerCase();
             })[0];
             if (actual && actual.orderId) member.fieldKey = "mapping:" + actual.orderId;
           });
@@ -372,7 +372,9 @@ require(["jquery"], function ($j) {
 
         function getStudentMappingRow(mapping) {
           var fieldName = mapping.field.toLowerCase();
-          var $template = $j("#iisdStudent_" + fieldName).filter("tr").first();
+          var templateFieldName = fieldName === "balance1" ? "lunchbalance" :
+            (fieldName === "attendance_letter" ? "attendancelettersent" : fieldName);
+          var $template = $j("#iisdStudent_" + templateFieldName).filter("tr").first();
           var $existing = $studentTable.find("input, select, textarea").filter(function () {
             var $control = $j(this);
             var controlName = ($control.attr("name") || "").toLowerCase();
@@ -988,7 +990,7 @@ require(["jquery"], function ($j) {
 
       // Load deployment defaults before resolving order keys so newly merged groups are visible.
       // Always apply the page changes: if the defaults request fails, saved configuration still works.
-      $j.getJSON("/admin/iisd_configuration/default-column-groups-student-demographics.json?v=26.12.128")
+      $j.getJSON("/admin/iisd_configuration/default-column-groups-student-demographics.json?v=26.12.133")
         .done(function (defaultsConfig) {
           if (!hasSavedConfiguration) applyDeployedColumnGroups(defaultsConfig);
         })

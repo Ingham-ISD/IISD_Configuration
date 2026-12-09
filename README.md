@@ -11,6 +11,7 @@ PowerSchool SIS plugin package for configurable field ordering on the faculty cr
 - `web_root/admin/faculty/new.iisd_configuration.content.footer.txt` and `edit.iisd_configuration.content.footer.txt` are the faculty page fragments.
 - `web_root/admin/iisd_configuration/settings_student_demographics.html`, `config-student-demographics.js`, and `default-column-groups-student-demographics.json` configure student demographics.
 - `web_root/admin/students/generaldemographics.iisd_configuration.content.footer.txt` and `web_root/admin/iisd_configuration/student-demographics-edit.js` apply the student settings on the general demographics edit page.
+- `web_root/admin/students/district/home.iisd_configuration.content.footer.txt` applies the fixed ACT layout on the student district home page, independently of demographic settings.
 - `MessageKeys/iisd_configuration.US_en.properties` supplies default English labels. Page-catalog titles in `pagecataloging/iisdConfiguration.json` use the MessageKey alone; extension fields in faculty fragments use PowerSchool `~[text:key]` tokens. Add translated locale files alongside it as needed.
 - `user_schema_root/U_IISD_Teachers.xml` defines the IISD extension fields listed in the settings page catalog.
 - `user_schema_root/U_IISD_Students.xml` declares the student School Email and Personal Email extension fields.
@@ -41,7 +42,9 @@ Related-table mappings are stored but are not queried or written by the fragment
 
 Test the fragments in a non-production PowerSchool 25+ instance before deployment. Faculty page markup and accepted field names can vary by version and district customizations.
 
-The student edit page uses a separate `iisd_student_demographics_config` preference. School Email and Personal Email are automatically included as extension mappings, and student demographics has no CodeSets. Student group defaults and row IDs are defined in `default-column-groups-student-demographics.json`. Test ordering, access settings, and extension-field persistence on the student edit page in a non-production SIS; hiding and client-side read-only controls are not security restrictions.
+The student district home footer places ACT Writing beside LEP Exit Date, ACT Composite beside ESL Placement, and ACT Date on the following row. Hidden reference inputs use the same field bindings as the native controls so PowerSchool renders their names together. At runtime, the footer reads those generated names and removes the references before matching the native inputs, preventing duplicate reference values from being submitted. It moves the native Composite and Date cells before appending the server-rendered ACT Writing label/input cells, preserving the existing controls and saved values. This fixed layout requires four-cell native rows and is independent of the student demographics preference. Run `cscript //nologo tests\district-home.test.js` for reference lookup and DOM layout regression tests; verify rendering and saved ACT values in a non-production SIS.
+
+The student edit page uses a separate `iisd_student_demographics_config` preference. School Email, Personal Email, and the six Ethnic Code mappings are included in fresh and reset configurations and can be removed from saved configurations. Student demographics has no CodeSets. Student group defaults and row IDs are defined in `default-column-groups-student-demographics.json`. Test ordering, access settings, and extension-field persistence on the student edit page in a non-production SIS; hiding and client-side read-only controls are not security restrictions.
 
 ## License
 

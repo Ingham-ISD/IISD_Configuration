@@ -112,6 +112,7 @@ try {
             "web_root/admin/iisd_configuration/student-demographics-edit.js",
             "web_root/admin/iisd_configuration/default-column-groups-student-demographics.json",
             "web_root/admin/students/generaldemographics.iisd_configuration.content.footer.txt",
+            "web_root/admin/students/district/home.iisd_configuration.content.footer.txt",
             "web_root/admin/faculty/edit.iisd_configuration.content.footer.txt",
             "web_root/admin/faculty/new.iisd_configuration.content.footer.txt"
         )

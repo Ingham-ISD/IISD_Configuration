@@ -29,7 +29,9 @@ require(["jquery"], function ($j) {
     { label: "District Entry Date", field: "districtentrydate", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
     { label: "District of Residence", field: "districtOfResidence", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
     { label: "Student Web ID", field: "student_web_id", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Lunch Status", field: "lunchstatus", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" }
+    { label: "Lunch Status", field: "lunchstatus", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
+    { label: "Current Balance", field: "balance1", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
+    { label: "Attendance Letter Sent", field: "attendance_letter", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" }
   ];
 
   var michiganGeneralStudentFields = ["districtentrydate"];
@@ -79,8 +81,8 @@ require(["jquery"], function ($j) {
     { label: "Hispanic or Latino", field: "ethnicHispanic", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" }
   ];
 
-  // Required extension mappings are included automatically.
-  var requiredExtensionMappings = [
+  // These extension mappings are included in fresh and reset configurations.
+  var defaultExtensionMappings = [
     {
       label: "School Email",
       field: "School_Email",
@@ -215,11 +217,11 @@ require(["jquery"], function ($j) {
   }
 
   /**
-   * Create a fresh preference using standard field order and the required extension mappings.
+   * Create a fresh preference using standard field order and the release extension mappings.
    * Copy each mapping so subsequent normalization cannot mutate the constant definitions above.
    */
   function makeDefaultConfig() {
-    var mappings = requiredExtensionMappings.map(function (mapping) {
+    var mappings = defaultExtensionMappings.map(function (mapping) {
       var copy = {};
       Object.keys(mapping).forEach(function (key) { copy[key] = mapping[key]; });
       return copy;
@@ -1405,10 +1407,6 @@ require(["jquery"], function ($j) {
       var $remove = $j("<button>")
         .attr("type", "button")
         .text("Remove")
-        .prop("disabled", requiredExtensionMappings.some(function (required) {
-          return field.source === "extension" && field.table.toLowerCase() === required.table.toLowerCase() &&
-            field.field.toLowerCase() === required.field.toLowerCase();
-        }))
         .on("click", function () {
           var removed = config.additionalFields[index];
           var removedOrderKey = getMappingOrderKey(removed);
@@ -1570,7 +1568,7 @@ require(["jquery"], function ($j) {
 
   // Only an empty preference receives defaults automatically; saved preferences change on explicit reset.
   config = readConfig();
-  $j.getJSON("/admin/iisd_configuration/default-column-groups-student-demographics.json?v=26.12.128")
+  $j.getJSON("/admin/iisd_configuration/default-column-groups-student-demographics.json?v=26.12.133")
     .done(function (defaultsConfig) {
       // Validate the fetched defaults independently; a malformed optional file should not
       // invalidate the administrator's saved field order or mappings.
@@ -1603,13 +1601,13 @@ require(["jquery"], function ($j) {
               });
               deployedColumnGroups.forEach(function (group) {
                 group.members.forEach(function (member) {
-                  var required = requiredExtensionMappings.filter(function (entry) {
+                  var defaultMapping = defaultExtensionMappings.filter(function (entry) {
                     return member.fieldKey === getMappingOrderKey(entry);
                   })[0];
-                  if (!required) return;
+                  if (!defaultMapping) return;
                   var actual = config.additionalFields.filter(function (entry) {
-                    return entry.source === "extension" && entry.table.toLowerCase() === required.table.toLowerCase() &&
-                      entry.field.toLowerCase() === required.field.toLowerCase();
+                    return entry.source === "extension" && entry.table.toLowerCase() === defaultMapping.table.toLowerCase() &&
+                      entry.field.toLowerCase() === defaultMapping.field.toLowerCase();
                   })[0];
                   if (actual) member.fieldKey = getMappingOrderKey(actual);
                 });

@@ -313,24 +313,34 @@
           <option value="FDC">~[text:psx.html.admin_students.lunch.freedc,param:(FDC)]</option>
           <option value="RDC">~[text:psx.html.admin_students.lunch.reduceddc,param:(RDC)]</option>
         </select>
-        <span style="margin-left: 1em"><strong>~[text:psx.html.admin_students.lunch.current_balance]</strong>
-          $~(balance1)</span>
-        <label style="margin-left: 2em">
-          <strong>~[text:iisd_configuration.extension.attendance_letter_sent]</strong>
-          <select name="[01]attendance_letter">
-            <option></option>
-            <option value="0">0</option>
-            <option value="1">1</option>
-            <option value="2">2</option>
-            <option value="3">3</option>
-            <option value="4">4</option>
-            <option value="5">5</option>
-            <option value="6">6</option>
-            <option value="7">7</option>
-            <option value="8">8</option>
-            <option value="9">9</option>
-          </select>
-        </label>
+      </td>
+    </tr>
+    <tr id="iisdStudent_lunchbalance">
+      <td class="bold">
+        ~[text:psx.html.admin_students.lunch.current_balance]
+      </td>
+      <td>
+        $~(balance1)
+      </td>
+    </tr>
+    <tr id="iisdStudent_attendancelettersent">
+      <td class="bold">
+        ~[text:iisd_configuration.extension.attendance_letter_sent]
+      </td>
+      <td>
+        <select name="[01]attendance_letter">
+          <option></option>
+          <option value="0">0</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+          <option value="6">6</option>
+          <option value="7">7</option>
+          <option value="8">8</option>
+          <option value="9">9</option>
+        </select>
       </td>
     </tr>
     <tr id="iisdExtension_u_iisd_students_learningsetting">
@@ -502,7 +512,7 @@
     </tr>
   </tbody>
 </table>
-<script src="/admin/iisd_configuration/student-demographics-edit.js?v=26.12.128"></script>
+<script src="/admin/iisd_configuration/student-demographics-edit.js?v=26.12.133"></script>
 
 
 <script>

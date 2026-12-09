@@ -1,0 +1,91 @@
+<table id="iisd-district-act-row-template" style="display:none">
+  <tbody>
+    <tr>
+      <td>
+        <input id="iisd-district-lep-exit-reference" type="hidden" name="[01]LEP_exit_date">
+        <input id="iisd-district-act-composite-reference" type="hidden" name="[01]ACT_composite">
+        <input id="iisd-district-esl-placement-reference" type="hidden" name="[01]ESL_placement">
+        <input id="iisd-district-act-date-reference" type="hidden" name="[01]ACT_date">
+      </td>
+      <td></td>
+      <td></td>
+      <td></td>
+    </tr>
+    <tr>
+      <td></td>
+      <td></td>
+      <td id="iisd-district-act-writing-label" class="bold">
+        ~[text:iisd_configuration.extension.actwritinglabel]
+      </td>
+      <td id="iisd-district-act-writing">
+        <input type="text" name="[01]ACT_writing" value="~([01]ACT_writing)" size="3">
+      </td>
+    </tr>
+    <tr id="iisd-district-act-date-row">
+      <td>&nbsp;</td>
+      <td></td>
+      <td></td>
+      <td></td>
+    </tr>
+  </tbody>
+</table>
+
+<script>
+  $j(function () {
+    function findNativeInput(referenceId) {
+      var $reference = $j("#" + referenceId);
+      var name = $reference.attr("name");
+      // Remove the reference before matching so it cannot be selected or submitted.
+      $reference.remove();
+      return $j("input").filter(function () {
+        return !!name && this.name === name;
+      });
+    }
+
+    var $lepExit = findNativeInput("iisd-district-lep-exit-reference");
+    var $composite = findNativeInput("iisd-district-act-composite-reference");
+    var $eslPlacement = findNativeInput("iisd-district-esl-placement-reference");
+    var $actDate = findNativeInput("iisd-district-act-date-reference");
+    var $dateTemplateRow = $j("#iisd-district-act-date-row");
+
+    if ($lepExit.length !== 1 || $composite.length !== 1 ||
+      $eslPlacement.length !== 1 || $actDate.length !== 1 || $dateTemplateRow.length !== 1) {
+      console.warn("IISD district home: expected ACT and LEP fields were not found exactly once.");
+      return;
+    }
+
+    var $lepRow = $lepExit.closest("tr");
+    var $compositeRow = $composite.closest("tr");
+    var $eslRow = $eslPlacement.closest("tr");
+    var $actDateRow = $actDate.closest("tr");
+
+    if ($lepRow.attr("data-iisd-act-layout") === "true") return;
+    if (!$lepRow.length || !$eslRow.length || !$lepRow.is($compositeRow) ||
+      !$eslRow.is($actDateRow) || $lepRow.children("td").length !== 4 ||
+      $eslRow.children("td").length !== 4 || $dateTemplateRow.children("td").length !== 4) {
+      console.warn("IISD district home: ACT and LEP fields were not in the expected rows.");
+      
+        console.warn($lepRow.children("td").length);
+        console.warn($eslRow.children("td").length);
+        console.warn( $dateTemplateRow.children("td").length);
+      return;
+    }
+
+    var $compositeLabelCell = $composite.closest("td").prev();
+    var $compositeInputCell = $composite.closest("td");
+    var $actDateLabelCell = $actDate.closest("td").prev();
+    var $actDateInputCell = $actDate.closest("td");
+
+    $eslRow.children("td").eq(2).replaceWith($compositeLabelCell.detach());
+    $eslRow.children("td").eq(3).replaceWith($compositeInputCell.detach());
+
+    $dateTemplateRow.children("td").eq(2).replaceWith($actDateLabelCell.detach());
+    $dateTemplateRow.children("td").eq(3).replaceWith($actDateInputCell.detach());
+    $dateTemplateRow.detach().insertAfter($eslRow);
+
+    $lepRow.append($j("#iisd-district-act-writing-label").detach());
+    $lepRow.append($j("#iisd-district-act-writing").detach());
+
+    $lepRow.attr("data-iisd-act-layout", "true");
+  });
+</script>

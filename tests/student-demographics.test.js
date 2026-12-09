@@ -143,13 +143,13 @@ assert(config.order[15] === "mapping:mapping-iisd-home-room" &&
   config.additionalFields.filter(function (mapping) {
     return mapping.table === "S_MI_STU_GC_X" && mapping.field.indexOf("ethnic") === 0;
   }).length === 6,
-  "Required extension fields and Home Room must be included in the initial order without a standalone Neighborhood row");
+  "Release-default extension fields and Home Room must be included in the initial order without a standalone Neighborhood row");
 assert(config.hiddenFields.join(",") === config.additionalFields.filter(function (mapping) {
   return mapping.source === "extension";
 }).map(getMappingOrderKey).join(","),
-  "All required student extension mappings must start hidden, matching the supplied PowerSchool defaults");
-assert(runtime.indexOf("config.hiddenFields = requiredExtensionMappings.map(function (mapping)") !== -1,
-  "An empty runtime preference must hide the same required mappings as the settings defaults");
+  "All release-default student extension mappings must start hidden, matching the supplied PowerSchool defaults");
+assert(runtime.indexOf("config.hiddenFields = defaultExtensionMappings.map(function (mapping)") !== -1,
+  "An empty runtime preference must hide the same release-default mappings as the settings defaults");
 var saved = {
   order: ["dob", "Name", "mapping:mapping-custom-school"],
   hiddenFields: ["dob"],
@@ -536,6 +536,44 @@ assert(getStudentMappingRow(districtMapping)[0] === districtRow && appendedRows.
   "District of Residence must move its student template into the form");
 assert(getStudentMappingRow(districtMapping)[0] === districtRow && appendedRows.length === 2,
   "A bracketed Students binding must reuse the existing row without duplication");
+var lunchMappings = [
+  { field: "lunchstatus", label: "Lunch Status", template: "lunchstatus" },
+  { field: "balance1", label: "Current Balance", template: "lunchbalance" },
+  { field: "attendance_letter", label: "Attendance Letter Sent", template: "attendancelettersent" }
+];
+studentControls = [];
+lunchMappings.forEach(function (item) {
+  assert(studentFields.some(function (field) {
+    return field.source === "student" && field.field === item.field && field.label === item.label;
+  }), "Each split lunch field must be available separately in the catalog: " + item.field);
+  var templateId = "iisdStudent_" + item.template;
+  var start = footer.indexOf('<tr id="' + templateId + '">');
+  var markup = footer.substring(start, footer.indexOf("</tr>", start));
+  assert(start !== -1, "Each split lunch field must have its own template: " + item.field);
+  if (item.field === "balance1") {
+    assert(markup.indexOf("$~(balance1)") !== -1 && !/<(?:input|select)\b/.test(markup),
+      "Current Balance must remain a server-rendered display, not an editable control");
+  } else {
+    assert(markup.indexOf('name="[01]' + item.field + '"') !== -1,
+      "The split lunch controls must retain their native PowerSchool bindings");
+  }
+  var row = { id: templateId, cells: [{}] };
+  if (item.field !== "balance1") row.control = { name: item.field, row: row };
+  studentTemplates["#" + templateId] = row;
+  item.row = row;
+});
+var lunchAppendStart = appendedRows.length;
+lunchMappings.forEach(function (item, index) {
+  var mapping = { field: item.field.toUpperCase(), label: item.label, orderId: "mapping-lunch-" + index };
+  assert(getStudentMappingRow(mapping)[0] === item.row &&
+    item.row.id === "iisd-field-" + mapping.orderId &&
+    appendedRows.length === lunchAppendStart + index + 1,
+    "Each lunch mapping must move only its own row with an independent ordering/access ID");
+});
+assert(getStudentMappingRow({
+  field: "attendance_letter", label: "Attendance Letter Sent", orderId: "mapping-existing-letter"
+})[0] === lunchMappings[2].row && appendedRows.length === lunchAppendStart + 3,
+  "Attendance Letter Sent must reuse its existing native control without duplicating the row");
 warnings = [];
 assert(getStudentMappingRow({ field: "unknown", label: "Unknown", orderId: "mapping-unknown" }).length === 0 &&
   warnings.length === 1, "Student fields without a control or template must report the missing binding");
@@ -712,10 +750,35 @@ eval(loadFunction(runtime, "getRowsForColumnGroup"));
 assert(getRowsForColumnGroup(emptyMichiganGroup).length === 0,
   "An already-saved empty Michigan General group must not generate a student-page header");
 
-CatalogElement.prototype.prop = function () { return this; };
+CatalogElement.prototype.prop = function (name, value) {
+  if (name === "disabled") this.disabled = value;
+  return this;
+};
 $j = function (value) { return typeof value === "string" ? new CatalogElement() : value; };
 var $extraBody = new CatalogElement();
 eval(loadFunction(settings, "renderAdditional"));
+config = makeDefaultConfig();
+var defaultMappingFields = [
+  "School_Email", "Personal_Email", "ethnicIndian", "ethnicAsian", "ethnicBlack",
+  "ethnicPacific", "ethnicWhite", "ethnicHispanic"
+];
+defaultMappingFields.forEach(function (fieldName) {
+  renderAdditional();
+  var mappingIndex = config.additionalFields.map(function (mapping) { return mapping.field; }).indexOf(fieldName);
+  assert(mappingIndex !== -1 && !$extraBody.children[mappingIndex].children[7].children[0].disabled,
+    "Release-default mappings must be removable from Additional mappings: " + fieldName);
+  $extraBody.children[mappingIndex].children[7].children[0].handlers.click();
+});
+assert(!config.additionalFields.some(function (mapping) {
+  return defaultMappingFields.indexOf(mapping.field) !== -1;
+}), "Removing the default email and ethnic-code mappings must delete them from the saved list");
+config.disabledDefaultGroups.push("group-ethnic-codes");
+saved = config;
+restored = readConfig();
+assert(!restored.additionalFields.some(function (mapping) {
+  return defaultMappingFields.indexOf(mapping.field) !== -1;
+}), "Removed default mappings must stay removed after configuration reload");
+
 config = makeDefaultConfig();
 addMapping({ label: "District Entry", source: "student", field: "districtentrydate",
   table: "", coreTable: "Students", joinKey: "", writeBack: "" });
