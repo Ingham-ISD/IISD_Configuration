@@ -81,6 +81,8 @@ The student edit page uses a separate `iisd_student_demographics_config` prefere
 
 The emergency page uses `iisd_student_emergency_config` and starts with the nine native rows followed by Concussion Awareness. The latter may be removed and re-added from the additional-field catalog. If the native rows are missing, duplicated, or in different table bodies, the runtime logs an error and does not change the form. Verify row layout, access settings, and Concussion Awareness selection and persistence in a non-production PowerSchool instance before deployment.
 
+The teacher portal student demographics footer (`web_root/teachers/studentpages/demo.iisd_configuration.content.footer.txt`) finds a cell whose trimmed text is exactly `Home Phone` and moves the supplied Mobile Phone, School Email, and Personal Email display rows immediately after its row, in that order. It also independently matches the exact trimmed text `Home Room` and moves the supplied Student Web ID row immediately after that row, preserving its existing input binding. This fixed layout is independent of admin portal settings. If a target row is missing or ambiguous, or a required source row is missing, the footer logs a warning and skips that insertion without preventing the other insertion. Run `cscript //nologo tests\teacher-demo.test.js` for layout regression tests, then verify the rendered labels and values in a non-production teacher portal.
+
 ## License
 
 This project is licensed under the MIT License. See the LICENSE file for details.
