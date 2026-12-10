@@ -137,7 +137,7 @@ function runPage(kind) {
   eval(load(runtime, "createSubmitRows"));
   eval(load(runtime, "positionFirstSubmitRow"));
 
-  var config = { order: ["Name"], columnGroups: [] };
+  var config = { order: ["Name"], columnGroups: [], additionalFields: [] };
   var $orderBody = new Element("tbody"), persistCount = 0;
   var $status = { text: function () {} };
   function getOrderableFields() { return [{ key: "Name", label: "Name", access: "Read/Write" }]; }
@@ -155,7 +155,10 @@ function runPage(kind) {
     kind + ": button keys must be unique");
   moveOrderItem(3, 0);
   assert(config.order[0] === keys[2], kind + ": button must be movable to the first position");
-  $orderBody.items[0].items[2].items[0].handlers.click();
+  assert($orderBody.items[0].items.length === 5 && $orderBody.items[0].items[2].items.length === 0 &&
+    $orderBody.items[0].items[4].items[0].label === "Remove",
+    kind + ": Submit removal must appear in the rightmost action column");
+  $orderBody.items[0].items[4].items[0].handlers.click();
   assert(config.order.indexOf(keys[2]) === -1 && config.order.indexOf(keys[0]) !== -1 &&
     config.order.length === 5 && persistCount === 7, kind + ": remove must affect only the selected button and persist");
 

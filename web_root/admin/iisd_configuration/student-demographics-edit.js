@@ -990,7 +990,7 @@ require(["jquery"], function ($j) {
 
       // Load deployment defaults before resolving order keys so newly merged groups are visible.
       // Always apply the page changes: if the defaults request fails, saved configuration still works.
-      $j.getJSON("/admin/iisd_configuration/default-column-groups-student-demographics.json?v=26.12.133")
+      $j.getJSON("/admin/iisd_configuration/default-column-groups-student-demographics.json?v=26.12.136")
         .done(function (defaultsConfig) {
           if (!hasSavedConfiguration) applyDeployedColumnGroups(defaultsConfig);
         })

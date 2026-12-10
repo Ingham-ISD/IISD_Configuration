@@ -67,7 +67,7 @@ function getUnassignedFields() { return []; }
 function getGroupMemberLabel(m) { return getOrderableField(m.fieldKey).label; }
 function createAccessSelect() { return new Element("select"); }
 renderOrder(); renderColumnGroups();
-assert($orderBody.children.length === 3 && $orderBody.children[0].children.length === 4, "Order rows need four cells");
+assert($orderBody.children.length === 3 && $orderBody.children[0].children.length === 5, "Order rows need five cells");
 assert($orderBody.children[0].children[3].children.length === 1, "Title needs checkbox");
 assert($orderBody.children[1].children[3].children.length === 0, "Other fields need an empty cell");
 assert($orderBody.children[2].children[3].children.length === 0, "Groups must not have a checkbox");
@@ -114,22 +114,32 @@ assert(normalized.order[0] === "submit:submit-1" && normalized.order[1] === "tit
   "Faculty reload and import normalization must preserve unique Submit buttons and their positions");
 eval(load("addMapping"));
 eval(load("renderExtensionCatalog"));
-config = { order: [], additionalFields: [], autocompleteSettings: {} };
+config = { order: [], additionalFields: [], autocompleteSettings: {}, columnGroups: [],
+  readOnlyFields: [], hiddenFields: [] };
 var $catalogBody = new Element("tbody"), catalogStatus = "";
 $status = { text: function (message) { catalogStatus = message; } };
 renderOrder = function () {};
 renderColumnGroups = function () {};
-function renderAdditional() {}
 renderExtensionCatalog();
 var catalogButton = $catalogBody.children[0].children[4].children[0];
+assert(!catalogButton.props.disabled, "A faculty catalog field must be enabled before it is added");
 catalogButton.handlers.click();
 assert(config.additionalFields.length === 1 && config.additionalFields[0].field === "Department" &&
   config.additionalFields[0].joinKey === "DCID" &&
-  config.order[0] === "mapping:" + config.additionalFields[0].orderId,
+  config.order[0] === "mapping:" + config.additionalFields[0].orderId && catalogButton.props.disabled,
   "The extension catalog must still add a mapped field to the order");
 catalogButton.handlers.click();
 assert(config.additionalFields.length === 1 && catalogStatus.indexOf("already") !== -1,
   "The extension catalog must still reject duplicate mappings");
+config.additionalFields[0].table = "u_iisd_users";
+config.additionalFields[0].field = "department";
+renderExtensionCatalog();
+assert($catalogBody.children[0].children[4].children[0].props.disabled,
+  "Existing faculty mappings must disable catalog buttons regardless of casing or schema table alias");
+eval(load("removeMapping"));
+removeMapping(getMappingOrderKey(config.additionalFields[0]));
+assert(!$catalogBody.children[0].children[4].children[0].props.disabled,
+  "Removing a faculty mapping must re-enable its catalog button");
 
 eval(source.substring(source.indexOf("var defaults = ["), source.indexOf("// Catalog entries")));
 eval(load("makeDefaultConfig"));
@@ -181,6 +191,8 @@ getGroupedFieldKeys = function () {
   return grouped;
 };
 function getGroupRowLabel(member) { return member.fieldKey; }
+function getGroupRowOrderKey(fieldKey, rowId) { return "field-row:" + fieldKey + ":" + rowId; }
+function removeEmptyMichiganGeneralGroup() {}
 renderOrder();
 assert($orderBody.children.length === 1 &&
   $orderBody.children[0].children[3].children.length === 1 &&
@@ -206,4 +218,84 @@ countryCheck.handlers.change.call(countryCheck);
 assert(!persisted.immcountryofbirth.allowFreeForm &&
   !$groupsContainer.children[0].children[3].children[1].children[0].children[3].children[0].props.checked,
   "Changing grouped student Country free-form must persist and rerender");
+
+["staff", "student"].forEach(function (page) {
+  source = fso.OpenTextFile(fso.BuildPath(root,
+    "web_root\\admin\\iisd_configuration\\config-" + page + "-demographics.js"), 1).ReadAll();
+  eval(load("getCodesetKey"));
+  eval(load("getOrderableFields"));
+  eval(load("getOrderableField"));
+  eval(load("renderOrder"));
+  eval(load("removeMapping"));
+  var mainKey = "mapping:mapping-main", otherKey = "mapping:mapping-other";
+  var rowKey = "field-row:" + mainKey + ":row-a";
+  defaults = [["native", "Native"]];
+  config = {
+    order: ["native", rowKey, "group:group-1"],
+    additionalFields: [
+      { source: "extension", table: "U_TEST", field: "custom", label: "Custom", orderId: "mapping-main" },
+      { source: "extension", table: "U_TEST", field: "other", label: "Other", orderId: "mapping-other" }
+    ],
+    columnGroups: [{ groupId: "group-1", label: "Group", headerMode: "new",
+      members: [mainKey, otherKey], memberRowIds: {}, memberOrder: [
+        { fieldKey: mainKey, rowId: "row-b" }, { fieldKey: otherKey }
+      ] }],
+    readOnlyFields: [mainKey, rowKey], hiddenFields: ["field-row:" + mainKey + ":row-b"],
+    autocompleteSettings: {}
+  };
+  config.columnGroups[0].memberRowIds[mainKey] = ["row-b"];
+  var updates = 0, message = "";
+  persistToField = function () { updates++; };
+  renderColumnGroups = function () {};
+  $status = { text: function (value) { message = value; } };
+  renderOrder();
+  assert($orderBody.children.length === 3 && $orderBody.children[0].children[4].children.length === 0 &&
+    $orderBody.children[2].children[4].children.length === 0,
+    page + ": built-in fields and groups must not gain mapping removal buttons");
+  var accessCell = $orderBody.children[1].children[2];
+  var actionCell = $orderBody.children[1].children[4];
+  assert(accessCell.children.length === 1 && actionCell.children.length === 1 &&
+    actionCell.children[0].label === "Remove" &&
+    actionCell.children[0].attrs["aria-label"].indexOf("Remove ") === 0,
+    page + ": the main-order mapping must have its accessible Remove button in the rightmost column");
+  actionCell.children[0].handlers.click();
+  assert(config.additionalFields.length === 1 && getMappingOrderKey(config.additionalFields[0]) === otherKey &&
+    config.order.join(",") === "native,group:group-1" &&
+    !config.readOnlyFields.length && !config.hiddenFields.length &&
+    config.columnGroups[0].members.join(",") === otherKey &&
+    config.columnGroups[0].memberOrder.length === 1 && !config.columnGroups[0].memberRowIds[mainKey] &&
+    updates === 1 && message.indexOf("removed") !== -1,
+    page + ": removal must persist and clean up the mapping, detached rows, access settings, and group references");
+
+  $groupsContainer = { on: function (event, selector, handler) { this.handler = handler; } };
+  var handlerStart = source.indexOf('  $groupsContainer.on("click", ".remove-group-member"');
+  var handlerEnd = source.indexOf("\n  });", handlerStart);
+  assert(handlerStart !== -1 && handlerEnd !== -1, page + ": group removal handler must exist");
+  eval(source.substring(handlerStart, handlerEnd + "\n  });".length));
+  var groupButton = { closest: function (selector) {
+    return { attr: function (name) {
+      if (selector === ".column-group") return "group-1";
+      if (name === "data-field-key") return otherKey;
+      return undefined;
+    } };
+  } };
+  $groupsContainer.handler.call(groupButton);
+  assert(config.additionalFields.length === 1 && config.order.indexOf(otherKey) !== -1 &&
+    config.columnGroups[0].members.length === 0 && updates === 2,
+    page + ": group removal must return the mapping to the main order without deleting it");
+  var mainRow = $orderBody.children.filter(function (row) {
+    return row.children[1].label === "Other (other)";
+  })[0];
+  assert(mainRow && mainRow.children[4].children.length === 1,
+    page + ": returned mappings must offer Remove in the main order");
+  mainRow.children[4].children[0].handlers.click();
+  assert(!config.additionalFields.length && config.order.indexOf(otherKey) === -1 && updates === 3,
+    page + ": the main-order Remove button must delete the returned mapping");
+  eval(load("readConfig").replace('} catch (error) {', '} catch (error) { throw error;'));
+  if (page === "student") eval(load("isEmptyMichiganGeneralGroup"));
+  saved = config;
+  var reloaded = readConfig(true);
+  assert(!reloaded.additionalFields.length && reloaded.order.indexOf(otherKey) === -1,
+    page + ": deleted mappings must stay deleted when the configuration is reloaded");
+});
 WScript.Echo("Free-form settings rendering and persistence passed.");

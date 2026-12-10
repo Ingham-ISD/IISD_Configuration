@@ -197,8 +197,14 @@ assert(restored.order[0] === "submit:submit-1" && restored.order[1] === "dob" &&
 ["student", "staff"].forEach(function (page) {
   var markup = source("web_root\\admin\\iisd_configuration\\settings_" + page + "_demographics.html");
   assert(markup.indexOf('id="add-field"') === -1 && markup.indexOf("Add a field mapping") === -1 &&
-    markup.indexOf('id="additional-fields"') !== -1 && markup.indexOf('id="extension-field-catalog"') !== -1,
-    "Settings must remove arbitrary mapping entry while retaining saved mappings and the catalog: " + page);
+    markup.indexOf('id="additional-fields"') === -1 && markup.indexOf('id="extension-field-catalog"') !== -1,
+    "Settings must omit the additional mappings table while retaining the catalog: " + page);
+  var tableStart = markup.indexOf('id="field-order"');
+  var tableEnd = markup.indexOf("</table>", tableStart);
+  var orderTable = markup.substring(tableStart, tableEnd);
+  assert(tableStart !== -1 && tableEnd !== -1 &&
+    /<th scope="col">Allow Free-Form<\/th>\s*<th scope="col">Action<\/th>/.test(orderTable),
+    "The main field order must have an Action column after Allow Free-Form: " + page);
 });
 saved = { order: ["LegalName", "dob", "Name"], hiddenFields: ["LegalName"] };
 restored = readConfig();
@@ -643,6 +649,10 @@ CatalogElement.prototype.text = function (value) { this.label = value; return th
 CatalogElement.prototype.append = function (value) { this.children.push(value); return this; };
 CatalogElement.prototype.empty = function () { this.children = []; return this; };
 CatalogElement.prototype.on = function (event, handler) { this.handlers[event] = handler; return this; };
+CatalogElement.prototype.prop = function (name, value) {
+  if (name === "disabled") this.disabled = value;
+  return this;
+};
 $j = function () { return new CatalogElement(); };
 eval(loadFunction(settings, "addMapping"));
 eval(loadFunction(settings, "renderExtensionCatalog"));
@@ -651,7 +661,6 @@ var catalogStatus = "";
 $status = { text: function (message) { catalogStatus = message; } };
 function renderOrder() {}
 function renderColumnGroups() {}
-function renderAdditional() {}
 function persistToField() { persistCount++; }
 config = makeDefaultConfig();
 assert(!config.columnGroups.some(function (group) {
@@ -667,11 +676,19 @@ assert(config.additionalFields.length === 9 &&
       "Graduation_Date", "Final_Class_Rank"].indexOf(mapping.field) !== -1;
   }), "Optional catalog fields must not be enabled by default");
 renderExtensionCatalog();
+var catalogFields = studentFields.concat(extensionFields);
+["home_room", "School_Email", "ethnicIndian"].forEach(function (fieldName) {
+  var index = catalogFields.map(function (field) { return field.field; }).indexOf(fieldName);
+  assert($catalogBody.children[index].children[4].children[0].disabled,
+    "Already configured student mappings, including grouped defaults, must be disabled: " + fieldName);
+});
 requestedFields.forEach(function (item) {
   var catalogIndex = studentFields.concat(extensionFields).map(function (field) { return field.field; }).indexOf(item.field);
   assert(catalogIndex !== -1, "Requested field must be available in the catalog: " + item.field);
   var button = $catalogBody.children[catalogIndex].children[4].children[0];
+  assert(!button.disabled, "Unmapped fields must be available to add: " + item.field);
   button.handlers.click();
+  assert(button.disabled, "Adding a field must immediately disable its catalog button: " + item.field);
   var mapping = config.additionalFields[config.additionalFields.length - 1];
   assert(mapping.field === item.field && mapping.source === item.source &&
     mapping.table === (item.source === "student" ? "" : (item.table || "S_MI_STU_GC_X")) &&
@@ -750,24 +767,20 @@ eval(loadFunction(runtime, "getRowsForColumnGroup"));
 assert(getRowsForColumnGroup(emptyMichiganGroup).length === 0,
   "An already-saved empty Michigan General group must not generate a student-page header");
 
-CatalogElement.prototype.prop = function (name, value) {
-  if (name === "disabled") this.disabled = value;
-  return this;
-};
 $j = function (value) { return typeof value === "string" ? new CatalogElement() : value; };
-var $extraBody = new CatalogElement();
-eval(loadFunction(settings, "renderAdditional"));
+eval(loadFunction(settings, "removeMapping"));
 config = makeDefaultConfig();
 var defaultMappingFields = [
   "School_Email", "Personal_Email", "ethnicIndian", "ethnicAsian", "ethnicBlack",
   "ethnicPacific", "ethnicWhite", "ethnicHispanic"
 ];
 defaultMappingFields.forEach(function (fieldName) {
-  renderAdditional();
-  var mappingIndex = config.additionalFields.map(function (mapping) { return mapping.field; }).indexOf(fieldName);
-  assert(mappingIndex !== -1 && !$extraBody.children[mappingIndex].children[7].children[0].disabled,
-    "Release-default mappings must be removable from Additional mappings: " + fieldName);
-  $extraBody.children[mappingIndex].children[7].children[0].handlers.click();
+  var mapping = config.additionalFields.filter(function (candidate) { return candidate.field === fieldName; })[0];
+  assert(mapping, "Release-default mapping must be present: " + fieldName);
+  removeMapping(getMappingOrderKey(mapping));
+  var index = catalogFields.map(function (field) { return field.field; }).indexOf(fieldName);
+  assert(!$catalogBody.children[index].children[4].children[0].disabled,
+    "Removing a mapping must re-enable its catalog button: " + fieldName);
 });
 assert(!config.additionalFields.some(function (mapping) {
   return defaultMappingFields.indexOf(mapping.field) !== -1;
@@ -787,12 +800,11 @@ addMapping({ label: "FTE", source: "extension", field: "FTE",
   table: "S_MI_STU_GC_X", coreTable: "Students", joinKey: "DCID", writeBack: "" });
 addMichiganGeneralMappingsToGroup();
 var saveCountBeforeRemoval = persistCount;
-renderAdditional();
-$extraBody.children[9].children[7].children[0].handlers.click();
+removeMapping(getMappingOrderKey(config.additionalFields[9]));
 assert(getGroupById("group-michigan-general").members.length === 1 &&
   config.order.indexOf("group:group-michigan-general") !== -1,
   "Removing one mapping must retain the group while it still has a member");
-$extraBody.children[9].children[7].children[0].handlers.click();
+removeMapping(getMappingOrderKey(config.additionalFields[9]));
 assert(!getGroupById("group-michigan-general") &&
   config.order.indexOf("group:group-michigan-general") === -1 &&
   persistCount === saveCountBeforeRemoval + 2,

@@ -136,7 +136,8 @@
       <p>Drag a field by its grabber to change the order. You can also focus a grabber and use the Up or Down arrow key.
         Choose Read/Write, Read-only, or Hidden for each field. Hidden rows remain enabled and their values are submitted;
         hiding is not a security restriction. Extension fields use PowerSchool's standard
-        read/write field notation and default to a DCID join.</p>
+        read/write field notation and default to a DCID join. Use the Action column to remove an additional mapping from the main order and
+        delete it; first remove grouped mappings from their group.</p>
       <p><button type="button" id="add-submit-button">Add Submit button</button>
         Add as many as needed, then move them to the desired positions.</p>
       <table class="grid" id="field-order">
@@ -146,22 +147,7 @@
             <th scope="col">Field</th>
             <th scope="col">Access</th>
             <th scope="col">Allow Free-Form</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-      <h3>Additional mappings</h3>
-      <table class="grid" id="additional-fields">
-        <thead>
-          <tr>
-            <th>Label</th>
-            <th>Source</th>
-            <th>Field</th>
-            <th>Extension / source table</th>
-            <th>Core table</th>
-            <th>Join key</th>
-            <th>Write-back</th>
-            <th></th>
+            <th scope="col">Action</th>
           </tr>
         </thead>
         <tbody></tbody>
@@ -169,7 +155,7 @@
       <h3>IISD custom faculty fields</h3>
       <p class="notice">These fields are defined in the plugin's <code>user_schema_root</code> extension schema.
         Department, Program, and Supervised By are always included as required faculty fields; the remaining extension
-        fields can be added to the mappings above.</p>
+        fields can be added to the mappings above. Fields already in the configuration cannot be added again.</p>
       <table class="grid" id="extension-field-catalog">
         <thead>
           <tr>
@@ -196,8 +182,8 @@
       [/if#MISCACCESS]
     </form>
   </div>
-  <script src="/admin/iisd_configuration/config-transfer.js?v=26.12.133"></script>
-  <script src="/admin/iisd_configuration/config-staff-demographics.js?v=26.12.133"></script>
+  <script src="/admin/iisd_configuration/config-transfer.js?v=26.12.136"></script>
+  <script src="/admin/iisd_configuration/config-staff-demographics.js?v=26.12.136"></script>
   ~[wc:admin_footer_css]
 </body>
 

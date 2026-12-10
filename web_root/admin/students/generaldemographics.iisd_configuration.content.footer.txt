@@ -512,7 +512,7 @@
     </tr>
   </tbody>
 </table>
-<script src="/admin/iisd_configuration/student-demographics-edit.js?v=26.12.133"></script>
+<script src="/admin/iisd_configuration/student-demographics-edit.js?v=26.12.136"></script>
 
 
 <script>

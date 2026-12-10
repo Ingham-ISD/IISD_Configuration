@@ -195,12 +195,11 @@ require(["jquery"], function ($j) {
   var $configField = $j("#iisd-config");
   var $orderBody = $j("#field-order tbody");
   var $groupsContainer = $j("#column-groups");
-  var $extraBody = $j("#additional-fields tbody");
   var $catalogBody = $j("#extension-field-catalog tbody");
   var $status = $j("#config-status");
   var $legalNameEnabled = $j("#student-legal-name-enabled");
   var $disableOriginalContactTypes = $j("#disableOriginalContactTypes");
-  if (!$configField.length || !$orderBody.length || !$groupsContainer.length || !$extraBody.length ||
+  if (!$configField.length || !$orderBody.length || !$groupsContainer.length ||
     !$catalogBody.length || !$status.length) return;
   var hasSavedConfiguration = $configField.val().trim().length > 0;
   var releaseDefaultsLoaded = false;
@@ -930,26 +929,37 @@ require(["jquery"], function ($j) {
         .text("⠿");
       $row.append($j("<td>").append($grabber));
       $row.append($j("<td>").text(item.label));
-      var $access;
+      var $accessCell = $j("<td>");
+      var $actionCell = $j("<td>");
       if (item.isSubmitButton) {
-        $access = $j("<button>").attr("type", "button").text("Remove")
+        $actionCell.append($j("<button>").attr("type", "button").text("Remove")
           .attr("aria-label", "Remove Submit button at position " + (index + 1))
           .on("click", function () {
             config.order = config.order.filter(function (key) { return key !== item.key; });
             renderOrder();
             persistToField();
             $status.text("Submit button removed. Save configuration to keep it.");
-          });
+          }));
       } else if (item.key.indexOf("group:") === 0) {
-        $access = $j("<span>")
+        $accessCell.append($j("<span>")
           .addClass("access-summary")
           .text(item.access)
-          .attr("title", item.detail);
+          .attr("title", item.detail));
       } else {
-        $access = createAccessSelect(item);
+        $accessCell.append(createAccessSelect(item));
       }
-      $row.append($j("<td>").append($access));
+      var rowEntry = parseGroupRowOrderKey(item.key);
+      var mappingKey = rowEntry ? rowEntry.fieldKey : item.key;
+      if (config.additionalFields.some(function (mapping) { return getMappingOrderKey(mapping) === mappingKey; })) {
+        $actionCell.append($j("<button>")
+          .attr("type", "button")
+          .attr("aria-label", "Remove " + item.label)
+          .text("Remove")
+          .on("click", function () { removeMapping(mappingKey); }));
+      }
+      $row.append($accessCell);
       $row.append(createFreeFormCell(item));
+      $row.append($actionCell);
       $orderBody.append($row);
     });
   }
@@ -1395,58 +1405,45 @@ require(["jquery"], function ($j) {
     $orderBody.find(".order-grabber").eq(targetIndex).trigger("focus");
   });
 
-  /** Render the configured mapping list and bind each row's remove action. */
-  function renderAdditional() {
-    $extraBody.empty();
-    config.additionalFields.forEach(function (field, index) {
-      var $row = $j("<tr>");
-      [field.label, field.source, field.field, field.table || "", field.coreTable || "", field.joinKey || "", field.writeBack || ""].forEach(function (value) {
-        $row.append($j("<td>").text(value));
-      });
-
-      var $remove = $j("<button>")
-        .attr("type", "button")
-        .text("Remove")
-        .on("click", function () {
-          var removed = config.additionalFields[index];
-          var removedOrderKey = getMappingOrderKey(removed);
-          config.additionalFields.splice(index, 1);
-
-          config.order = config.order.filter(function (key) {
-            return key !== removedOrderKey;
-          });
-          config.readOnlyFields = config.readOnlyFields.filter(function (key) {
-            var rowEntry = parseGroupRowOrderKey(key);
-            return key !== removedOrderKey && (!rowEntry || rowEntry.fieldKey !== removedOrderKey);
-          });
-          config.hiddenFields = config.hiddenFields.filter(function (key) {
-            var rowEntry = parseGroupRowOrderKey(key);
-            return key !== removedOrderKey && (!rowEntry || rowEntry.fieldKey !== removedOrderKey);
-          });
-          // Remove all references to the deleted mapping so stale groups/order entries cannot remain.
-          config.columnGroups.forEach(function (group) {
-            group.members = group.members.filter(function (member) {
-              return member !== removedOrderKey;
-            });
-            group.memberOrder = group.memberOrder.filter(function (member) {
-              return member.fieldKey !== removedOrderKey;
-            });
-          });
-          removeEmptyMichiganGeneralGroup();
-          renderOrder();
-          renderColumnGroups();
-          renderAdditional();
-          persistToField();
-        });
-      $row.append($j("<td>").append($remove));
-      $extraBody.append($row);
+  function removeMapping(mappingKey) {
+    var removed = config.additionalFields.filter(function (field) {
+      return getMappingOrderKey(field) === mappingKey;
+    })[0];
+    if (!removed) return;
+    config.additionalFields = config.additionalFields.filter(function (field) {
+      return getMappingOrderKey(field) !== mappingKey;
     });
+    function keepOtherFields(key) {
+      var rowEntry = parseGroupRowOrderKey(key);
+      return key !== mappingKey && (!rowEntry || rowEntry.fieldKey !== mappingKey);
+    }
+    config.order = config.order.filter(keepOtherFields);
+    config.readOnlyFields = config.readOnlyFields.filter(keepOtherFields);
+    config.hiddenFields = config.hiddenFields.filter(keepOtherFields);
+    config.columnGroups.forEach(function (group) {
+      group.members = group.members.filter(function (member) { return member !== mappingKey; });
+      group.memberOrder = group.memberOrder.filter(function (member) { return member.fieldKey !== mappingKey; });
+      delete group.memberRowIds[mappingKey];
+    });
+    removeEmptyMichiganGeneralGroup();
+    renderOrder();
+    renderColumnGroups();
+    renderExtensionCatalog();
+    persistToField();
+    $status.text(removed.label + " removed. Save configuration to keep it.");
   }
 
   /** Render supported fields with an action to add each to configured mappings. */
   function renderExtensionCatalog() {
     $catalogBody.empty();
     studentFields.concat(extensionFields).forEach(function (field) {
+      var source = field.source || "extension";
+      function isAdded() {
+        return config.additionalFields.some(function (mapping) {
+          return mapping.source === source && mapping.field.toLowerCase() === field.field.toLowerCase() &&
+            (source === "student" || mapping.table.toLowerCase() === field.table.toLowerCase());
+        });
+      }
       var $row = $j("<tr>");
       [field.label + " (" + field.field + ")", field.source === "student" ? "Students" : field.table,
         field.coreTable, field.alternateCoreTable].forEach(function (value) {
@@ -1456,13 +1453,9 @@ require(["jquery"], function ($j) {
       var $add = $j("<button>")
         .attr("type", "button")
         .text("Add to mappings")
+        .prop("disabled", isAdded())
         .on("click", function () {
-          var source = field.source || "extension";
-          var exists = config.additionalFields.some(function (mapping) {
-            return mapping.source === source && mapping.field.toLowerCase() === field.field.toLowerCase() &&
-              (source === "student" || mapping.table.toLowerCase() === field.table.toLowerCase());
-          });
-          if (exists) {
+          if (isAdded()) {
             $status.text(field.label + " is already in the additional mappings.");
             return;
           }
@@ -1480,7 +1473,7 @@ require(["jquery"], function ($j) {
           addMichiganGeneralMappingsToGroup();
           renderOrder();
           renderColumnGroups();
-          renderAdditional();
+          $add.prop("disabled", true);
           persistToField();
           $status.text(field.label + " added. Save configuration to keep it.");
         });
@@ -1533,7 +1526,7 @@ require(["jquery"], function ($j) {
     mergeDeployedColumnGroups(config);
     renderColumnGroups();
     renderOrder();
-    renderAdditional();
+    renderExtensionCatalog();
     persistToField();
     $form.trigger("submit");
   });
@@ -1568,7 +1561,7 @@ require(["jquery"], function ($j) {
 
   // Only an empty preference receives defaults automatically; saved preferences change on explicit reset.
   config = readConfig();
-  $j.getJSON("/admin/iisd_configuration/default-column-groups-student-demographics.json?v=26.12.133")
+  $j.getJSON("/admin/iisd_configuration/default-column-groups-student-demographics.json?v=26.12.136")
     .done(function (defaultsConfig) {
       // Validate the fetched defaults independently; a malformed optional file should not
       // invalidate the administrator's saved field order or mappings.
@@ -1627,7 +1620,6 @@ require(["jquery"], function ($j) {
       // Render and persist after either outcome so the hidden preference reflects normalized state.
       renderColumnGroups();
       renderOrder();
-      renderAdditional();
       renderExtensionCatalog();
       persistToField();
       window.IISDConfigurationTransfer.setup($j, {
@@ -1649,7 +1641,7 @@ require(["jquery"], function ($j) {
           legalNameEnabled = legalName;
           renderColumnGroups();
           renderOrder();
-          renderAdditional();
+          renderExtensionCatalog();
           persistToField();
           $status.text("Imported configuration is ready to save.");
           $form.trigger("submit");

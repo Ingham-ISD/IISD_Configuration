@@ -82,7 +82,7 @@
 2. Add a new extension field mapping (e.g., SMARTID)
 3. Check "Allow Free-Form" for SMARTID
 4. Click Save
-5. Return to Additional mappings table
+5. Return to the main field order table
 6. Click "Remove" button for SMARTID
 7. Click Save
 8. Add SMARTID back via "IISD custom faculty fields" table

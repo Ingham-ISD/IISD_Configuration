@@ -156,7 +156,8 @@
         Choose Read/Write, Read-only, or Hidden for each field. Hidden rows remain enabled and their values are
         submitted;
         hiding is not a security restriction. Extension fields use PowerSchool's standard
-        read/write field notation and default to a DCID join.</p>
+        read/write field notation and default to a DCID join. Use the Action column to remove an additional mapping from the main order and
+        delete it; first remove grouped mappings from their group.</p>
       <p><button type="button" id="add-submit-button">Add Submit button</button>
         Add as many as needed, then move them to the desired positions.</p>
       <table class="grid" id="field-order">
@@ -166,22 +167,7 @@
             <th scope="col">Field</th>
             <th scope="col">Access</th>
             <th scope="col">Allow Free-Form</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-      <h3>Additional mappings</h3>
-      <table class="grid" id="additional-fields">
-        <thead>
-          <tr>
-            <th>Label</th>
-            <th>Source</th>
-            <th>Field</th>
-            <th>Extension / source table</th>
-            <th>Core table</th>
-            <th>Join key</th>
-            <th>Write-back</th>
-            <th></th>
+            <th scope="col">Action</th>
           </tr>
         </thead>
         <tbody></tbody>
@@ -189,7 +175,7 @@
       <h3>Available additional student fields</h3>
       <p class="notice">Add supported student and extension fields below. School Email, Personal Email, and Ethnic
         Code mappings are included in fresh and reset configurations and can be removed above. The Michigan fields require the state extension
-        to be installed; editable fields use text inputs.</p>
+        to be installed; editable fields use text inputs. Fields already in the configuration cannot be added again.</p>
       <table class="grid" id="extension-field-catalog">
         <thead>
           <tr>
@@ -216,8 +202,8 @@
       [/if#MISCACCESS]
     </form>
   </div>
-  <script src="/admin/iisd_configuration/config-transfer.js?v=26.12.133"></script>
-  <script src="/admin/iisd_configuration/config-student-demographics.js?v=26.12.133"></script>
+  <script src="/admin/iisd_configuration/config-transfer.js?v=26.12.136"></script>
+  <script src="/admin/iisd_configuration/config-student-demographics.js?v=26.12.136"></script>
   ~[wc:admin_footer_css]
 </body>
 
