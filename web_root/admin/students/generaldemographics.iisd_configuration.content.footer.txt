@@ -512,8 +512,8 @@
     </tr>
   </tbody>
 </table>
-<script src="/admin/iisd_configuration/scripts/student-demographics-definition.js?v=26.12.138"></script>
-<script src="/admin/iisd_configuration/scripts/student-edit.js?v=26.12.138"></script>
+<script src="/admin/iisd_configuration/scripts/student-demographics-definition.js?v=26.12.141"></script>
+<script src="/admin/iisd_configuration/scripts/student-edit.js?v=26.12.141"></script>
 
 
 <script>

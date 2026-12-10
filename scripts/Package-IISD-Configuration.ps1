@@ -25,10 +25,12 @@ $cacheVersionFiles = @(
     @{ Path = "web_root\admin\iisd_configuration\scripts\staff-edit.js"; Count = 1 },
     @{ Path = "web_root\admin\iisd_configuration\settings_student_demographics.html"; Count = 3 },
     @{ Path = "web_root\admin\iisd_configuration\settings_student_edittransfer1.html"; Count = 3 },
+    @{ Path = "web_root\admin\iisd_configuration\settings_student_emergency.html"; Count = 3 },
     @{ Path = "web_root\admin\iisd_configuration\scripts\student-settings.js"; Count = 1 },
     @{ Path = "web_root\admin\iisd_configuration\scripts\student-edit.js"; Count = 1 },
     @{ Path = "web_root\admin\students\generaldemographics.iisd_configuration.content.footer.txt"; Count = 2 },
     @{ Path = "web_root\admin\students\edittransfer1.iisd_configuration.content.footer.txt"; Count = 2 },
+    @{ Path = "web_root\admin\students\emergency.iisd_configuration.content.footer.txt"; Count = 2 },
     @{ Path = "web_root\admin\faculty\edit.iisd_configuration.content.footer.txt"; Count = 2 },
     @{ Path = "web_root\admin\faculty\new.iisd_configuration.content.footer.txt"; Count = 2 }
 )
@@ -114,11 +116,14 @@ try {
             "web_root/admin/iisd_configuration/scripts/student-demographics-definition.js",
             "web_root/admin/iisd_configuration/settings_student_edittransfer1.html",
             "web_root/admin/iisd_configuration/scripts/student-edittransfer1-definition.js",
+            "web_root/admin/iisd_configuration/settings_student_emergency.html",
+            "web_root/admin/iisd_configuration/scripts/student-emergency-definition.js",
             "web_root/admin/iisd_configuration/scripts/student-settings.js",
             "web_root/admin/iisd_configuration/scripts/student-edit.js",
             "web_root/admin/iisd_configuration/student-demographics-default-column-groups.json",
             "web_root/admin/students/generaldemographics.iisd_configuration.content.footer.txt",
             "web_root/admin/students/edittransfer1.iisd_configuration.content.footer.txt",
+            "web_root/admin/students/emergency.iisd_configuration.content.footer.txt",
             "web_root/admin/students/district/home.iisd_configuration.content.footer.txt",
             "web_root/admin/faculty/edit.iisd_configuration.content.footer.txt",
             "web_root/admin/faculty/new.iisd_configuration.content.footer.txt"

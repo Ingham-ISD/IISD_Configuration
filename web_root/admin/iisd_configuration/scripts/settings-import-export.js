@@ -13,7 +13,7 @@ window.IISDConfigurationTransfer = {
       }) ||
       (type === "faculty" && (!value.autocompleteSettings ||
         typeof value.autocompleteSettings !== "object" || Array.isArray(value.autocompleteSettings))) ||
-      ((type === "student" || type === "student-transfer") && typeof value.autocompleteSettings !== "undefined" &&
+      ((type === "student" || type === "student-transfer" || type === "student-emergency") && typeof value.autocompleteSettings !== "undefined" &&
         (!value.autocompleteSettings || typeof value.autocompleteSettings !== "object" ||
           Array.isArray(value.autocompleteSettings)))) {
       throw new Error("The configuration data is invalid or unsupported.");
@@ -39,7 +39,7 @@ window.IISDConfigurationTransfer = {
         var link = document.createElement("a");
         link.href = url;
         link.download = "iisd-" + options.type +
-          (options.type === "student-transfer" ? "" : "-demographics") + "-configuration.json";
+          (options.type === "student" || options.type === "faculty" ? "-demographics" : "") + "-configuration.json";
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);

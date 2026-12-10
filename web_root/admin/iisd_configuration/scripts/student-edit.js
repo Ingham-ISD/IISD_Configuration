@@ -13,14 +13,18 @@ require(["jquery"], function ($j) {
 
     $j("body").delay(250).queue(function (next) {
       var $transferConfig = $j("#iisd-student-transfer-config");
+      var $emergencyConfig = $j("#iisd-student-emergency-config");
       var transferDefinition = $transferConfig.length ? window.IISDTransferDefinition : null;
-      var demographicsDefinition = $transferConfig.length ? null : window.IISDStudentDemographicsDefinition;
-      if ($transferConfig.length ? !transferDefinition : !demographicsDefinition) {
+      var emergencyDefinition = $emergencyConfig.length ? window.IISDEmergencyDefinition : null;
+      var demographicsDefinition = $transferConfig.length || $emergencyConfig.length ? null : window.IISDStudentDemographicsDefinition;
+      if (($transferConfig.length && !transferDefinition) || ($emergencyConfig.length && !emergencyDefinition) ||
+        (!$transferConfig.length && !$emergencyConfig.length && !demographicsDefinition)) {
         console.error("IISD Student: page definition could not be loaded.");
         next();
         return;
       }
-      var configValue = transferDefinition ? $transferConfig.val() : $j("#iisd-student-edit-config").val();
+      var configValue = transferDefinition ? $transferConfig.val() :
+        emergencyDefinition ? $emergencyConfig.val() : $j("#iisd-student-edit-config").val();
       if (typeof configValue !== "string") {
         console.warn("IISD Student Edit: configuration element was not found.");
         next();
@@ -42,7 +46,7 @@ require(["jquery"], function ($j) {
 
       var defaultExtensionMappings = demographicsDefinition ? demographicsDefinition.defaultExtensionMappings : [];
       if (!hasSavedConfiguration) {
-        config = (transferDefinition || demographicsDefinition).makeDefaultConfig();
+        config = (transferDefinition || emergencyDefinition || demographicsDefinition).makeDefaultConfig();
       } else {
         if (!Array.isArray(config.additionalFields)) config.additionalFields = [];
         if (!Array.isArray(config.order)) config.order = [];
@@ -179,7 +183,8 @@ require(["jquery"], function ($j) {
 
         var mappings = Array.isArray(config.additionalFields) ? config.additionalFields : [];
         var mappingRows = {};
-        var $anchorRow = transferDefinition ? $j("#fieldEntryDate").closest("tr") : $j("#generalDemoPageTRLastFirst");
+        var $anchorRow = transferDefinition ? $j("#fieldEntryDate").closest("tr") :
+          emergencyDefinition ? $j("#emergencyPageTREmergContact1") : $j("#generalDemoPageTRLastFirst");
         var $studentTable = $anchorRow.closest("table");
         var $studentTableBody = $anchorRow.closest("tbody");
         function getTransferDistrictHeaders() {
@@ -207,6 +212,12 @@ require(["jquery"], function ($j) {
             return false;
           });
         }
+        function getInvalidEmergencyFields() {
+          return emergencyDefinition.fields.filter(function (field) {
+            var $rows = $j("[id='" + field[2].substring(1) + "']").filter("tr");
+            return $rows.length !== 1 || !$rows.parent().is($studentTableBody);
+          });
+        }
         if (transferDefinition && (!$anchorRow.length || !$studentTableBody.length)) {
           console.error("IISD Student Transfer: the Entry Date row or its table body was not found.");
           return;
@@ -224,6 +235,14 @@ require(["jquery"], function ($j) {
           });
           if (districtGroup && getTransferDistrictHeaders().length !== 1) {
             console.error("IISD Student Transfer: expected one Gaining or Loosing District header; no changes were applied.");
+            return;
+          }
+        }
+        if (emergencyDefinition) {
+          var invalidEmergencyFields = getInvalidEmergencyFields();
+          if (!$studentTableBody.length || invalidEmergencyFields.length) {
+            console.error("IISD Student Emergency: rows were missing, duplicated, or outside the emergency table:",
+              invalidEmergencyFields.map(function (field) { return field[0]; }).join(", "));
             return;
           }
         }
@@ -292,10 +311,17 @@ require(["jquery"], function ($j) {
           var templateFieldName = fieldName === "balance1" ? "lunchbalance" :
             (fieldName === "attendance_letter" ? "attendancelettersent" : fieldName);
           var $template = $j("#iisdStudent_" + templateFieldName).filter("tr").first();
+          var templateInputName = emergencyDefinition ? $template.find("input, select, textarea").first().attr("name") : "";
+          if (emergencyDefinition && (!templateInputName || templateInputName.indexOf("[") !== -1)) {
+            console.error("IISD Student Emergency: PowerSchool did not resolve the student field name:", mapping.field);
+            return $j();
+          }
           var $existing = $studentTable.find("input, select, textarea").filter(function () {
             var $control = $j(this);
             var controlName = ($control.attr("name") || "").toLowerCase();
-            if (controlName === fieldName || controlName === "[students]" + fieldName ||
+            if ((templateInputName && templateInputName.indexOf("[") === -1 &&
+              controlName === templateInputName.toLowerCase()) ||
+              controlName === fieldName || controlName === "[students]" + fieldName ||
               ($control.attr("id") || "").toLowerCase() === fieldName) return true;
             var validationData = $control.attr("data-validation");
             if (!validationData) return false;
@@ -319,6 +345,7 @@ require(["jquery"], function ($j) {
             return $j();
           }
           $template.find("label").first().text(mapping.label);
+          if (emergencyDefinition) $template.find("input, select, textarea").prop("disabled", false);
           $template.detach().attr("id", getMappingRowId(mapping));
           $studentTableBody.append($template);
           return $template;
@@ -458,6 +485,10 @@ require(["jquery"], function ($j) {
           if (transferDefinition) {
             fallbackSelectors = {};
             transferDefinition.fields.forEach(function (field) { fallbackSelectors[field[0]] = field[2]; });
+          }
+          if (emergencyDefinition) {
+            fallbackSelectors = {};
+            emergencyDefinition.fields.forEach(function (field) { fallbackSelectors[field[0]] = field[2]; });
           }
           if (fallbackSelectors[fieldName]) {
             var $fallback = $j(fallbackSelectors[fieldName]).closest("tr");
@@ -919,9 +950,9 @@ require(["jquery"], function ($j) {
 
       // Load deployment defaults before resolving order keys so newly merged groups are visible.
       // Always apply the page changes: if the defaults request fails, saved configuration still works.
-      var defaultsRequest = transferDefinition
+      var defaultsRequest = transferDefinition || emergencyDefinition
         ? $j.Deferred().resolve({ groups: [] }).promise()
-        : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.138");
+        : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.141");
       defaultsRequest
         .done(function (defaultsConfig) {
           if (!hasSavedConfiguration) applyDeployedColumnGroups(defaultsConfig);

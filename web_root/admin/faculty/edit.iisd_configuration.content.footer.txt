@@ -38,8 +38,8 @@
       <td><input type="text" name="[Users.U_IISD_Teachers]mobile_phone" value="~([Users.U_IISD_Teachers]mobile_phone)"></td>
     </tr>
 </tbody></table>
-<script src="/admin/iisd_configuration/scripts/staff-demographics-definition.js?v=26.12.138"></script>
-<script src="/admin/iisd_configuration/scripts/staff-edit.js?v=26.12.138"></script>
+<script src="/admin/iisd_configuration/scripts/staff-demographics-definition.js?v=26.12.141"></script>
+<script src="/admin/iisd_configuration/scripts/staff-edit.js?v=26.12.141"></script>
 
 <script>
   $j(function () {

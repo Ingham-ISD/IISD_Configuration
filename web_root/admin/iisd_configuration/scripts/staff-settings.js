@@ -1224,7 +1224,7 @@ require(["jquery"], function ($j) {
 
   // Only an empty preference receives defaults automatically; saved preferences change on explicit reset.
   config = readConfig();
-  $j.getJSON("/admin/iisd_configuration/" + definition.defaultColumnGroupsFile + "?v=26.12.138")
+  $j.getJSON("/admin/iisd_configuration/" + definition.defaultColumnGroupsFile + "?v=26.12.141")
     .done(function (defaultsConfig) {
       // Validate the fetched defaults independently; a malformed optional file should not
       // invalidate the administrator's saved field order or mappings.

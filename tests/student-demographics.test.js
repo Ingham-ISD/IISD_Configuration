@@ -67,6 +67,7 @@ var demographicsDefinition = definition;
 var defaults = definition.fields, studentFields = definition.studentFields;
 var extensionFields = definition.extensionFields, defaultExtensionMappings = definition.defaultExtensionMappings;
 var transferDefinition = null;
+var emergencyDefinition = null;
 new Function(settings);
 new Function(runtime);
 eval(settings.substring(settings.indexOf("var michiganGeneralStudentFields"), settings.indexOf("// Exit when this shared script")));
@@ -170,7 +171,7 @@ assert(config.hiddenFields.join(",") === config.additionalFields.filter(function
   return mapping.source === "extension";
 }).map(getMappingOrderKey).join(","),
   "All release-default student extension mappings must start hidden, matching the supplied PowerSchool defaults");
-assert(runtime.indexOf("config = (transferDefinition || demographicsDefinition).makeDefaultConfig()") !== -1,
+assert(runtime.indexOf("config = (transferDefinition || emergencyDefinition || demographicsDefinition).makeDefaultConfig()") !== -1,
   "An empty runtime preference must use the same release defaults as the settings page");
 var saved = {
   order: ["dob", "Name", "mapping:mapping-custom-school"],

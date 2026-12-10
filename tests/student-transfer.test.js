@@ -60,6 +60,7 @@ new Function(settings);
 new Function(runtime);
 eval(definitionSource);
 var transferDefinition = window.IISDTransferDefinition;
+var emergencyDefinition = null;
 var defaults = transferDefinition.fields.map(function (field) { return [field[0], field[1]]; });
 var extensionFields = transferDefinition.extensionFields;
 var config = transferDefinition.makeDefaultConfig();

@@ -1,0 +1,17 @@
+<textarea id="iisd-student-emergency-config" hidden>~[pref:iisd_student_emergency_config]</textarea>
+<table id="iisd-student-extension-templates" style="display:none">
+    <tr id="iisdStudent_concussion_awareness">
+        <td class="bold">~[text:iisd_configuration.student_emergency.concussion_awareness]</td>
+        <td>
+            ~[text:iisd_configuration.student_emergency.concussion_awareness_question]<br>
+            <select name="[Students.U_IISD_Students]Concussion_Awareness">
+                <option value=""></option>
+                <option value="No">~[text:iisd_configuration.student_emergency.no]</option>
+                <option value="Yes">~[text:iisd_configuration.student_emergency.yes]</option>
+            </select>
+        </td>
+        <td></td>
+    </tr>
+</table>
+<script src="/admin/iisd_configuration/scripts/student-emergency-definition.js?v=26.12.141"></script>
+<script src="/admin/iisd_configuration/scripts/student-edit.js?v=26.12.141"></script>

@@ -12,16 +12,18 @@ require(["jquery"], function ($j) {
   var $form = $j("#student-config-form");
   if (!$form.length) return;
   var transferDefinition = $form.attr("data-iisd-module") === "transfer" ? window.IISDTransferDefinition : null;
-  var definition = $form.attr("data-iisd-module") === "transfer" ? transferDefinition : window.IISDStudentDemographicsDefinition;
+  var emergencyDefinition = $form.attr("data-iisd-module") === "emergency" ? window.IISDEmergencyDefinition : null;
+  var isDemographics = $form.attr("data-iisd-module") !== "transfer" && $form.attr("data-iisd-module") !== "emergency";
+  var definition = isDemographics ? window.IISDStudentDemographicsDefinition : (transferDefinition || emergencyDefinition);
   if (!definition) {
     console.error("IISD Student: page definition could not be loaded.");
     $j("#config-status").text("Student settings could not be loaded. Contact an administrator.");
     return;
   }
   var defaults = definition.fields.map(function (field) { return [field[0], field[1]]; });
-  var studentFields = transferDefinition ? [] : definition.studentFields;
+  var studentFields = definition.studentFields || [];
   var extensionFields = definition.extensionFields;
-  var defaultExtensionMappings = transferDefinition ? [] : definition.defaultExtensionMappings;
+  var defaultExtensionMappings = isDemographics ? definition.defaultExtensionMappings : [];
 
   var deployedColumnGroups = [];
   var $configField = $j("#iisd-config");
@@ -1324,7 +1326,7 @@ require(["jquery"], function ($j) {
       $status.text("Release defaults are unavailable; the configuration was not reset.");
       return;
     }
-    if (!window.confirm("Reset the student " + (transferDefinition ? "transfer" : "demographics") +
+    if (!window.confirm("Reset the student " + (transferDefinition ? "transfer" : emergencyDefinition ? "emergency" : "demographics") +
       " field configuration to this release's defaults and save it?")) return;
     config = makeDefaultConfig();
     legalNameEnabled = false;
@@ -1340,7 +1342,7 @@ require(["jquery"], function ($j) {
   // Persist one final snapshot on submit, even if the last interaction did not trigger a render.
   $form.on("submit", function () {
     persistToField();
-    if (transferDefinition) return;
+    if (!isDemographics) return;
     legalNameEnabled = $legalNameEnabled.prop("checked") === true;
     var $uncheckedLegalName = $form.find("#student-legal-name-disabled");
     if (legalNameEnabled) {
@@ -1368,9 +1370,9 @@ require(["jquery"], function ($j) {
 
   // Only an empty preference receives defaults automatically; saved preferences change on explicit reset.
   config = readConfig();
-  var defaultsRequest = transferDefinition
+  var defaultsRequest = !isDemographics
     ? $j.Deferred().resolve({ groups: [] }).promise()
-    : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.138");
+    : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.141");
   defaultsRequest
     .done(function (defaultsConfig) {
       // Validate the fetched defaults independently; a malformed optional file should not
@@ -1418,7 +1420,7 @@ require(["jquery"], function ($j) {
           });
       });
       if (!hasSavedConfiguration) mergeDeployedColumnGroups(config);
-      else if (!transferDefinition && !originalContactTypesDisabled) enableLegacyGuardianshipGroup();
+      else if (isDemographics && !originalContactTypesDisabled) enableLegacyGuardianshipGroup();
       releaseDefaultsLoaded = true;
       $j("#reset-config").prop("disabled", false);
     })
@@ -1433,10 +1435,11 @@ require(["jquery"], function ($j) {
       renderExtensionCatalog();
       persistToField();
       window.IISDConfigurationTransfer.setup($j, {
-        type: transferDefinition ? "student-transfer" : "student",
+        type: transferDefinition ? "student-transfer" : emergencyDefinition ? "student-emergency" : "student",
         getConfig: function () { return config; },
         validateConfig: function (value) {
-          window.IISDConfigurationTransfer.validateConfig(value, transferDefinition ? "student-transfer" : "student",
+          window.IISDConfigurationTransfer.validateConfig(value,
+            transferDefinition ? "student-transfer" : emergencyDefinition ? "student-emergency" : "student",
             validMapping, validColumnGroup);
           var previous = $configField.val();
           try {

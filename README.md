@@ -1,6 +1,6 @@
 # IISD Configuration
 
-PowerSchool SIS plugin package for configurable field ordering on faculty create/edit, student general demographics, and student transfer edit pages.
+PowerSchool SIS plugin package for configurable field ordering on faculty create/edit, student general demographics, student transfer edit, and student emergency pages.
 
 ## Package layout
 
@@ -12,6 +12,7 @@ PowerSchool SIS plugin package for configurable field ordering on faculty create
 - `web_root/admin/iisd_configuration/settings_student_demographics.html`, `student-settings.js`, and `student-demographics-default-column-groups.json` configure student demographics.
 - `web_root/admin/students/generaldemographics.iisd_configuration.content.footer.txt` and `web_root/admin/iisd_configuration/scripts/student-edit.js` apply the student settings on the general demographics edit page.
 - `web_root/admin/iisd_configuration/settings_student_edittransfer1.html`, `student-edittransfer1-definition.js`, and `web_root/admin/students/edittransfer1.iisd_configuration.content.footer.txt` configure and apply the separate student transfer settings using the shared student scripts.
+- `web_root/admin/iisd_configuration/settings_student_emergency.html`, `student-emergency-definition.js`, and `web_root/admin/students/emergency.iisd_configuration.content.footer.txt` configure the student emergency page using its own preference. The supplied Concussion Awareness field retains its `[01]Concussion_Awareness` binding; the database field must already exist.
 - `web_root/admin/iisd_configuration/scripts/settings-import-export.js` provides configuration import and export for all settings pages; shared staff and student scripts use their module definitions.
 - Each configurable module has a `*-definition.js` containing its field catalog and release defaults, loaded by its settings and runtime scripts.
 - `web_root/admin/students/district/home.iisd_configuration.content.footer.txt` applies the fixed ACT layout on the student district home page, independently of demographic settings.
@@ -49,6 +50,8 @@ Test the fragments in a non-production PowerSchool 25+ instance before deploymen
 The student district home footer places ACT Writing beside LEP Exit Date, ACT Composite beside ESL Placement, and ACT Date on the following row. Hidden reference inputs use the same field bindings as the native controls so PowerSchool renders their names together. At runtime, the footer reads those generated names and removes the references before matching the native inputs, preventing duplicate reference values from being submitted. It moves the native Composite and Date cells before appending the server-rendered ACT Writing label/input cells, preserving the existing controls and saved values. This fixed layout requires four-cell native rows and is independent of the student demographics preference. Run `cscript //nologo tests\district-home.test.js` for reference lookup and DOM layout regression tests; verify rendering and saved ACT values in a non-production SIS.
 
 The student edit page uses a separate `iisd_student_demographics_config` preference. School Email, Personal Email, and the six Ethnic Code mappings are included in fresh and reset configurations and can be removed from saved configurations. Student demographics has no CodeSets. Student group defaults and row IDs are defined in `student-demographics-default-column-groups.json`. Test ordering, access settings, and extension-field persistence on the student edit page in a non-production SIS; hiding and client-side read-only controls are not security restrictions.
+
+The emergency page uses `iisd_student_emergency_config` and starts with the nine native rows followed by Concussion Awareness. The latter may be removed and re-added from the additional-field catalog. If the native rows are missing, duplicated, or in different table bodies, the runtime logs an error and does not change the form. Verify row layout, access settings, and Concussion Awareness selection and persistence in a non-production PowerSchool instance before deployment.
 
 ## License
 

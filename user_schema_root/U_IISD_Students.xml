@@ -11,5 +11,6 @@
         <field name="BusNumberPM" type="String" length="13" comment="Bus Number PM"/>
         <field name="Graduation_Date" type="String" length="10" comment="Graduation Date"/>
         <field name="Final_Class_Rank" type="String" length="50" comment="Final Class Rank"/>
+        <field name="Concussion_Awareness" type="String" length="3" comment="Concussion Awareness"/>
     </extendedTable>
 </psExtension>
