@@ -1,0 +1,53 @@
+<table class="linkDescList" id="iisd-student-extension-templates" hidden>
+    <tr id="iisdStudent_mobilephone">
+        <td class="bold">~[text:psx.html.admin_students.generaldemographics.mobile_phone]</td>
+        <td>~([01]mobilephone)</td>
+    </tr>
+    <tr id="iisdExtension_u_iisd_students_school_email">
+      <td class="bold">~[text:iisd_configuration.extension.school_email]</td>
+      <td>~([Students.U_IISD_Students]School_Email)</td>
+    </tr>
+    <tr id="iisdExtension_u_iisd_students_personal_email">
+      <td class="bold">~[text:iisd_configuration.extension.personal_email]</td>
+      <td>~([Students.U_IISD_Students]Personal_Email)</td>
+    </tr>
+    <tr id="iisdStudent_student_web_id">
+      <td class="bold" title="[Students]student_web_id"><label
+          for="iisd-student-web-id">~[text:iisd_configuration.student.student_web_id]</label></td>
+      <td><input id="iisd-student-web-id" type="text" name="student_web_id" value="~(student_web_id)"></td>
+    </tr>
+</table>
+
+<script>
+  $j(function () {
+    var $homePhoneRow = $j("td").filter(function () {
+      return $j(this).text().trim() === "Home Phone";
+    }).closest("tr");
+    var $mobilePhone = $j("#iisdStudent_mobilephone");
+    var $schoolEmail = $j("#iisdExtension_u_iisd_students_school_email");
+    var $personalEmail = $j("#iisdExtension_u_iisd_students_personal_email");
+
+    if ($homePhoneRow.length !== 1 || $mobilePhone.length !== 1 ||
+      $schoolEmail.length !== 1 || $personalEmail.length !== 1) {
+      console.warn("IISD teacher demographics: expected Home Phone row and contact rows were not found exactly once.");
+      return;
+    }
+
+    $homePhoneRow.after($mobilePhone);
+    $mobilePhone.after($schoolEmail);
+    $schoolEmail.after($personalEmail);
+
+
+    var $homeRoomRow = $j("td").filter(function () {
+      return $j(this).text().trim() === "Home Room";
+    }).closest("tr");
+    var $studentWebId = $j("#iisdStudent_student_web_id");
+
+    if ($homeRoomRow.length !== 1 || $studentWebId.length !== 1) {
+      console.warn("IISD teacher demographics: expected Home Room row and Student Web ID row were not found exactly once.");
+      return;
+    }
+
+    $homeRoomRow.after($studentWebId);
+  });
+</script>
