@@ -120,12 +120,12 @@ Save or clear based on validation
    - Added table header column "Allow Free-Form"
 
 ### JavaScript Files That Changed
-1. `web_root/admin/iisd_configuration/staff-demographics-edit.js`
+1. `web_root/admin/iisd_configuration/scripts/staff-edit.js`
    - Added `initializeAutocomplete()` function
    - Integrated with existing config loading
    - Respects admin configuration settings
 
-2. `web_root/admin/iisd_configuration/config-staff-demographics.js`
+2. `web_root/admin/iisd_configuration/scripts/staff-settings.js`
    - Updated `makeDefaultConfig()` to initialize `autocompleteSettings: {}`
    - Updated `readConfig()` to load/preserve autocompleteSettings
    - Updated `renderAdditional()` to render checkbox column

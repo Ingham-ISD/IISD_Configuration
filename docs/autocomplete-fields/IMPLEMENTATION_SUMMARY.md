@@ -20,7 +20,7 @@ The faculty edit/new page has been updated to replace static dropdowns with sear
 ### 2. Staff Demographics Edit Script
 
 #### File Updated:
-- `web_root/admin/iisd_configuration/staff-demographics-edit.js`
+- `web_root/admin/iisd_configuration/scripts/staff-edit.js`
 
 #### Changes:
 - **New Function: `initializeAutocomplete()`**
@@ -45,7 +45,7 @@ The faculty edit/new page has been updated to replace static dropdowns with sear
 ### 4. Configuration Script
 
 #### File Updated:
-- `web_root/admin/iisd_configuration/config-staff-demographics.js`
+- `web_root/admin/iisd_configuration/scripts/staff-settings.js`
 
 #### Changes:
 - **Updated `makeDefaultConfig()` function**
@@ -116,5 +116,5 @@ jQuery UI autocomplete works in all modern browsers and provides excellent keybo
 
 If needed, the changes can be reverted by:
 1. Restoring the original HTML templates with select elements
-2. Removing the `initializeAutocomplete()` call from staff-demographics-edit.js
+2. Removing the `initializeAutocomplete()` call from staff-edit.js
 3. The configuration page will continue to work without the Allow Free-Form column

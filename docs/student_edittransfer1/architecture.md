@@ -1,0 +1,11 @@
+# Student transfer configuration
+
+The Student Transfer settings page configures `admin/students/edittransfer1.html` independently of student demographics. Its preference is `iisd_student_transfer_config`; exports use the `student-transfer` type and cannot be imported into the demographics settings.
+
+The default order is Entry Date, Entry Code, Entry Comment, Exit Date, Exit Code, Exit Comment, Graduation Date, FTE, Grade Level, Track, District of Residence, and the district group. Graduation Date uses `[Students.U_IISD_Students]Graduation_Date` and is shown by default regardless of exit code. It can be hidden or removed in settings and re-added from the catalog.
+
+The district group contains Approval Status, Approved By, Approval Date, and Approval Time. It uses the existing `headerRow` whose text contains Gaining District, Losing District, or Loosing District. Administrators can reorder or remove group members, create other groups, change access, add Submit buttons, and import, export, or reset the configuration as on student demographics. Hidden and read-only settings are presentation controls, not security restrictions; hidden fields remain enabled and submit their values.
+
+`student-edittransfer1-definition.js` shares the field catalog and default configuration between the settings and runtime scripts. The transfer footer supplies the separate preference and server-rendered Graduation Date row; the shared student runtime locates native rows through the control IDs in the definition. The four approval controls may be absent; if all configured district-group members are absent approval controls, the group is skipped. Before changing the page, the runtime checks that required controls and any approval controls present occur once in distinct rows in the same table body, and that an active default district group's header is unambiguous. If those checks fail it logs an error and leaves the form unchanged.
+
+Run `cscript //nologo tests\student-transfer.test.js` along with the student demographics checks. Before production deployment, verify both district header variants, row ordering, access behavior, Submit buttons, import/export, and Graduation Date values and persistence in a non-production PowerSchool instance. The settings page does not create database fields.

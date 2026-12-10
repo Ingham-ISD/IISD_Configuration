@@ -2,7 +2,7 @@
 
 ## Purpose and scope
 
-IISD Configuration is a PowerSchool SIS plugin package for configurable form field ordering. See the [faculty demographics architecture](./faculty_demographics/architecture.md) and [student demographics architecture](./student_demographics/architecture.md) for their separate page, data, and persistence contracts.
+IISD Configuration is a PowerSchool SIS plugin package for configurable form field ordering. See the [faculty demographics architecture](./faculty_demographics/architecture.md), [student demographics architecture](./student_demographics/architecture.md), and [student transfer architecture](./student_edittransfer1/architecture.md) for their separate page, data, and persistence contracts.
 
 The plugin does not create database columns or CodeSets through the settings page, query arbitrary PowerSchool tables, or provide a generic write-back binding for related tables. Extension fields use PowerSchool's `[coreTable.extensionName]fieldname` form notation, taking `coreTable` from `<extendedTable>` and `extensionName` from `<extensionname>`; they are treated as read/write by default, with extension mappings defaulting to `DCID` as the join key. The extension schema declares a fixed set of IISD fields; verify its compatibility with the target SIS.
 
@@ -21,11 +21,15 @@ Use PowerSchool's RequireJS `jquery` module and its `$j` alias for DOM selection
 
 ## Runtime and configuration flow
 
+Within `web_root/admin/iisd_configuration`, settings pages retain the `settings_<module>.html` naming convention and JavaScript files reside in `scripts/`. JavaScript and default-group files use `<scope>-<purpose>`: module-specific files include the module name, while `student-settings.js`, `student-edit.js`, `staff-settings.js`, and `staff-edit.js` contain the shared settings and runtime logic. `settings-import-export.js` provides configuration import and export for all settings pages. Each configurable module has a `<module>-definition.js` containing its fields and release defaults; settings and page runtime scripts load the appropriate definition before use.
+
+Staff pages load their module definition as `window.IISDStaffPageDefinition` before the shared staff script. It supplies the field catalog, default configuration, default-group JSON filename, row selectors, and form-table lookup; an optional normalization function handles legacy mappings. The existing staff logic also contains demographics-specific behavior such as ethnicity rows and CodeSet controls, so verify and adapt those behaviors when adding a different staff page.
+
 All page fragments render extension labels with PowerSchool `~[text:iisd_configuration.extension.*]` MessageKeys. The `MessageKeys/iisd_configuration.US_en.properties` file provides the current English labels as defaults. Add a locale-specific properties file with the same keys to translate these labels for other PowerSchool languages.
 
 All plugin JavaScript should use PowerSchool's provided RequireJS `jquery` module and its `$j` alias wherever possible, rather than global jQuery/`$` or native DOM APIs. Both the settings script and studentdemographics-page script now load the module with `require(["jquery"], function ($j) { ... })` and use `$j` for selection, DOM updates, values, and event handlers. Native JavaScript remains appropriate for non-DOM operations such as JSON parsing and array/object processing.
 
-The manifest name is `IISD Configuration`, its description is `Configurable form field ordering (native and extension).`, and its current version is `26.12.136`. JavaScript, autocomplete CSS, and default-group JSON requests include matching `?v=26.12.136` query parameters to invalidate stale browser caches after deployment. Run `.\scripts\Package-IISD-Configuration.ps1` to increment the patch component and produce `archives\IISD_Configuration_v<version>.zip`; prior root-level plugin ZIPs are migrated into the archive, and only the 10 most recently modified ZIPs are retained. Inspect its side effects before running it. It marks automatic installation as required and enables automatic redeploy.
+The manifest name is `IISD Configuration`, its description is `Configurable form field ordering (native and extension).`, and its current version is `26.12.138`. JavaScript, autocomplete CSS, and default-group JSON requests include matching `?v=26.12.138` query parameters to invalidate stale browser caches after deployment. Run `.\scripts\Package-IISD-Configuration.ps1` to increment the patch component and produce `archives\IISD_Configuration_v<version>.zip`; prior root-level plugin ZIPs are migrated into the archive, and only the 10 most recently modified ZIPs are retained. Inspect its side effects before running it. It marks automatic installation as required and enables automatic redeploy.
 
 ## Packaging and deployment
 

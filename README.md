@@ -1,23 +1,26 @@
 # IISD Configuration
 
-PowerSchool SIS plugin package for configurable field ordering on the faculty create/edit pages and student general demographics edit page.
+PowerSchool SIS plugin package for configurable field ordering on faculty create/edit, student general demographics, and student transfer edit pages.
 
 ## Package layout
 
 - `plugin.xml` is the PowerSchool plugin manifest.
 - `pagecataloging/iisdConfiguration.json` adds the district settings page under System Management customizations.
-- `web_root/admin/iisd_configuration/settings_staff_demographics.html` and `config-staff-demographics.js` provide the district preference-backed configuration page.
-- `web_root/admin/iisd_configuration/default-column-groups-staff-demographics.json` seeds default field groups by faculty header text/row ID and member field/row IDs (including multiple row-ID suffixes for a field); it is loaded automatically on settings and faculty pages.
+- `web_root/admin/iisd_configuration/settings_staff_demographics.html` and `staff-settings.js` provide the district preference-backed configuration page.
+- `web_root/admin/iisd_configuration/staff-demographics-default-column-groups.json` seeds default field groups by faculty header text/row ID and member field/row IDs (including multiple row-ID suffixes for a field); it is loaded automatically on settings and faculty pages.
 - `web_root/admin/faculty/new.iisd_configuration.content.footer.txt` and `edit.iisd_configuration.content.footer.txt` are the faculty page fragments.
-- `web_root/admin/iisd_configuration/settings_student_demographics.html`, `config-student-demographics.js`, and `default-column-groups-student-demographics.json` configure student demographics.
-- `web_root/admin/students/generaldemographics.iisd_configuration.content.footer.txt` and `web_root/admin/iisd_configuration/student-demographics-edit.js` apply the student settings on the general demographics edit page.
+- `web_root/admin/iisd_configuration/settings_student_demographics.html`, `student-settings.js`, and `student-demographics-default-column-groups.json` configure student demographics.
+- `web_root/admin/students/generaldemographics.iisd_configuration.content.footer.txt` and `web_root/admin/iisd_configuration/scripts/student-edit.js` apply the student settings on the general demographics edit page.
+- `web_root/admin/iisd_configuration/settings_student_edittransfer1.html`, `student-edittransfer1-definition.js`, and `web_root/admin/students/edittransfer1.iisd_configuration.content.footer.txt` configure and apply the separate student transfer settings using the shared student scripts.
+- `web_root/admin/iisd_configuration/scripts/settings-import-export.js` provides configuration import and export for all settings pages; shared staff and student scripts use their module definitions.
+- Each configurable module has a `*-definition.js` containing its field catalog and release defaults, loaded by its settings and runtime scripts.
 - `web_root/admin/students/district/home.iisd_configuration.content.footer.txt` applies the fixed ACT layout on the student district home page, independently of demographic settings.
 - `MessageKeys/iisd_configuration.US_en.properties` supplies default English labels. Page-catalog titles in `pagecataloging/iisdConfiguration.json` use the MessageKey alone; extension fields in faculty fragments use PowerSchool `~[text:key]` tokens. Add translated locale files alongside it as needed.
 - `user_schema_root/U_IISD_Teachers.xml` defines the IISD extension fields listed in the settings page catalog.
 - `user_schema_root/U_IISD_Students.xml` declares the student School Email and Personal Email extension fields.
 - `scripts/Package-IISD-Configuration.ps1` increments the plugin patch version and creates a version-named install ZIP.
 
-Edit `web_root/admin/iisd_configuration/default-column-groups-staff-demographics.json` to configure groups that should be added automatically when the plugin is deployed. Each group names an existing header row by ID and lists field keys with their row IDs. Run `.\scripts\Package-IISD-Configuration.ps1` in PowerShell to increment the patch component of the plugin version, update all script cache-busting query versions, and build `archives\IISD_Configuration_v<version>.zip`. The script validates the packaged files, moves prior root-level IISD Configuration ZIPs into `archives\`, and retains only the 10 most recently modified ZIPs there. Install the generated ZIP through Plugin Management.
+Edit `web_root/admin/iisd_configuration/staff-demographics-default-column-groups.json` to configure groups that should be added automatically when the plugin is deployed. Each group names an existing header row by ID and lists field keys with their row IDs. Run `.\scripts\Package-IISD-Configuration.ps1` in PowerShell to increment the patch component of the plugin version, update all script cache-busting query versions, and build `archives\IISD_Configuration_v<version>.zip`. The script validates the packaged files, moves prior root-level IISD Configuration ZIPs into `archives\`, and retains only the 10 most recently modified ZIPs there. Install the generated ZIP through Plugin Management.
 
 ## Architecture and recreation docs
 
@@ -26,6 +29,7 @@ Edit `web_root/admin/iisd_configuration/default-column-groups-staff-demographics
 - [Faculty demographics architecture](docs/faculty_demographics/architecture.md) describes faculty components, data flow, and configuration.
 - [Faculty demographics field mappings and runtime contract](docs/faculty_demographics/field-mappings-and-runtime.md) documents the faculty preference shape and mapping behavior.
 - [Student demographics architecture](docs/student_demographics/architecture.md) describes the student edit feature and its field mappings.
+- [Student transfer architecture](docs/student_edittransfer1/architecture.md) describes the transfer-page configuration and runtime behavior.
 - [Recreate IISD Configuration prompt](.github/skills/recreate_IISD_Configuration.md) is a VS Code workspace prompt that uses those docs to rebuild the plugin.
 
 ## Current behavior and extension boundary
@@ -44,7 +48,7 @@ Test the fragments in a non-production PowerSchool 25+ instance before deploymen
 
 The student district home footer places ACT Writing beside LEP Exit Date, ACT Composite beside ESL Placement, and ACT Date on the following row. Hidden reference inputs use the same field bindings as the native controls so PowerSchool renders their names together. At runtime, the footer reads those generated names and removes the references before matching the native inputs, preventing duplicate reference values from being submitted. It moves the native Composite and Date cells before appending the server-rendered ACT Writing label/input cells, preserving the existing controls and saved values. This fixed layout requires four-cell native rows and is independent of the student demographics preference. Run `cscript //nologo tests\district-home.test.js` for reference lookup and DOM layout regression tests; verify rendering and saved ACT values in a non-production SIS.
 
-The student edit page uses a separate `iisd_student_demographics_config` preference. School Email, Personal Email, and the six Ethnic Code mappings are included in fresh and reset configurations and can be removed from saved configurations. Student demographics has no CodeSets. Student group defaults and row IDs are defined in `default-column-groups-student-demographics.json`. Test ordering, access settings, and extension-field persistence on the student edit page in a non-production SIS; hiding and client-side read-only controls are not security restrictions.
+The student edit page uses a separate `iisd_student_demographics_config` preference. School Email, Personal Email, and the six Ethnic Code mappings are included in fresh and reset configurations and can be removed from saved configurations. Student demographics has no CodeSets. Student group defaults and row IDs are defined in `student-demographics-default-column-groups.json`. Test ordering, access settings, and extension-field persistence on the student edit page in a non-production SIS; hiding and client-side read-only controls are not security restrictions.
 
 ## License
 

@@ -2,194 +2,18 @@
 require(["jquery"], function ($j) {
   "use strict";
 
-  // Standard page fields that can be reordered without creating new database mappings.
-  var defaults = [
-    ["Name", "Last, First name"],
-    ["LegalName", "Legal Name"],
-    ["HomeAddress", "Home Address"],
-    ["MailingAddress", "Mailing Address - Copy From Home Address"],
-    ["PhoneNumbers", "Phone Numbers"],
-    ["Age", "Age"],
-    ["AggMembership", "Aggregate days of membership (YTD)"],
-    ["Neighborhood", "Area/Neighborhood"],
-    ["dob", "DOB"],
-    ["Ethnicity", "Federal Ethnicity and Race"],
-    ["gender", "Gender"],
-    ["GradeLevel", "Grade Level"],
-    ["GradYear", "Graduation Year"],
-    ["PreviousStudentId", "Previous Student ID"],
-    ["ssn", "Social Security number"],
-    ["StudentNumber", "Student Number"],
-    ["OldGuardianship", "Legacy Guardianship"]
-  ];
-
-  var studentFields = [
-    { label: "Home Room", field: "home_room", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
-    { label: "State Student Number", field: "state_studentnumber", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
-    { label: "District Entry Date", field: "districtentrydate", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
-    { label: "District of Residence", field: "districtOfResidence", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Student Web ID", field: "student_web_id", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Lunch Status", field: "lunchstatus", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Current Balance", field: "balance1", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Attendance Letter Sent", field: "attendance_letter", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" }
-  ];
-
-  var michiganGeneralStudentFields = ["districtentrydate"];
-  var michiganGeneralExtensionFields = [
-    "operISDESA", "residentMembership", "FTE", "FTE52", "FTE53",
-    "immCountryOfBirth", "residentCounty", "residentLEA"
-  ];
-
-  // Catalog entries reference existing extension fields; they do not create fields.
-  var extensionFields = [
-    {
-      label: "School Email",
-      field: "School_Email",
-      table: "U_IISD_Students",
-      dbTableName: "U_IISD_Students",
-      coreTable: "Students",
-      alternateCoreTable: ""
-    },
-    {
-      label: "Personal Email",
-      field: "Personal_Email",
-      table: "U_IISD_Students",
-      dbTableName: "U_IISD_Students",
-      coreTable: "Students",
-      alternateCoreTable: ""
-    },
-    { label: "Nickname", field: "Nickname", table: "U_IISD_Students", dbTableName: "U_IISD_Students", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Learning Setting", field: "LearningSetting", table: "U_IISD_Students", dbTableName: "U_IISD_Students", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Pupil Code", field: "Pupil_Code", table: "U_IISD_Students", dbTableName: "U_IISD_Students", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Bus Number AM", field: "BusNumberAM", table: "U_IISD_Students", dbTableName: "U_IISD_Students", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Bus Number PM", field: "BusNumberPM", table: "U_IISD_Students", dbTableName: "U_IISD_Students", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Graduation Date", field: "Graduation_Date", table: "U_IISD_Students", dbTableName: "U_IISD_Students", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Final Class Rank", field: "Final_Class_Rank", table: "U_IISD_Students", dbTableName: "U_IISD_Students", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Resident Membership", field: "residentMembership", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "FTE", field: "FTE", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "FTE 52", field: "FTE52", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "FTE 53", field: "FTE53", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Country of Birth", field: "immCountryOfBirth", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Resident County", field: "residentCounty", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Resident LEA", field: "residentLEA", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Operating ISD/ESA", field: "operISDESA", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "American Indian or Alaska Native", field: "ethnicIndian", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Asian", field: "ethnicAsian", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Black or African-American", field: "ethnicBlack", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Native Hawaiian or Other Pacific Islander", field: "ethnicPacific", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "White", field: "ethnicWhite", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Hispanic or Latino", field: "ethnicHispanic", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" }
-  ];
-
-  // These extension mappings are included in fresh and reset configurations.
-  var defaultExtensionMappings = [
-    {
-      label: "School Email",
-      field: "School_Email",
-      source: "extension",
-      table: "U_IISD_Students",
-      coreTable: "Students",
-      alternateCoreTable: "",
-      joinKey: "DCID",
-      writeBack: "",
-      orderId: "mapping-iisd-school-email"
-    },
-    {
-      label: "Personal Email",
-      field: "Personal_Email",
-      source: "extension",
-      table: "U_IISD_Students",
-      coreTable: "Students",
-      alternateCoreTable: "",
-      joinKey: "DCID",
-      writeBack: "",
-      orderId: "mapping-iisd-personal-email"
-    },
-    {
-      label: "American Indian or Alaska Native",
-      field: "ethnicIndian",
-      source: "extension",
-      table: "S_MI_STU_GC_X",
-      coreTable: "Students",
-      alternateCoreTable: "",
-      joinKey: "DCID",
-      writeBack: "",
-      orderId: "mapping-iisd-ethnic-indian"
-    },
-    {
-      label: "Asian",
-      field: "ethnicAsian",
-      source: "extension",
-      table: "S_MI_STU_GC_X",
-      coreTable: "Students",
-      alternateCoreTable: "",
-      joinKey: "DCID",
-      writeBack: "",
-      orderId: "mapping-iisd-ethnic-asian"
-    },
-    {
-      label: "Black or African-American",
-      field: "ethnicBlack",
-      source: "extension",
-      table: "S_MI_STU_GC_X",
-      coreTable: "Students",
-      alternateCoreTable: "",
-      joinKey: "DCID",
-      writeBack: "",
-      orderId: "mapping-iisd-ethnic-black"
-    },
-    {
-      label: "Native Hawaiian or Other Pacific Islander",
-      field: "ethnicPacific",
-      source: "extension",
-      table: "S_MI_STU_GC_X",
-      coreTable: "Students",
-      alternateCoreTable: "",
-      joinKey: "DCID",
-      writeBack: "",
-      orderId: "mapping-iisd-ethnic-pacific"
-    },
-    {
-      label: "White",
-      field: "ethnicWhite",
-      source: "extension",
-      table: "S_MI_STU_GC_X",
-      coreTable: "Students",
-      alternateCoreTable: "",
-      joinKey: "DCID",
-      writeBack: "",
-      orderId: "mapping-iisd-ethnic-white"
-    },
-    {
-      label: "Hispanic or Latino",
-      field: "ethnicHispanic",
-      source: "extension",
-      table: "S_MI_STU_GC_X",
-      coreTable: "Students",
-      alternateCoreTable: "",
-      joinKey: "DCID",
-      writeBack: "",
-      orderId: "mapping-iisd-ethnic-hispanic"
-    }
-  ];
-
-  var defaultStudentMappings = [
-    {
-      label: "Home Room",
-      field: "home_room",
-      source: "student",
-      table: "",
-      coreTable: "Students",
-      alternateCoreTable: "",
-      joinKey: "",
-      writeBack: "",
-      orderId: "mapping-iisd-home-room"
-    }
-  ];
-
   // Exit when this shared script is loaded outside its settings page.
-  var $form = $j("#student-config-form");
+  var $form = $j("#faculty-config-form");
   if (!$form.length) return;
+  var definition = window.IISDStaffPageDefinition;
+  if (!definition || typeof definition.defaultColumnGroupsFile !== "string" ||
+    !/^[A-Za-z0-9_-]+\.json$/.test(definition.defaultColumnGroupsFile)) {
+    console.error("IISD Faculty: page definition could not be loaded.");
+    $j("#config-status").text("Faculty settings could not be loaded. Contact an administrator.");
+    return;
+  }
+  var defaults = definition.fields;
+  var extensionFields = definition.extensionFields;
 
   var deployedColumnGroups = [];
   var $configField = $j("#iisd-config");
@@ -197,18 +21,10 @@ require(["jquery"], function ($j) {
   var $groupsContainer = $j("#column-groups");
   var $catalogBody = $j("#extension-field-catalog tbody");
   var $status = $j("#config-status");
-  var $legalNameEnabled = $j("#student-legal-name-enabled");
-  var $disableOriginalContactTypes = $j("#disableOriginalContactTypes");
   if (!$configField.length || !$orderBody.length || !$groupsContainer.length ||
     !$catalogBody.length || !$status.length) return;
   var hasSavedConfiguration = $configField.val().trim().length > 0;
   var releaseDefaultsLoaded = false;
-  var legalNameEnabled = $legalNameEnabled.prop("checked") === true;
-  var originalContactTypesDisabled = $disableOriginalContactTypes.prop("checked") === true;
-  if (!hasSavedConfiguration) {
-    legalNameEnabled = false;
-    $legalNameEnabled.prop("checked", false);
-  }
   var config;
 
   function isSubmitButtonKey(key) {
@@ -216,35 +32,10 @@ require(["jquery"], function ($j) {
   }
 
   /**
-   * Create a fresh preference using standard field order and the release extension mappings.
-   * Copy each mapping so subsequent normalization cannot mutate the constant definitions above.
+   * Create a fresh preference using the standard faculty field order.
    */
   function makeDefaultConfig() {
-    var mappings = defaultExtensionMappings.map(function (mapping) {
-      var copy = {};
-      Object.keys(mapping).forEach(function (key) { copy[key] = mapping[key]; });
-      return copy;
-    });
-    var studentMappings = defaultStudentMappings.map(function (mapping) {
-      var copy = {};
-      Object.keys(mapping).forEach(function (key) { copy[key] = mapping[key]; });
-      return copy;
-    });
-    var order = defaults.filter(function (item) {
-      return item[0] !== "Neighborhood";
-    }).map(function (item) { return item[0]; });
-    var legacyGuardianshipIndex = order.indexOf("OldGuardianship");
-    order.splice(legacyGuardianshipIndex, 0, getMappingOrderKey(studentMappings[0]));
-    return {
-      version: 1,
-      order: order.concat(mappings.map(getMappingOrderKey)),
-      columnGroups: [],
-      disabledDefaultGroups: [],
-      readOnlyFields: [],
-      hiddenFields: mappings.map(getMappingOrderKey),
-      additionalFields: mappings.concat(studentMappings),
-      autocompleteSettings: {}
-    };
+    return definition.makeDefaultConfig();
   }
 
   /**
@@ -258,14 +49,6 @@ require(["jquery"], function ($j) {
     try {
       var value = JSON.parse($configField.val() || "{}");
       if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid configuration.");
-      if (typeof value.autocompleteSettings !== "undefined" &&
-        (!value.autocompleteSettings || typeof value.autocompleteSettings !== "object" ||
-          Array.isArray(value.autocompleteSettings))) throw new Error("Invalid autocomplete settings.");
-      if (value.autocompleteSettings && Object.keys(value.autocompleteSettings).some(function (key) {
-        var setting = value.autocompleteSettings[key];
-        return !setting || typeof setting !== "object" || Array.isArray(setting) ||
-          typeof setting.allowFreeForm !== "boolean";
-      })) throw new Error("Invalid autocomplete setting.");
       var additionalFields = Array.isArray(value.additionalFields)
         ? value.additionalFields.filter(validMapping)
         : [];
@@ -369,9 +152,6 @@ require(["jquery"], function ($j) {
         }
         usedGroupIds[id] = true;
       });
-      columnGroups = columnGroups.filter(function (group) {
-        return !isEmptyMichiganGeneralGroup(group);
-      });
 
       // A detached row key means that field is represented by explicit child-row entries, not its parent key.
       var detachedFieldKeys = {};
@@ -382,10 +162,8 @@ require(["jquery"], function ($j) {
         });
       }
       var savedMappingKeys = additionalFields.map(getMappingOrderKey);
-      var homeAddressContainsArea = columnGroups.some(isHomeAddressAreaGroup);
       var validEntries = fieldKeys.filter(function (key) {
-        return !(key === "Neighborhood" && homeAddressContainsArea) &&
-          !groupedFields[key] && !detachedFieldKeys[key] &&
+        return !groupedFields[key] && !detachedFieldKeys[key] &&
           (Array.isArray(value.order) && value.order.indexOf(key) !== -1 ||
             savedMappingKeys.indexOf(key) !== -1);
       });
@@ -393,8 +171,7 @@ require(["jquery"], function ($j) {
         value.order.forEach(function (key) {
           if (isSubmitButtonKey(key) && validEntries.indexOf(key) === -1) validEntries.push(key);
           var rowEntry = parseGroupRowOrderKey(key);
-          if (rowEntry && !(rowEntry.fieldKey === "Neighborhood" && homeAddressContainsArea) &&
-            fieldKeys.indexOf(rowEntry.fieldKey) !== -1 &&
+          if (rowEntry && fieldKeys.indexOf(rowEntry.fieldKey) !== -1 &&
             rowEntry.rowId && /^[A-Za-z][A-Za-z0-9_-]{0,79}$/.test(rowEntry.rowId) &&
             validEntries.indexOf(key) === -1) {
             validEntries.push(key);
@@ -410,8 +187,19 @@ require(["jquery"], function ($j) {
         });
       }
       validEntries.forEach(function (name) {
-        if (name !== "LegalName" && validOrder.indexOf(name) === -1) validOrder.push(name);
+        if (validOrder.indexOf(name) === -1) validOrder.push(name);
       });
+
+      // Load autocompleteSettings from the saved config
+      var autocompleteSettings = {};
+      if (value.autocompleteSettings && typeof value.autocompleteSettings === "object") {
+        Object.keys(value.autocompleteSettings).forEach(function (key) {
+          if (typeof value.autocompleteSettings[key] === "object") {
+            autocompleteSettings[key] = value.autocompleteSettings[key];
+          }
+        });
+      }
+
       return {
         version: 1,
         order: validOrder,
@@ -420,7 +208,7 @@ require(["jquery"], function ($j) {
         readOnlyFields: readOnlyFields,
         hiddenFields: hiddenFields,
         additionalFields: additionalFields,
-        autocompleteSettings: value.autocompleteSettings || {}
+        autocompleteSettings: autocompleteSettings
       };
     } catch (error) {
       if (strict) throw error;
@@ -434,7 +222,7 @@ require(["jquery"], function ($j) {
     return item && typeof item === "object" &&
       typeof item.label === "string" && item.label.trim() &&
       typeof item.field === "string" && /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(item.field) &&
-      ["student", "table", "extension"].indexOf(item.source) !== -1 &&
+      ["teacher", "table", "extension"].indexOf(item.source) !== -1 &&
       typeof item.table === "string" &&
       (typeof item.coreTable === "undefined" || typeof item.coreTable === "string") &&
       (typeof item.joinKey === "string" || (item.source === "extension" && typeof item.joinKey === "undefined")) &&
@@ -544,93 +332,45 @@ require(["jquery"], function ($j) {
     return null;
   }
 
-  function isEmptyMichiganGeneralGroup(group) {
-    return group.groupId === "group-michigan-general" && group.members.length === 0;
-  }
-
-  function removeEmptyMichiganGeneralGroup() {
-    var group = getGroupById("group-michigan-general");
-    if (!group || !isEmptyMichiganGeneralGroup(group)) return;
-    config.columnGroups = config.columnGroups.filter(function (item) { return item !== group; });
-    config.order = config.order.filter(function (key) { return key !== getGroupOrderKey(group); });
-  }
-
-  function isMichiganGeneralMapping(mapping) {
-    if (!mapping || typeof mapping.field !== "string") return false;
-    var field = mapping.field.toLowerCase();
-    if (mapping.source === "student") return michiganGeneralStudentFields.indexOf(field) !== -1;
-    return mapping.source === "extension" && typeof mapping.table === "string" &&
-      mapping.table.toLowerCase() === "s_mi_stu_gc_x" &&
-      michiganGeneralExtensionFields.some(function (name) { return name.toLowerCase() === field; });
-  }
-
-  function addMichiganGeneralMappingsToGroup() {
-    var group = getGroupById("group-michigan-general");
-    var groupedFields = getGroupedFieldKeys();
-    var matchingMappings = config.additionalFields.filter(function (mapping) {
-      var key = getMappingOrderKey(mapping);
-      return isMichiganGeneralMapping(mapping) &&
-        (!groupedFields[key] || group && group.members.indexOf(key) !== -1);
-    });
-    if (!matchingMappings.length) return;
-
-    if (!group) {
-      group = {
-        groupId: "group-michigan-general",
-        label: "Michigan General",
-        headerMode: "new",
-        headerRowId: "",
-        memberRowIds: {},
-        memberOrder: [],
-        members: []
-      };
-      config.columnGroups.push(group);
-    }
-
-    var groupOrderKey = getGroupOrderKey(group);
-    var insertAt = config.order.indexOf(groupOrderKey);
-    var groupAlreadyOrdered = insertAt !== -1;
-    if (!groupAlreadyOrdered) insertAt = config.order.length;
-    matchingMappings.forEach(function (mapping) {
-      var key = getMappingOrderKey(mapping);
-      if (group.members.indexOf(key) === -1) {
-        var memberPosition = config.order.indexOf(key);
-        if (!groupAlreadyOrdered && memberPosition !== -1) insertAt = Math.min(insertAt, memberPosition);
-        group.members.push(key);
-        group.memberOrder.push({ fieldKey: key });
-      }
-      config.order = config.order.filter(function (orderKey) { return orderKey !== key; });
-    });
-    if (!groupAlreadyOrdered) {
-      config.order.splice(Math.min(insertAt, config.order.length), 0, groupOrderKey);
-    }
-  }
-
-  function isHomeAddressAreaGroup(group) {
-    if (!group || group.groupId !== "group-homeaddress") return false;
-    var rowIds = group.memberRowIds && group.memberRowIds.HomeAddress;
-    if (Array.isArray(rowIds) && rowIds.indexOf("generalDemoPageTRArea") !== -1) return true;
-    return Array.isArray(group.memberOrder) && group.memberOrder.some(function (member) {
-      return member && member.fieldKey === "HomeAddress" &&
-        member.rowId === "generalDemoPageTRArea";
-    });
-  }
-
   /**
    * Merge deployment-seeded groups without overriding saved administrator choices.
    * Members already grouped elsewhere or absent from the valid field catalog are skipped.
    */
-  function mergeDeployedColumnGroups(targetConfig, onlyGroupIds) {
+  function mergeDeployedColumnGroups(targetConfig) {
     var validFieldKeys = defaults.map(function (item) { return item[0]; });
     targetConfig.additionalFields.forEach(function (mapping) {
       validFieldKeys.push(getMappingOrderKey(mapping));
     });
     var groupedFields = getGroupedFieldKeys();
     deployedColumnGroups.forEach(function (deployedGroup) {
-      if (!deployedGroup) return;
-      if (onlyGroupIds && onlyGroupIds.indexOf(deployedGroup.groupId) === -1) return;
-      if (targetConfig.disabledDefaultGroups.indexOf(deployedGroup.groupId) !== -1) return;
-      if (getGroupById(deployedGroup.groupId)) return;
+      if (!deployedGroup || targetConfig.disabledDefaultGroups.indexOf(deployedGroup.groupId) !== -1) return;
+      var existingGroup = getGroupById(deployedGroup.groupId);
+      
+      // If group already exists, still add any missing valid members from deployment defaults
+      if (existingGroup) {
+        deployedGroup.members.forEach(function (member) {
+          if (!member) return;
+          var memberFieldKey = member.fieldKey;
+          var alreadyHasMember = existingGroup.members.indexOf(memberFieldKey) !== -1;
+          var isValid = validFieldKeys.indexOf(memberFieldKey) !== -1;
+          var isGrouped = groupedFields[memberFieldKey];
+          if (!alreadyHasMember && isValid && !isGrouped) {
+            existingGroup.members.push(memberFieldKey);
+            if (Array.isArray(member.rowIds)) existingGroup.memberRowIds[memberFieldKey] = member.rowIds;
+            else if (typeof member.rowId === "string") existingGroup.memberRowIds[memberFieldKey] = [member.rowId];
+            groupedFields[memberFieldKey] = true;
+            // Also update memberOrder
+            if (Array.isArray(existingGroup.memberRowIds[memberFieldKey]) && existingGroup.memberRowIds[memberFieldKey].length) {
+              existingGroup.memberRowIds[memberFieldKey].forEach(function (rowId) {
+                existingGroup.memberOrder.push({ fieldKey: memberFieldKey, rowId: rowId });
+              });
+            } else {
+              existingGroup.memberOrder.push({ fieldKey: memberFieldKey });
+            }
+          }
+        });
+        return;
+      }
       
       var members = [];
       var memberRowIds = {};
@@ -659,7 +399,7 @@ require(["jquery"], function ($j) {
           group.memberOrder.push({ fieldKey: fieldKey });
         }
       });
-      if (deployedGroup.headerRowId) group.headerRowId = deployedGroup.headerRowId;
+      group.headerRowId = deployedGroup.headerRowId || "";
       // Replace grouped members with the group at the earliest prior position, or append if new.
       var memberOrderIndexes = members.map(function (member) {
         return targetConfig.order.indexOf(member);
@@ -696,20 +436,27 @@ require(["jquery"], function ($j) {
   }
 
   function getCodesetKey(mapping) {
-    return mapping && mapping.source === "extension" &&
-      mapping.table.toLowerCase() === "s_mi_stu_gc_x" &&
-      mapping.field.toLowerCase() === "immcountryofbirth" ? "immcountryofbirth" : "";
+    if (!mapping || mapping.source !== "extension" || mapping.table.toLowerCase() !== "u_iisd_teachers") return "";
+    var field = mapping.field.toLowerCase();
+    return ["department", "program", "supervised_by"].indexOf(field) !== -1 ? field : "";
+  }
+
+  function getCodesetValue(item) {
+    var settings = config.autocompleteSettings || {};
+    var legacyNames = { title: "Title", department: "Department", program: "Program", supervised_by: "Supervised By" };
+    var setting = settings[item.codesetKey] || settings[legacyNames[item.codesetKey]] ||
+      (item.legacyLabel && settings[item.legacyLabel]);
+    return !!setting && setting.allowFreeForm === true;
   }
 
   function createFreeFormCell(item) {
     var $cell = $j("<td>");
     if (!item.codesetKey) return $cell;
-    var setting = config.autocompleteSettings[item.codesetKey];
     var $checkbox = $j("<input>").attr("type", "checkbox")
       .addClass("allow-freeform-checkbox")
       .attr("data-codeset-key", item.codesetKey)
       .attr("aria-label", "Allow free-form for " + item.label)
-      .prop("checked", !!setting && setting.allowFreeForm === true)
+      .prop("checked", getCodesetValue(item))
       .on("change", function () {
         config.autocompleteSettings[item.codesetKey] = { allowFreeForm: $j(this).prop("checked") };
         persistToField();
@@ -721,32 +468,28 @@ require(["jquery"], function ($j) {
 
   /** Build display/access metadata for standard fields and configured additional mappings. */
   function getOrderableFields() {
-    var homeAddressContainsArea = config.columnGroups.some(isHomeAddressAreaGroup);
-    var fields = defaults.filter(function (item) {
-      return (item[0] !== "LegalName" || legalNameEnabled) &&
-        (item[0] !== "OldGuardianship" || !originalContactTypesDisabled) &&
-        (item[0] !== "Neighborhood" || !homeAddressContainsArea);
-    }).map(function (item) {
+    var fields = defaults.map(function (item) {
       var access = getFieldAccess(item[0], false);
       var displayName = item[1];
       return {
         key: item[0],
         label: displayName + " (" + item[0] + ")",
         access: access,
+        codesetKey: item[0] === "title" ? "title" : "",
         detail: access !== "Read/Write"
-          ? "This student field is configured as " + access.toLowerCase() + "."
-          : "Native student field; PowerSchool controls its value and editability."
+          ? "This faculty field is configured as " + access.toLowerCase() + "."
+          : "Native faculty field; the edit page provides its value and accepts changes."
       };
     });
     config.additionalFields.forEach(function (mapping) {
       var key = getMappingOrderKey(mapping);
       var fixedReadOnly = mapping.source === "table";
       var access = getFieldAccess(key, fixedReadOnly);
-      var detail = "Related-table fields do not have a configured student-page data binding.";
-      if (mapping.source === "student") {
+      var detail = "Related-table fields do not have a configured faculty-page data binding.";
+      if (mapping.source === "teacher") {
         detail = access !== "Read/Write"
-          ? "This student field is configured as " + access.toLowerCase() + "."
-          : "Student field mapping; requires an existing page control or a server-rendered template.";
+          ? "This teacher field is configured as " + access.toLowerCase() + "."
+          : "Teacher field mapping; editable input is rendered on the faculty page.";
       } else if (mapping.source === "extension") {
         detail = access !== "Read/Write"
           ? "This extension field is configured as " + access.toLowerCase() + "."
@@ -758,6 +501,7 @@ require(["jquery"], function ($j) {
         access: access,
         fixedReadOnly: fixedReadOnly,
         codesetKey: getCodesetKey(mapping),
+        legacyLabel: mapping.label,
         detail: detail
       });
     });
@@ -770,18 +514,14 @@ require(["jquery"], function ($j) {
     var detachedRows = {};
     config.order.forEach(function (key) {
       var rowEntry = parseGroupRowOrderKey(key);
-      if (rowEntry && (!originalContactTypesDisabled || rowEntry.fieldKey !== "OldGuardianship")) {
-        detachedRows[rowEntry.fieldKey] = true;
-      }
+      if (rowEntry) detachedRows[rowEntry.fieldKey] = true;
     });
     var fields = getOrderableFields().filter(function (field) {
       return !grouped[field.key] && !detachedRows[field.key];
     });
     config.order.forEach(function (key) {
       var rowEntry = parseGroupRowOrderKey(key);
-      if (rowEntry && (!originalContactTypesDisabled || rowEntry.fieldKey !== "OldGuardianship")) {
-        fields.push(getOrderableField(key));
-      }
+      if (rowEntry) fields.push(getOrderableField(key));
     });
     return fields;
   }
@@ -855,7 +595,7 @@ require(["jquery"], function ($j) {
         fixedReadOnly: field.fixedReadOnly,
         codesetKey: field.codesetKey,
         legacyLabel: field.legacyLabel,
-        detail: field.fixedReadOnly ? field.detail : "This student row is configured as " + access.toLowerCase() + "."
+        detail: field.fixedReadOnly ? field.detail : "This faculty row is configured as " + access.toLowerCase() + "."
       };
     }
     return { label: key };
@@ -870,18 +610,11 @@ require(["jquery"], function ($j) {
     var orderableFields = getOrderableFields();
     var grouped = getGroupedFieldKeys();
     config.columnGroups.forEach(function (group) {
-      if (originalContactTypesDisabled && group.groupId === "group-oldguardianship") return;
       var access = "";
-      var visibleMemberCount = group.members.filter(function (fieldKey) {
-        return (fieldKey !== "LegalName" || legalNameEnabled) &&
-          (fieldKey !== "OldGuardianship" || !originalContactTypesDisabled);
-      }).length;
-      var detail = visibleMemberCount
-        ? "Column group containing " + visibleMemberCount + " field(s)."
+      var detail = group.members.length
+        ? "Column group containing " + group.members.length + " field(s)."
         : "Column group has no fields yet.";
       group.memberOrder.forEach(function (member) {
-        if (member.fieldKey === "LegalName" && !legalNameEnabled) return;
-        if (member.fieldKey === "OldGuardianship" && originalContactTypesDisabled) return;
         var memberKey = member.rowId
           ? getGroupRowOrderKey(member.fieldKey, member.rowId)
           : member.fieldKey;
@@ -903,7 +636,6 @@ require(["jquery"], function ($j) {
       }
       var rowEntry = parseGroupRowOrderKey(name);
       if (!rowEntry) return;
-      if (originalContactTypesDisabled && rowEntry.fieldKey === "OldGuardianship") return;
       var field = getOrderableField(name);
       orderableFields.push({
         key: name,
@@ -958,6 +690,7 @@ require(["jquery"], function ($j) {
           .on("click", function () { removeMapping(mappingKey); }));
       }
       $row.append($accessCell);
+
       $row.append(createFreeFormCell(item));
       $row.append($actionCell);
       $orderBody.append($row);
@@ -1050,31 +783,12 @@ require(["jquery"], function ($j) {
     return getGroupRowLabel(member);
   }
 
-  /** Give student group rows human-readable names. */
+  /** Give common ethnicity child rows human-readable names instead of opaque PowerSchool IDs. */
   function getGroupRowLabel(member) {
     var rowLabels = {
-      generalDemoPageTRStreetApt: "Home Street / Apartment",
-      generalDemoPageTRCityStateZip: "Home City / State / ZIP",
-      generalDemoPageTRGeoCode: "Home Geocode",
-      generalDemoPageTRArea: "Area/Neighborhood",
-      generalDemoPageTRMailingStreetApt: "Mailing Street / Apartment",
-      generalDemoPageTRMailingCityStateZip: "Mailing City / State / ZIP",
-      generalDemoPageTRMailingGeoCode: "Mailing Geocode",
-      generalDemoPageTRHomePhone: "Home Phone",
-      generalDemoPageTRMobilePhone: "Mobile Phone",
-      generalDemoPageTREthnicity: "Ethnicity",
-      generalDemoPageTRRace: "Race",
-      generalDemoPageTRSchedEthnicity: "Scheduling/Reporting Ethnicity",
-      generalDemoPageTRFather: "Father",
-      generalDemoPageTRFatherDayPhone: "Father's Day Phone",
-      generalDemoPageTRFatherEmployer: "Father's Employer",
-      generalDemoPageTRFatherHomePhone: "Father's Home Phone",
-      generalDemoPageTRMother: "Mother",
-      generalDemoPageTRMotherDayPhone: "Mother's Day Phone",
-      generalDemoPageTRMotherEmployer: "Mother's Employer",
-      generalDemoPageTRMotherHomePhone: "Mother's Home Phone",
-      generalDemoPageTRGuardianship: "Guardianship",
-      generalDemoPageTRGuardianEmail: "Guardian Email"
+      TRFedEthnicity: "Hispanic/Latino",
+      TRRace: "Race",
+      TREthnicity: "Reporting Ethnicity"
     };
     if (member && typeof member.rowId === "string") {
       var suffix = Object.keys(rowLabels).filter(function (rowId) {
@@ -1093,7 +807,6 @@ require(["jquery"], function ($j) {
   function renderColumnGroups() {
     $groupsContainer.empty();
     config.columnGroups.forEach(function (group) {
-      if (originalContactTypesDisabled && group.groupId === "group-oldguardianship") return;
       var $section = $j("<section>")
         .addClass("column-group")
         .attr("data-group-id", group.groupId);
@@ -1124,11 +837,9 @@ require(["jquery"], function ($j) {
       $section.append($j("<p>").append($memberSelect, $addMember));
 
       var $table = $j("<table>").addClass("grid");
-      $table.append("<thead><tr><th scope='col'>Order</th><th scope='col'>Column</th><th scope='col'>Access</th><th scope='col'>Allow Free-Form</th><th scope='col'></th></tr></thead>");
+      $table.append("<thead><tr><th scope='col'>Order</th><th scope='col'>Column</th><th scope='col'>Access</th><th scope='col'>Allow Free-Form</th><th scope='col'>Action</th></tr></thead>");
       var $body = $j("<tbody>");
       group.memberOrder.forEach(function (member, index) {
-        if (member.fieldKey === "LegalName" && !legalNameEnabled) return;
-        if (member.fieldKey === "OldGuardianship" && originalContactTypesDisabled) return;
         var accessKey = member.rowId
           ? getGroupRowOrderKey(member.fieldKey, member.rowId)
           : member.fieldKey;
@@ -1238,7 +949,6 @@ require(["jquery"], function ($j) {
       });
       config.order.splice(groupIndex < 0 ? config.order.length : groupIndex + 1, 0, fieldKey);
     }
-    removeEmptyMichiganGeneralGroup();
     renderOrder();
     renderColumnGroups();
     persistToField();
@@ -1425,7 +1135,6 @@ require(["jquery"], function ($j) {
       group.memberOrder = group.memberOrder.filter(function (member) { return member.fieldKey !== mappingKey; });
       delete group.memberRowIds[mappingKey];
     });
-    removeEmptyMichiganGeneralGroup();
     renderOrder();
     renderColumnGroups();
     renderExtensionCatalog();
@@ -1433,20 +1142,20 @@ require(["jquery"], function ($j) {
     $status.text(removed.label + " removed. Save configuration to keep it.");
   }
 
-  /** Render supported fields with an action to add each to configured mappings. */
+  /** Render schema-backed catalog fields with an action to add each to configured mappings. */
   function renderExtensionCatalog() {
     $catalogBody.empty();
-    studentFields.concat(extensionFields).forEach(function (field) {
-      var source = field.source || "extension";
+    extensionFields.forEach(function (field) {
       function isAdded() {
         return config.additionalFields.some(function (mapping) {
-          return mapping.source === source && mapping.field.toLowerCase() === field.field.toLowerCase() &&
-            (source === "student" || mapping.table.toLowerCase() === field.table.toLowerCase());
+          return mapping.source === "extension" &&
+            mapping.field.toLowerCase() === field.field.toLowerCase() &&
+            (mapping.table.toLowerCase() === field.table.toLowerCase() ||
+              mapping.table.toLowerCase() === field.dbTableName.toLowerCase());
         });
       }
       var $row = $j("<tr>");
-      [field.label + " (" + field.field + ")", field.source === "student" ? "Students" : field.table,
-        field.coreTable, field.alternateCoreTable].forEach(function (value) {
+      [field.label + " (" + field.field + ")", field.table, field.coreTable, field.alternateCoreTable].forEach(function (value) {
         $row.append($j("<td>").text(value));
       });
 
@@ -1463,14 +1172,13 @@ require(["jquery"], function ($j) {
           addMapping({
             label: field.label,
             field: field.field,
-            source: source,
+            source: "extension",
             table: field.table,
             coreTable: field.coreTable,
             alternateCoreTable: field.alternateCoreTable,
-            joinKey: source === "extension" ? "DCID" : "",
+            joinKey: "DCID",
             writeBack: ""
           });
-          addMichiganGeneralMappingsToGroup();
           renderOrder();
           renderColumnGroups();
           $add.prop("disabled", true);
@@ -1494,35 +1202,13 @@ require(["jquery"], function ($j) {
   }
   $j("#add-submit-button").on("click", addSubmitButton);
 
-  $legalNameEnabled.on("change", function () {
-    legalNameEnabled = $j(this).prop("checked") === true;
-    renderOrder();
-    renderColumnGroups();
-  });
-
-  function enableLegacyGuardianshipGroup() {
-    config.disabledDefaultGroups = config.disabledDefaultGroups.filter(function (groupId) {
-      return groupId !== "group-oldguardianship";
-    });
-    mergeDeployedColumnGroups(config, ["group-oldguardianship"]);
-  }
-
-  $disableOriginalContactTypes.on("change", function () {
-    originalContactTypesDisabled = $j(this).prop("checked") === true;
-    if (!originalContactTypesDisabled && releaseDefaultsLoaded) enableLegacyGuardianshipGroup();
-    renderOrder();
-    renderColumnGroups();
-  });
-
   $j("#reset-config").on("click", function () {
     if (!releaseDefaultsLoaded) {
       $status.text("Release defaults are unavailable; the configuration was not reset.");
       return;
     }
-    if (!window.confirm("Reset the student demographics field configuration to this release's defaults and save it?")) return;
+    if (!window.confirm("Reset the faculty field configuration to this release's defaults and save it?")) return;
     config = makeDefaultConfig();
-    legalNameEnabled = false;
-    $legalNameEnabled.prop("checked", false);
     mergeDeployedColumnGroups(config);
     renderColumnGroups();
     renderOrder();
@@ -1534,34 +1220,11 @@ require(["jquery"], function ($j) {
   // Persist one final snapshot on submit, even if the last interaction did not trigger a render.
   $form.on("submit", function () {
     persistToField();
-    legalNameEnabled = $legalNameEnabled.prop("checked") === true;
-    var $uncheckedLegalName = $form.find("#student-legal-name-disabled");
-    if (legalNameEnabled) {
-      $uncheckedLegalName.remove();
-    } else if (!$uncheckedLegalName.length) {
-      $j("<input>", {
-        id: "student-legal-name-disabled",
-        type: "hidden",
-        name: "[pref]PSSR_StuCoreFields_LegalNameEnabled",
-        value: "0"
-      }).appendTo($form);
-    }
-    var $enabledOriginalContactTypes = $form.find("#disabled-original-contact-types");
-    if (originalContactTypesDisabled) {
-      $enabledOriginalContactTypes.remove();
-    } else if (!$enabledOriginalContactTypes.length) {
-      $j("<input>", {
-        id: "disabled-original-contact-types",
-        type: "hidden",
-        name: "[pref]disable_original_contact_types",
-        value: "0"
-      }).appendTo($form);
-    }
   });
 
   // Only an empty preference receives defaults automatically; saved preferences change on explicit reset.
   config = readConfig();
-  $j.getJSON("/admin/iisd_configuration/default-column-groups-student-demographics.json?v=26.12.136")
+  $j.getJSON("/admin/iisd_configuration/" + definition.defaultColumnGroupsFile + "?v=26.12.138")
     .done(function (defaultsConfig) {
       // Validate the fetched defaults independently; a malformed optional file should not
       // invalidate the administrator's saved field order or mappings.
@@ -1592,23 +1255,9 @@ require(["jquery"], function ($j) {
                 return typeof rowId === "string" &&
                   /^[A-Za-z][A-Za-z0-9_-]{0,79}$/.test(rowId);
               });
-              deployedColumnGroups.forEach(function (group) {
-                group.members.forEach(function (member) {
-                  var defaultMapping = defaultExtensionMappings.filter(function (entry) {
-                    return member.fieldKey === getMappingOrderKey(entry);
-                  })[0];
-                  if (!defaultMapping) return;
-                  var actual = config.additionalFields.filter(function (entry) {
-                    return entry.source === "extension" && entry.table.toLowerCase() === defaultMapping.table.toLowerCase() &&
-                      entry.field.toLowerCase() === defaultMapping.field.toLowerCase();
-                  })[0];
-                  if (actual) member.fieldKey = getMappingOrderKey(actual);
-                });
-              });
           });
       });
       if (!hasSavedConfiguration) mergeDeployedColumnGroups(config);
-      else if (!originalContactTypesDisabled) enableLegacyGuardianshipGroup();
       releaseDefaultsLoaded = true;
       $j("#reset-config").prop("disabled", false);
     })
@@ -1623,10 +1272,10 @@ require(["jquery"], function ($j) {
       renderExtensionCatalog();
       persistToField();
       window.IISDConfigurationTransfer.setup($j, {
-        type: "student",
+        type: "faculty",
         getConfig: function () { return config; },
         validateConfig: function (value) {
-          window.IISDConfigurationTransfer.validateConfig(value, "student", validMapping, validColumnGroup);
+          window.IISDConfigurationTransfer.validateConfig(value, "faculty", validMapping, validColumnGroup);
           var previous = $configField.val();
           try {
             $configField.val(JSON.stringify(value));
@@ -1635,10 +1284,8 @@ require(["jquery"], function ($j) {
             $configField.val(previous);
           }
         },
-        applyConfig: function (value, legalName) {
+        applyConfig: function (value) {
           config = value;
-          $legalNameEnabled.prop("checked", legalName);
-          legalNameEnabled = legalName;
           renderColumnGroups();
           renderOrder();
           renderExtensionCatalog();

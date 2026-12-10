@@ -20,15 +20,17 @@ if (Test-Path -LiteralPath $archivePath) {
 }
 
 $cacheVersionFiles = @(
-    @{ Path = "web_root\admin\iisd_configuration\settings_staff_demographics.html"; Count = 2 },
-    @{ Path = "web_root\admin\iisd_configuration\config-staff-demographics.js"; Count = 1 },
-    @{ Path = "web_root\admin\iisd_configuration\staff-demographics-edit.js"; Count = 1 },
-    @{ Path = "web_root\admin\iisd_configuration\settings_student_demographics.html"; Count = 2 },
-    @{ Path = "web_root\admin\iisd_configuration\config-student-demographics.js"; Count = 1 },
-    @{ Path = "web_root\admin\iisd_configuration\student-demographics-edit.js"; Count = 1 },
-    @{ Path = "web_root\admin\students\generaldemographics.iisd_configuration.content.footer.txt"; Count = 1 },
-    @{ Path = "web_root\admin\faculty\edit.iisd_configuration.content.footer.txt"; Count = 1 },
-    @{ Path = "web_root\admin\faculty\new.iisd_configuration.content.footer.txt"; Count = 1 }
+    @{ Path = "web_root\admin\iisd_configuration\settings_staff_demographics.html"; Count = 3 },
+    @{ Path = "web_root\admin\iisd_configuration\scripts\staff-settings.js"; Count = 1 },
+    @{ Path = "web_root\admin\iisd_configuration\scripts\staff-edit.js"; Count = 1 },
+    @{ Path = "web_root\admin\iisd_configuration\settings_student_demographics.html"; Count = 3 },
+    @{ Path = "web_root\admin\iisd_configuration\settings_student_edittransfer1.html"; Count = 3 },
+    @{ Path = "web_root\admin\iisd_configuration\scripts\student-settings.js"; Count = 1 },
+    @{ Path = "web_root\admin\iisd_configuration\scripts\student-edit.js"; Count = 1 },
+    @{ Path = "web_root\admin\students\generaldemographics.iisd_configuration.content.footer.txt"; Count = 2 },
+    @{ Path = "web_root\admin\students\edittransfer1.iisd_configuration.content.footer.txt"; Count = 2 },
+    @{ Path = "web_root\admin\faculty\edit.iisd_configuration.content.footer.txt"; Count = 2 },
+    @{ Path = "web_root\admin\faculty\new.iisd_configuration.content.footer.txt"; Count = 2 }
 )
 $documentationFiles = @(
     "docs\architecture.md",
@@ -102,16 +104,21 @@ try {
             "user_schema_root/U_IISD_Teachers.xml",
             "user_schema_root/U_IISD_Students.xml",
             "web_root/admin/iisd_configuration/settings_staff_demographics.html",
-            "web_root/admin/iisd_configuration/config-transfer.js",
-            "web_root/admin/iisd_configuration/default-column-groups-staff-demographics.json",
-            "web_root/admin/iisd_configuration/config-staff-demographics.js",
-            "web_root/admin/iisd_configuration/staff-demographics-edit.js",
+            "web_root/admin/iisd_configuration/scripts/settings-import-export.js",
+            "web_root/admin/iisd_configuration/staff-demographics-default-column-groups.json",
+            "web_root/admin/iisd_configuration/scripts/staff-demographics-definition.js",
+            "web_root/admin/iisd_configuration/scripts/staff-settings.js",
+            "web_root/admin/iisd_configuration/scripts/staff-edit.js",
             "web_root/wildcards/iisd_configuration_styles.txt",
             "web_root/admin/iisd_configuration/settings_student_demographics.html",
-            "web_root/admin/iisd_configuration/config-student-demographics.js",
-            "web_root/admin/iisd_configuration/student-demographics-edit.js",
-            "web_root/admin/iisd_configuration/default-column-groups-student-demographics.json",
+            "web_root/admin/iisd_configuration/scripts/student-demographics-definition.js",
+            "web_root/admin/iisd_configuration/settings_student_edittransfer1.html",
+            "web_root/admin/iisd_configuration/scripts/student-edittransfer1-definition.js",
+            "web_root/admin/iisd_configuration/scripts/student-settings.js",
+            "web_root/admin/iisd_configuration/scripts/student-edit.js",
+            "web_root/admin/iisd_configuration/student-demographics-default-column-groups.json",
             "web_root/admin/students/generaldemographics.iisd_configuration.content.footer.txt",
+            "web_root/admin/students/edittransfer1.iisd_configuration.content.footer.txt",
             "web_root/admin/students/district/home.iisd_configuration.content.footer.txt",
             "web_root/admin/faculty/edit.iisd_configuration.content.footer.txt",
             "web_root/admin/faculty/new.iisd_configuration.content.footer.txt"
@@ -123,8 +130,8 @@ try {
         }
 
         foreach ($groupFile in @(
-            "web_root/admin/iisd_configuration/default-column-groups-staff-demographics.json",
-            "web_root/admin/iisd_configuration/default-column-groups-student-demographics.json"
+            "web_root/admin/iisd_configuration/staff-demographics-default-column-groups.json",
+            "web_root/admin/iisd_configuration/student-demographics-default-column-groups.json"
         )) {
             $defaultGroupsEntry = $archive.GetEntry($groupFile)
             $defaultGroupsReader = [System.IO.StreamReader]::new($defaultGroupsEntry.Open())

@@ -13,7 +13,7 @@ window.IISDConfigurationTransfer = {
       }) ||
       (type === "faculty" && (!value.autocompleteSettings ||
         typeof value.autocompleteSettings !== "object" || Array.isArray(value.autocompleteSettings))) ||
-      (type === "student" && typeof value.autocompleteSettings !== "undefined" &&
+      ((type === "student" || type === "student-transfer") && typeof value.autocompleteSettings !== "undefined" &&
         (!value.autocompleteSettings || typeof value.autocompleteSettings !== "object" ||
           Array.isArray(value.autocompleteSettings)))) {
       throw new Error("The configuration data is invalid or unsupported.");
@@ -38,7 +38,8 @@ window.IISDConfigurationTransfer = {
         var url = URL.createObjectURL(blob);
         var link = document.createElement("a");
         link.href = url;
-        link.download = "iisd-" + options.type + "-demographics-configuration.json";
+        link.download = "iisd-" + options.type +
+          (options.type === "student-transfer" ? "" : "-demographics") + "-configuration.json";
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -69,7 +70,7 @@ window.IISDConfigurationTransfer = {
             throw new Error("The file is not a supported configuration JSON export.");
           }
           if (metadata.type !== options.type) {
-            throw new Error("This file is not a " + options.type + " demographics configuration.");
+            throw new Error("This file is not a " + options.type + " configuration.");
           }
           if (options.type === "student" && typeof metadata.legalNameEnabled !== "boolean") {
             throw new Error("The legal-name setting is missing or invalid.");

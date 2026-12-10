@@ -5,6 +5,14 @@ require(["jquery"], function ($j) {
   // Wait for the page DOM, then briefly defer work so PowerSchool's dynamic form is ready.
   $j(function () {
     $j("body").delay(250).queue(function (next) {
+      var definition = window.IISDStaffPageDefinition;
+      if (!definition || typeof definition.findFormTable !== "function" ||
+        typeof definition.defaultColumnGroupsFile !== "string" ||
+        !/^[A-Za-z0-9_-]+\.json$/.test(definition.defaultColumnGroupsFile)) {
+        console.error("IISD Faculty: page definition could not be loaded.");
+        next();
+        return;
+      }
       var configValue = $j("#iisd-faculty-edit-config").val();
       if (typeof configValue !== "string") {
         console.warn("IISD Faculty Edit: configuration element was not found.");
@@ -24,16 +32,9 @@ require(["jquery"], function ($j) {
 
       if (!Array.isArray(config.additionalFields)) config.additionalFields = [];
       if (!Array.isArray(config.order)) config.order = [];
-      // Older preferences stored each extendedTable dbTableName instead of the schema
-      // extensionname. Normalize those known fields so their ID-addressed fragment rows match.
-      config.additionalFields.forEach(function (mapping) {
-        if (!mapping || mapping.source !== "extension" || typeof mapping.table !== "string") return;
-        var oldTableName = mapping.table.toLowerCase();
-        if (oldTableName === "u_iisd_users" || oldTableName === "u_iisd_schoolstaff" ||
-          oldTableName === "u_iisd_teachers") {
-          mapping.table = "U_IISD_Teachers";
-        }
-      });
+      if (typeof definition.normalizeExtensionMapping === "function") {
+        config.additionalFields.forEach(definition.normalizeExtensionMapping);
+      }
       function styleFacultyGroup(rows, headers) {
         var visibleRows = rows.filter(function ($row) { return $row.css("display") !== "none"; });
         visibleRows.forEach(function ($row, rowIndex) {
@@ -181,59 +182,11 @@ require(["jquery"], function ($j) {
       function applyFacultyPageChanges() {
         // Row IDs are the most stable locator on the create/edit pages; validation keys below
         // provide a fallback for page versions that render different IDs.
-        var rowIds = {
-          Last_Name: "editPageTRName",
-          preferredname: "editPageTRPreferredName",
-          email_addr: "editPageTREmail_Addr",
-          title: "editPageTRTitle",
-          gender: "editPageTRGender",
-          Ethnicity: [
-            "editPageTRFedEthnicity",
-            "editPageTRRace",
-            "editPageTREthnicity"
-          ],
-          teachernumber: "editPageTRTeacherNumber",
-          sif_stateprid: "editPageTRSIF_StatePrId",
-          homeroom: "editPageTRHomeroom",
-          lunch_id: "editPageTRLunchId",
-          home_phone: "editPageTRHome_Phone",
-          school_phone: "editPageTRSchool_Phone",
-          street: "editPageTRStreet",
-          city: "editPageTRCity",
-          ssn: "editPageTRSSN",
-          dob: "editPageTRDOB",
-          StaffStatus: "editPageTRStaffStatus",
-          status: "editPageTRStatus"
-        };
-
-        var validationKeys = {
-          Last_Name: "teachers.last_name",
-          preferredname: "teachers.preferredname",
-          email_addr: "teachers.email_addr",
-          title: "teachers.title",
-          gender: "teachers.gender",
-          Ethnicity: "teachers.ethnicity",
-          teachernumber: "teachers.teachernumber",
-          sif_stateprid: "teachers.sif_stateprid",
-          homeroom: "teachers.homeroom",
-          homeschool: "teachers.homeschool",
-          lunch_id: "teachers.lunch_id",
-          home_phone: "teachers.home_phone",
-          school_phone: "teachers.school_phone",
-          street: "teachers.street",
-          city: "teachers.city",
-          ssn: "teachers.ssn",
-          dob: "teachers.dob",
-          StaffStatus: "teachers.staffstatus",
-          status: "teachers.status"
-        };
+        var rowIds = definition.rowIds;
+        var validationKeys = definition.validationKeys;
 
         var mappings = Array.isArray(config.additionalFields) ? config.additionalFields : [];
-        // The create and edit pages have different form wrappers, so try their known containers
-        // before falling back to the table containing the Title row.
-        var $facultyTable = $j("#staffCreateForm .box-round table").first();
-        if (!$facultyTable.length) $facultyTable = $j("#editPageTRTitle").closest("table");
-        if (!$facultyTable.length) $facultyTable = $j(".box-round table").first();
+        var $facultyTable = definition.findFormTable($j);
         var $facultyTableBody = $facultyTable.find("tbody").first();
 
         /** Resolve a mapping order key to its normalized saved mapping. */
@@ -963,7 +916,7 @@ require(["jquery"], function ($j) {
 
       // Load deployment defaults before resolving order keys so newly merged groups are visible.
       // Always apply the page changes: if the defaults request fails, saved configuration still works.
-      $j.getJSON("/admin/iisd_configuration/default-column-groups-staff-demographics.json?v=26.12.136")
+      $j.getJSON("/admin/iisd_configuration/" + definition.defaultColumnGroupsFile + "?v=26.12.138")
         .done(function (defaultsConfig) {
           if (!hasSavedConfiguration) applyDeployedColumnGroups(defaultsConfig);
         })

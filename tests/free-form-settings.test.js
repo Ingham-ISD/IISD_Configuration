@@ -11,7 +11,7 @@ if (!Array.prototype.find) Array.prototype.find = function (f) { for (var i = 0;
 if (!String.prototype.trim) String.prototype.trim = function () { return this.replace(/^\s+|\s+$/g, ""); };
 var fso = new ActiveXObject("Scripting.FileSystemObject");
 var root = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullName));
-var source = fso.OpenTextFile(fso.BuildPath(root, "web_root\\admin\\iisd_configuration\\config-staff-demographics.js"), 1).ReadAll();
+var source = fso.OpenTextFile(fso.BuildPath(root, "web_root\\admin\\iisd_configuration\\scripts\\staff-settings.js"), 1).ReadAll();
 function load(name) {
   var start = source.indexOf("function " + name + "("), open = source.indexOf("{", start), depth = 1, i = open + 1;
   if (start < 0) throw new Error("Missing " + name);
@@ -73,6 +73,8 @@ assert($orderBody.children[1].children[3].children.length === 0, "Other fields n
 assert($orderBody.children[2].children[3].children.length === 0, "Groups must not have a checkbox");
 var groupTable = $groupsContainer.children[0].children[3], body = groupTable.children[1];
 assert(groupTable.children[0].indexOf("Allow Free-Form") !== -1, "Group table needs the header");
+assert(groupTable.children[0].indexOf("<th scope='col'>Action</th>") !== -1,
+  "Faculty group tables must label their action column");
 assert(body.children[0].children.length === 5 && body.children[0].children[3].children[0].props.checked,
   "Renamed Department needs a checked checkbox from legacy settings");
 assert(!body.children[1].children[3].children[0].props.checked && body.children[2].children[3].children.length === 0,
@@ -141,13 +143,68 @@ removeMapping(getMappingOrderKey(config.additionalFields[0]));
 assert(!$catalogBody.children[0].children[4].children[0].props.disabled,
   "Removing a faculty mapping must re-enable its catalog button");
 
-eval(source.substring(source.indexOf("var defaults = ["), source.indexOf("// Catalog entries")));
+var window = {};
+eval(fso.OpenTextFile(fso.BuildPath(root,
+  "web_root\\admin\\iisd_configuration\\scripts\\staff-demographics-definition.js"), 1).ReadAll());
+var definition = window.IISDStaffPageDefinition;
+defaults = definition.fields;
+var sharedStaffSettings = source;
+var sharedStaffRuntime = fso.OpenTextFile(fso.BuildPath(root,
+  "web_root\\admin\\iisd_configuration\\scripts\\staff-edit.js"), 1).ReadAll();
+var otherDefinition = { defaultColumnGroupsFile: "staff-example-default-column-groups.json" };
+[sharedStaffSettings, sharedStaffRuntime].forEach(function (script) {
+  var request = script.match(/\$j\.getJSON\(([^)]*)\)/);
+  assert(script.indexOf("window.IISDStaffPageDefinition") !== -1 && request &&
+    new Function("definition", "return " + request[1] + ";")(otherDefinition).indexOf(
+      "/admin/iisd_configuration/staff-example-default-column-groups.json?v=") === 0,
+    "Shared staff scripts must use the active module definition and its default groups file");
+});
+var calls = [];
+var expectedTable = { length: 1 };
+function tableLookup(availableSelector) {
+  calls = [];
+  return definition.findFormTable(function (selector) {
+    calls.push(selector);
+    return {
+      first: function () { return selector === availableSelector ? expectedTable : { length: 0 }; },
+      closest: function () { return selector === availableSelector ? expectedTable : { length: 0 }; }
+    };
+  });
+}
+assert(tableLookup("#staffCreateForm .box-round table") === expectedTable && calls.length === 1,
+  "Staff demographics must prefer the create form table");
+assert(tableLookup("#editPageTRTitle") === expectedTable && calls.length === 2,
+  "Staff demographics must fall back to the edit form table");
+assert(tableLookup(".box-round table") === expectedTable && calls.length === 3,
+  "Staff demographics must retain the final table fallback");
+var legacyMapping = { source: "extension", table: "u_iisd_users" };
+definition.normalizeExtensionMapping(legacyMapping);
+assert(legacyMapping.table === "U_IISD_Teachers", "Legacy staff extension names must still be normalized");
+var unrelatedMapping = { source: "extension", table: "U_OTHER" };
+definition.normalizeExtensionMapping(unrelatedMapping);
+assert(unrelatedMapping.table === "U_OTHER", "Unrelated extension names must remain unchanged");
+var firstDefaults = definition.makeDefaultConfig(), secondDefaults = definition.makeDefaultConfig();
+firstDefaults.order.pop();
+assert(secondDefaults.order.length === definition.fields.length,
+  "Faculty definition must create independent default configurations");
+[
+  "web_root\\admin\\iisd_configuration\\settings_staff_demographics.html",
+  "web_root\\admin\\faculty\\edit.iisd_configuration.content.footer.txt",
+  "web_root\\admin\\faculty\\new.iisd_configuration.content.footer.txt"
+].forEach(function (path) {
+  var markup = fso.OpenTextFile(fso.BuildPath(root, path), 1).ReadAll();
+  var definitionIndex = markup.indexOf("staff-demographics-definition.js");
+  var consumerIndex = markup.indexOf(path.indexOf("settings_") !== -1
+    ? "staff-settings.js" : "staff-edit.js");
+  assert(definitionIndex !== -1 && consumerIndex > definitionIndex,
+    "Faculty pages must load their definition before the settings or runtime script");
+});
 eval(load("makeDefaultConfig"));
 eval(load("getGroupById"));
 eval(load("getGroupedFieldKeys"));
 eval(load("mergeDeployedColumnGroups"));
 var groupDefaultsPath = fso.BuildPath(root,
-  "web_root\\admin\\iisd_configuration\\default-column-groups-staff-demographics.json");
+  "web_root\\admin\\iisd_configuration\\staff-demographics-default-column-groups.json");
 var deployedColumnGroups = eval("(" + fso.OpenTextFile(groupDefaultsPath, 1).ReadAll() + ")").groups;
 config = makeDefaultConfig();
 mergeDeployedColumnGroups(config);
@@ -169,7 +226,7 @@ assert(config.columnGroups.map(function (group) { return group.groupId; }).join(
   config.columnGroups.every(function (group) { return group.headerRowId === ""; }),
   "Faculty default groups must match the supplied PowerSchool configuration");
 
-source = fso.OpenTextFile(fso.BuildPath(root, "web_root\\admin\\iisd_configuration\\config-student-demographics.js"), 1).ReadAll();
+source = fso.OpenTextFile(fso.BuildPath(root, "web_root\\admin\\iisd_configuration\\scripts\\student-settings.js"), 1).ReadAll();
 eval(load("getCodesetKey"));
 eval(load("createFreeFormCell"));
 eval(load("isHomeAddressAreaGroup"));
@@ -212,6 +269,8 @@ var studentGroup = $groupsContainer.children[0].children[3];
 assert(studentGroup.children[0].indexOf("Allow Free-Form") !== -1 &&
   studentGroup.children[1].children[0].children[3].children[0].props.checked,
   "Grouped student Country fields must expose the same saved free-form setting");
+assert(studentGroup.children[0].indexOf("<th scope='col'>Action</th>") !== -1,
+  "Student group tables must label their action column");
 countryCheck = studentGroup.children[1].children[0].children[3].children[0];
 countryCheck.props.checked = false;
 countryCheck.handlers.change.call(countryCheck);
@@ -221,7 +280,8 @@ assert(!persisted.immcountryofbirth.allowFreeForm &&
 
 ["staff", "student"].forEach(function (page) {
   source = fso.OpenTextFile(fso.BuildPath(root,
-    "web_root\\admin\\iisd_configuration\\config-" + page + "-demographics.js"), 1).ReadAll();
+    "web_root\\admin\\iisd_configuration\\scripts\\" +
+    (page === "staff" ? "staff-settings.js" : "student-settings.js")), 1).ReadAll();
   eval(load("getCodesetKey"));
   eval(load("getOrderableFields"));
   eval(load("getOrderableField"));

@@ -1,0 +1,15 @@
+<textarea id="iisd-student-transfer-config" hidden>~[pref:iisd_student_transfer_config]</textarea>
+<table id="iisd-student-extension-templates" style="display:none">
+  <tbody>
+    <tr id="iisdExtension_u_iisd_students_graduation_date">
+      <td title="[Students.U_IISD_Students]Graduation_Date" class="bold">~[text:iisd_configuration.student_edittransfer1.graduation_date]</td>
+      <td>
+        <input type="text" id="iisd-student-graduation-date" name="[Students.U_IISD_Students]Graduation_Date"
+          value="~([Students.U_IISD_Students]Graduation_Date)" data-validation='{"type":"date"}'
+          class="psDateWidget psJSONrulesParsed hasDatePicker" />
+      </td>
+    </tr>
+  </tbody>
+</table>
+<script src="/admin/iisd_configuration/scripts/student-edittransfer1-definition.js?v=26.12.138"></script>
+<script src="/admin/iisd_configuration/scripts/student-edit.js?v=26.12.138"></script>

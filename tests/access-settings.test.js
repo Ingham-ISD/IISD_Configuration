@@ -36,8 +36,11 @@ var root = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullNam
 function source(path) {
   return fso.OpenTextFile(fso.BuildPath(root, path), 1).ReadAll();
 }
-var settings = source("web_root\\admin\\iisd_configuration\\config-staff-demographics.js");
-var runtime = source("web_root\\admin\\iisd_configuration\\staff-demographics-edit.js");
+var settings = source("web_root\\admin\\iisd_configuration\\scripts\\staff-settings.js");
+var runtime = source("web_root\\admin\\iisd_configuration\\scripts\\staff-edit.js");
+var window = {};
+eval(source("web_root\\admin\\iisd_configuration\\scripts\\staff-demographics-definition.js"));
+var definition = window.IISDStaffPageDefinition;
 new Function(settings);
 new Function(runtime);
 function loadFunction(code, name) {
@@ -130,7 +133,7 @@ var normalized = readConfig();
 assert(normalized.readOnlyFields[0] === "email_addr" && normalized.hiddenFields.length === 0,
   "Older read-only settings must survive loading");
 var testDefaults = defaults;
-eval(settings.substring(settings.indexOf("var defaults = ["), settings.indexOf("// Catalog entries")));
+defaults = definition.fields;
 saved = { order: ["email_addr"], columnGroups: [], additionalFields: [],
   readOnlyFields: ["sif_stateprid"], hiddenFields: ["status"] };
 normalized = readConfig();
@@ -221,7 +224,7 @@ assert(!partialHeader.hidden, "A visible member must keep its header visible");
 assert(!emptyHeader.hidden, "A group with no resolved members must keep its header");
 assert(!sharedHeader.hidden, "A visible group must keep a shared header visible");
 (function () {
-  eval(runtime.substring(runtime.indexOf("var rowIds = {"), runtime.indexOf("var mappings = Array.isArray")));
+  var rowIds = definition.rowIds, validationKeys = definition.validationKeys;
   eval(loadFunction(runtime, "getRowsByFieldName"));
   var activeControl, knownRow, homeSchoolDisplay;
   var JSON = { parse: function () { return { key: activeControl.validation }; } };

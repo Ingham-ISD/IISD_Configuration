@@ -10,7 +10,7 @@ if (!Array.prototype.every) Array.prototype.every = function (f) { for (var i = 
 if (!String.prototype.trim) String.prototype.trim = function () { return this.replace(/^\s+|\s+$/g, ""); };
 var fso = new ActiveXObject("Scripting.FileSystemObject");
 var root = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullName));
-var source = fso.OpenTextFile(fso.BuildPath(root, "web_root\\admin\\iisd_configuration\\staff-demographics-edit.js"), 1).ReadAll();
+var source = fso.OpenTextFile(fso.BuildPath(root, "web_root\\admin\\iisd_configuration\\scripts\\staff-edit.js"), 1).ReadAll();
 function load(name) {
   var start = source.indexOf("function " + name + "("), open = source.indexOf("{", start), depth = 1, i = open + 1;
   if (start < 0) throw new Error("Missing " + name);
@@ -178,7 +178,7 @@ function run(page, enableWidget, restricted) {
   }
 }
 run("edit", true); run("new", false); run("all-unchecked", true, true);
-source = fso.OpenTextFile(fso.BuildPath(root, "web_root\\admin\\iisd_configuration\\student-demographics-edit.js"), 1).ReadAll();
+source = fso.OpenTextFile(fso.BuildPath(root, "web_root\\admin\\iisd_configuration\\scripts\\student-edit.js"), 1).ReadAll();
 eval(load("initializeStudentAutocomplete"));
 function runStudent(allowFreeForm, hasOptions, enableWidget, readOnly) {
   widgetEnabled = enableWidget;
@@ -240,7 +240,7 @@ runStudent(false, true, true, true);
 config = { additionalFields: [], order: ["home_phone", "school_phone"],
   columnGroups: [], disabledDefaultGroups: [] };
 var defaultGroupsPath = fso.BuildPath(root,
-  "web_root\\admin\\iisd_configuration\\default-column-groups-staff-demographics.json");
+  "web_root\\admin\\iisd_configuration\\staff-demographics-default-column-groups.json");
 var defaultGroups = eval("(" + fso.OpenTextFile(defaultGroupsPath, 1).ReadAll() + ")");
 applyDeployedColumnGroups(defaultGroups);
 var phoneGroup = config.columnGroups.filter(function (group) {

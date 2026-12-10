@@ -58,11 +58,18 @@ function loadFunction(code, name) {
   return code.substring(start, index);
 }
 
-var settings = source("web_root\\admin\\iisd_configuration\\config-student-demographics.js");
-var runtime = source("web_root\\admin\\iisd_configuration\\student-demographics-edit.js");
+var settings = source("web_root\\admin\\iisd_configuration\\scripts\\student-settings.js");
+var runtime = source("web_root\\admin\\iisd_configuration\\scripts\\student-edit.js");
+var window = {};
+eval(source("web_root\\admin\\iisd_configuration\\scripts\\student-demographics-definition.js"));
+var definition = window.IISDStudentDemographicsDefinition;
+var demographicsDefinition = definition;
+var defaults = definition.fields, studentFields = definition.studentFields;
+var extensionFields = definition.extensionFields, defaultExtensionMappings = definition.defaultExtensionMappings;
+var transferDefinition = null;
 new Function(settings);
 new Function(runtime);
-eval(settings.substring(settings.indexOf("var defaults = ["), settings.indexOf("// Exit when this shared script")));
+eval(settings.substring(settings.indexOf("var michiganGeneralStudentFields"), settings.indexOf("// Exit when this shared script")));
 eval(loadFunction(settings, "getMappingOrderKey"));
 eval(loadFunction(settings, "makeDefaultConfig"));
 eval(loadFunction(settings, "validMapping"));
@@ -98,6 +105,21 @@ assert(!markedAttributes.hasOwnProperty("data-iisd-student-country"),
   "Unrelated extension fields must not receive Country autocomplete");
 
 var config = makeDefaultConfig();
+var otherDefaults = makeDefaultConfig();
+config.additionalFields[0].label = "Changed";
+assert(otherDefaults.additionalFields[0].label === "School Email" &&
+  definition.defaultExtensionMappings[0].label === "School Email",
+  "Student definition must create independent default mappings");
+config = makeDefaultConfig();
+[
+  ["web_root\\admin\\iisd_configuration\\settings_student_demographics.html", "student-settings.js"],
+  ["web_root\\admin\\students\\generaldemographics.iisd_configuration.content.footer.txt", "student-edit.js"]
+].forEach(function (entry) {
+  var markup = source(entry[0]);
+  var definitionIndex = markup.indexOf("student-demographics-definition.js");
+  assert(definitionIndex !== -1 && markup.indexOf(entry[1]) > definitionIndex,
+    "Student demographics pages must load their definition before the settings or runtime script");
+});
 var originalContactTypesDisabled = false;
 var footer = source("web_root\\admin\\students\\generaldemographics.iisd_configuration.content.footer.txt");
 [
@@ -148,8 +170,8 @@ assert(config.hiddenFields.join(",") === config.additionalFields.filter(function
   return mapping.source === "extension";
 }).map(getMappingOrderKey).join(","),
   "All release-default student extension mappings must start hidden, matching the supplied PowerSchool defaults");
-assert(runtime.indexOf("config.hiddenFields = defaultExtensionMappings.map(function (mapping)") !== -1,
-  "An empty runtime preference must hide the same release-default mappings as the settings defaults");
+assert(runtime.indexOf("config = (transferDefinition || demographicsDefinition).makeDefaultConfig()") !== -1,
+  "An empty runtime preference must use the same release defaults as the settings page");
 var saved = {
   order: ["dob", "Name", "mapping:mapping-custom-school"],
   hiddenFields: ["dob"],
@@ -266,7 +288,7 @@ saved = null;
 readConfig();
 assert(status.indexOf("could not be read") !== -1, "Invalid preferences must be reported");
 
-var groupsText = source("web_root\\admin\\iisd_configuration\\default-column-groups-student-demographics.json");
+var groupsText = source("web_root\\admin\\iisd_configuration\\student-demographics-default-column-groups.json");
 var groups = eval("(" + groupsText + ")");
 eval(loadFunction(settings, "getGroupRowLabel"));
 function getFieldLabel(key) { return key; }
@@ -338,7 +360,7 @@ applyDeployedColumnGroups(groups);
 assert(config.columnGroups.length === 5 && config.order.indexOf("HomeAddress") !== -1,
   "Disabled defaults must not be reintroduced");
 
-eval(runtime.substring(runtime.indexOf("var rowIds = {"), runtime.indexOf("var mappings = Array.isArray")));
+var rowIds = definition.rowIds, validationKeys = definition.validationKeys;
 eval(loadFunction(runtime, "getRowsByFieldName"));
 function getMappingByOrderKey(key) {
   return key === "mapping:existing" ? { orderId: "existing" } : null;

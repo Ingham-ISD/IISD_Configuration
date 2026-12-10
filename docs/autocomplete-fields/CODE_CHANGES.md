@@ -99,7 +99,7 @@ Same changes as edit page (identical modifications)
 
 ## 4. Staff Demographics Edit Script
 
-**File:** `web_root/admin/iisd_configuration/staff-demographics-edit.js`
+**File:** `web_root/admin/iisd_configuration/scripts/staff-edit.js`
 
 ### New Function Added (after line 900)
 ```javascript
@@ -168,7 +168,7 @@ function initializeAutocomplete() {
 
 ### Updated Initialization Call
 ```diff
-  $j.getJSON("/admin/iisd_configuration/default-column-groups-staff-demographics.json?v=26.12.80")
+  $j.getJSON("/admin/iisd_configuration/staff-demographics-default-column-groups.json?v=26.12.80")
     .done(applyDeployedColumnGroups)
     .fail(function () {
       console.warn("IISD Faculty Edit: default column-group configuration could not be loaded.");
@@ -184,7 +184,7 @@ function initializeAutocomplete() {
 
 ## 5. Configuration Script Changes
 
-**File:** `web_root/admin/iisd_configuration/config-staff-demographics.js`
+**File:** `web_root/admin/iisd_configuration/scripts/staff-settings.js`
 
 ### A. Update makeDefaultConfig() Function
 ```diff

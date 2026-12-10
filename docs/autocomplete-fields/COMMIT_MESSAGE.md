@@ -11,7 +11,7 @@ to allow administrators to toggle between strict CodeSet validation and free-for
 ## Changes
 - Modified faculty edit/new page templates to use text inputs with autocomplete
 - Added hidden CodeSet select elements for IISD Faculty Dept, Program, and Sprvsr
-- Implemented initializeAutocomplete() function in staff-demographics-edit.js
+- Implemented initializeAutocomplete() function in staff-edit.js
 - Added autocompleteSettings configuration storage in config schema
 - Added "Allow Free-Form" checkbox column to config page settings table
 - Updated renderAdditional() to manage per-field autocomplete settings
@@ -20,8 +20,8 @@ to allow administrators to toggle between strict CodeSet validation and free-for
 - web_root/admin/faculty/edit.iisd_configuration.content.footer.txt
 - web_root/admin/faculty/new.iisd_configuration.content.footer.txt
 - web_root/admin/iisd_configuration/settings_staff_demographics.html
-- web_root/admin/iisd_configuration/staff-demographics-edit.js
-- web_root/admin/iisd_configuration/config-staff-demographics.js
+- web_root/admin/iisd_configuration/scripts/staff-edit.js
+- web_root/admin/iisd_configuration/scripts/staff-settings.js
 
 ## Technical Details
 - Uses jQuery UI autocomplete (no external dependencies)
@@ -81,7 +81,7 @@ Addresses feature request: Faculty edit/new page autocomplete for CodeSet fields
 - Added 1 new column header: "Allow Free-Form"
 - Inserted between "Write-back" and Remove button columns
 
-### File 4: staff-demographics-edit.js
+### File 4: staff-edit.js
 **Type:** JavaScript functionality
 **Lines Added:** 903-962 (initializeAutocomplete function)
 **Lines Modified:** 973 (added initializeAutocomplete call)
@@ -91,7 +91,7 @@ Addresses feature request: Faculty edit/new page autocomplete for CodeSet fields
 - Applies per-field validation rules
 - Integrates with page lifecycle
 
-### File 5: config-staff-demographics.js
+### File 5: staff-settings.js
 **Type:** JavaScript configuration handling
 **Lines Modified:**
 - ~175: Added autocompleteSettings to default config

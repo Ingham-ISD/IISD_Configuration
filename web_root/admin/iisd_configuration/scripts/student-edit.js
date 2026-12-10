@@ -12,7 +12,15 @@ require(["jquery"], function ($j) {
     });
 
     $j("body").delay(250).queue(function (next) {
-      var configValue = $j("#iisd-student-edit-config").val();
+      var $transferConfig = $j("#iisd-student-transfer-config");
+      var transferDefinition = $transferConfig.length ? window.IISDTransferDefinition : null;
+      var demographicsDefinition = $transferConfig.length ? null : window.IISDStudentDemographicsDefinition;
+      if ($transferConfig.length ? !transferDefinition : !demographicsDefinition) {
+        console.error("IISD Student: page definition could not be loaded.");
+        next();
+        return;
+      }
+      var configValue = transferDefinition ? $transferConfig.val() : $j("#iisd-student-edit-config").val();
       if (typeof configValue !== "string") {
         console.warn("IISD Student Edit: configuration element was not found.");
         next();
@@ -32,110 +40,13 @@ require(["jquery"], function ($j) {
         return;
       }
 
-      // These extension fields are included even when no preference has been saved.
-      var defaultExtensionMappings = [
-        {
-          orderId: "mapping-iisd-school-email",
-          label: "School Email",
-          field: "School_Email",
-          source: "extension",
-          table: "U_IISD_Students"
-        },
-        {
-          orderId: "mapping-iisd-personal-email",
-          label: "Personal Email",
-          field: "Personal_Email",
-          source: "extension",
-          table: "U_IISD_Students"
-        },
-        {
-          orderId: "mapping-iisd-ethnic-indian",
-          label: "American Indian or Alaska Native",
-          field: "ethnicIndian",
-          source: "extension",
-          table: "S_MI_STU_GC_X"
-        },
-        {
-          orderId: "mapping-iisd-ethnic-asian",
-          label: "Asian",
-          field: "ethnicAsian",
-          source: "extension",
-          table: "S_MI_STU_GC_X"
-        },
-        {
-          orderId: "mapping-iisd-ethnic-black",
-          label: "Black or African-American",
-          field: "ethnicBlack",
-          source: "extension",
-          table: "S_MI_STU_GC_X"
-        },
-        {
-          orderId: "mapping-iisd-ethnic-pacific",
-          label: "Native Hawaiian or Other Pacific Islander",
-          field: "ethnicPacific",
-          source: "extension",
-          table: "S_MI_STU_GC_X"
-        },
-        {
-          orderId: "mapping-iisd-ethnic-white",
-          label: "White",
-          field: "ethnicWhite",
-          source: "extension",
-          table: "S_MI_STU_GC_X"
-        },
-        {
-          orderId: "mapping-iisd-ethnic-hispanic",
-          label: "Hispanic or Latino",
-          field: "ethnicHispanic",
-          source: "extension",
-          table: "S_MI_STU_GC_X"
-        }
-      ];
-      var defaultStudentMappings = [{
-        orderId: "mapping-iisd-home-room",
-        label: "Home Room",
-        field: "home_room",
-        source: "student",
-        table: "",
-        coreTable: "Students",
-        alternateCoreTable: "",
-        joinKey: "",
-        writeBack: ""
-      }];
-      if (!Array.isArray(config.additionalFields)) config.additionalFields = [];
-      if (!Array.isArray(config.order)) config.order = hasSavedConfiguration ? [] : [
-        "Name", "LegalName", "HomeAddress", "MailingAddress", "PhoneNumbers", "Age", "AggMembership",
-        "dob", "Ethnicity", "gender", "GradeLevel", "GradYear",
-        "PreviousStudentId", "ssn", "StudentNumber", "mapping:mapping-iisd-home-room", "OldGuardianship"
-      ];
+      var defaultExtensionMappings = demographicsDefinition ? demographicsDefinition.defaultExtensionMappings : [];
       if (!hasSavedConfiguration) {
-        config.columnGroups = [];
-        config.disabledDefaultGroups = [];
-        config.readOnlyFields = [];
-        config.hiddenFields = defaultExtensionMappings.map(function (mapping) {
-          return "mapping:" + mapping.orderId;
-        });
-        config.autocompleteSettings = {};
+        config = (transferDefinition || demographicsDefinition).makeDefaultConfig();
+      } else {
+        if (!Array.isArray(config.additionalFields)) config.additionalFields = [];
+        if (!Array.isArray(config.order)) config.order = [];
       }
-      if (!hasSavedConfiguration) defaultExtensionMappings.forEach(function (defaultMapping) {
-        // Match case-insensitively so legacy/manual preference casing does not create duplicates.
-        var existing = config.additionalFields.filter(function (mapping) {
-          return mapping && mapping.source === "extension" &&
-            typeof mapping.table === "string" && typeof mapping.field === "string" &&
-            mapping.table.toLowerCase() === defaultMapping.table.toLowerCase() &&
-            mapping.field.toLowerCase() === defaultMapping.field.toLowerCase();
-        })[0];
-        var mapping = existing || defaultMapping;
-        if (!existing) config.additionalFields.push(mapping);
-        // Ensure required fields participate in ordering even if old preferences omit their keys.
-        var orderKey = "mapping:" + mapping.orderId;
-        if (config.order.indexOf(orderKey) === -1) config.order.push(orderKey);
-      });
-      if (!hasSavedConfiguration) defaultStudentMappings.forEach(function (mapping) {
-        var copy = {};
-        Object.keys(mapping).forEach(function (key) { copy[key] = mapping[key]; });
-        config.additionalFields.push(copy);
-      });
 
       function styleStudentGroup(rows, headers) {
         var visibleRows = rows.filter(function ($row) { return $row.css("display") !== "none"; });
@@ -263,53 +174,59 @@ require(["jquery"], function ($j) {
       function applyStudentPageChanges() {
         // Row IDs are the most stable locator on the edit page; validation keys below
         // provide a fallback for page versions that render different IDs.
-        var rowIds = {
-          Name: "generalDemoPageTRLastFirst",
-          HomeAddress: ["generalDemoPageTRStreetApt", "generalDemoPageTRCityStateZip", "generalDemoPageTRGeoCode"],
-          MailingAddress: ["generalDemoPageTRMailingStreetApt", "generalDemoPageTRMailingCityStateZip", "generalDemoPageTRMailingGeoCode"],
-          PhoneNumbers: ["generalDemoPageTRHomePhone", "generalDemoPageTRMobilePhone"],
-          Age: "generalDemoPageTRAge",
-          AggMembership: "generalDemoPageTRAGGMemDays",
-          Neighborhood: "generalDemoPageTRArea",
-          dob: "generalDemoPageTRDOB",
-          Ethnicity: ["generalDemoPageTREthnicity", "generalDemoPageTRRace", "generalDemoPageTRSchedEthnicity"],
-          gender: "generalDemoPageTRGender",
-          GradeLevel: "generalDemoPageTRGradeLevel",
-          GradYear: "generalDemoPageTRGradYear",
-          PreviousStudentId: "generalDemoPageTRPreviousStudentId",
-          ssn: "generalDemoPageTRSSN",
-          StudentNumber: "generalDemoPageTRStudentNumber",
-          OldGuardianship: ["generalDemoPageTRFather", "generalDemoPageTRFatherDayPhone",
-            "generalDemoPageTRFatherEmployer", "generalDemoPageTRFatherHomePhone",
-            "generalDemoPageTRMother", "generalDemoPageTRMotherDayPhone",
-            "generalDemoPageTRMotherEmployer", "generalDemoPageTRMotherHomePhone",
-            "generalDemoPageTRGuardianship", "generalDemoPageTRGuardianEmail"]
-        };
-
-        var validationKeys = {
-          Name: "students.last_name",
-          HomeAddress: "students.street",
-          MailingAddress: "students.mailing_street",
-          PhoneNumbers: "students.home_phone",
-          Age: "students.age",
-          AggMembership: "students.aggmembership",
-          Neighborhood: "students.studentcorefields.area",
-          dob: "students.dob",
-          Ethnicity: "students.ethnicity",
-          gender: "students.gender",
-          GradeLevel: "students.grade_level",
-          GradYear: "students.studentcorefields.graduation_year",
-          PreviousStudentId: "students.studentcorefields.prevstudentid",
-          ssn: "students.ssn",
-          StudentNumber: "students.student_number",
-          OldGuardianship: "students.studentcorefields.guardianship"
-        };
+        var rowIds = demographicsDefinition ? demographicsDefinition.rowIds : {};
+        var validationKeys = demographicsDefinition ? demographicsDefinition.validationKeys : {};
 
         var mappings = Array.isArray(config.additionalFields) ? config.additionalFields : [];
         var mappingRows = {};
-        var $anchorRow = $j("#generalDemoPageTRLastFirst");
+        var $anchorRow = transferDefinition ? $j("#fieldEntryDate").closest("tr") : $j("#generalDemoPageTRLastFirst");
         var $studentTable = $anchorRow.closest("table");
         var $studentTableBody = $anchorRow.closest("tbody");
+        function getTransferDistrictHeaders() {
+          return $studentTableBody.children("tr").filter(isHeaderRow).filter(function () {
+            return /\b(?:gaining|losing|loosing)\s+district\b/i.test($j(this).text());
+          });
+        }
+        function isTransferDistrictGroupUnavailable(group) {
+          return Array.isArray(group.members) && group.members.every(function (fieldKey) {
+            return transferDefinition.fields.some(function (field) {
+              return field[0] === fieldKey && field[3] &&
+                !$j("[id='" + field[2].substring(1) + "']").length;
+            });
+          });
+        }
+        function getInvalidTransferFields() {
+          var transferRows = [];
+          return transferDefinition.fields.filter(function (field) {
+            var $controls = $j("[id='" + field[2].substring(1) + "']");
+            if (!$controls.length && field[3]) return false;
+            var $row = $controls.closest("tr");
+            if ($controls.length !== 1 || $row.length !== 1 ||
+              !$row.parent().is($studentTableBody) || transferRows.indexOf($row[0]) !== -1) return true;
+            transferRows.push($row[0]);
+            return false;
+          });
+        }
+        if (transferDefinition && (!$anchorRow.length || !$studentTableBody.length)) {
+          console.error("IISD Student Transfer: the Entry Date row or its table body was not found.");
+          return;
+        }
+        if (transferDefinition) {
+          var invalidFields = getInvalidTransferFields();
+          if (invalidFields.length) {
+            console.error("IISD Student Transfer: fields were missing, duplicated, or outside the transfer table:",
+              invalidFields.map(function (field) { return field[0]; }).join(", "));
+            return;
+          }
+          var districtGroup = (Array.isArray(config.columnGroups) ? config.columnGroups : []).some(function (group) {
+            return group && group.groupId === "group-transfer-district" && group.headerMode === "existing" &&
+              !isTransferDistrictGroupUnavailable(group);
+          });
+          if (districtGroup && getTransferDistrictHeaders().length !== 1) {
+            console.error("IISD Student Transfer: expected one Gaining or Loosing District header; no changes were applied.");
+            return;
+          }
+        }
 
         /** Resolve a mapping order key to its normalized saved mapping. */
         function getMappingByOrderKey(orderKey) {
@@ -538,6 +455,10 @@ require(["jquery"], function ($j) {
             PhoneNumbers: "#phoneNumbersSelect", OldGuardianship: "#guardianshipSelect",
             Ethnicity: "#ethnicitySelect"
           };
+          if (transferDefinition) {
+            fallbackSelectors = {};
+            transferDefinition.fields.forEach(function (field) { fallbackSelectors[field[0]] = field[2]; });
+          }
           if (fallbackSelectors[fieldName]) {
             var $fallback = $j(fallbackSelectors[fieldName]).closest("tr");
             if ($fallback.length && !knownRows.some(function (row) { return row[0] === $fallback[0]; })) {
@@ -675,6 +596,14 @@ require(["jquery"], function ($j) {
             var $headerById = $j("#" + group.headerRowId).filter("tr");
             if ($headerById.length) groupRows.push($headerById);
             else console.warn("IISD Student Edit: configured header row ID was not found:", group.headerRowId);
+          } else if (transferDefinition && group.groupId === "group-transfer-district" &&
+            group.headerMode === "existing") {
+            if (isTransferDistrictGroupUnavailable(group)) return [];
+            getTransferDistrictHeaders().each(function () { groupRows.push($j(this)); });
+            if (groupRows.length !== 1) {
+              console.error("IISD Student Transfer: expected one Gaining or Loosing District header.");
+              return [];
+            }
           } else if (group.headerMode === "existing") {
             $j("tr").filter(isHeaderRow).filter(function () {
               return $j(this).text().replace(/\s+/g, " ").trim() === group.label.trim();
@@ -990,7 +919,10 @@ require(["jquery"], function ($j) {
 
       // Load deployment defaults before resolving order keys so newly merged groups are visible.
       // Always apply the page changes: if the defaults request fails, saved configuration still works.
-      $j.getJSON("/admin/iisd_configuration/default-column-groups-student-demographics.json?v=26.12.136")
+      var defaultsRequest = transferDefinition
+        ? $j.Deferred().resolve({ groups: [] }).promise()
+        : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.138");
+      defaultsRequest
         .done(function (defaultsConfig) {
           if (!hasSavedConfiguration) applyDeployedColumnGroups(defaultsConfig);
         })

@@ -68,8 +68,8 @@
 
 ---
 
-### 4. ✅ staff-demographics-edit.js
-**Location:** `web_root/admin/iisd_configuration/staff-demographics-edit.js`
+### 4. ✅ staff-edit.js
+**Location:** `web_root/admin/iisd_configuration/scripts/staff-edit.js`
 
 **Changes:**
 - **Added:** `initializeAutocomplete()` function (lines 903-962)
@@ -82,8 +82,8 @@
 
 ---
 
-### 5. ✅ config-staff-demographics.js
-**Location:** `web_root/admin/iisd_configuration/config-staff-demographics.js`
+### 5. ✅ staff-settings.js
+**Location:** `web_root/admin/iisd_configuration/scripts/staff-settings.js`
 
 **Changes:**
 
@@ -211,8 +211,8 @@ This gets saved as part of the `iisd_staff_demographics_config` preference in Po
 If you need to revert these changes:
 
 1. Restore original `edit.iisd_configuration.content.footer.txt` and `new.iisd_configuration.content.footer.txt` with select elements
-2. Remove the `initializeAutocomplete()` call from `staff-demographics-edit.js`
-3. Remove the allow-freeform checkbox rendering from `config-staff-demographics.js`
+2. Remove the `initializeAutocomplete()` call from `staff-edit.js`
+3. Remove the allow-freeform checkbox rendering from `staff-settings.js`
 4. Keep the config changes (backward compatible)
 
 The implementation gracefully degrades if autocomplete initialization fails.
