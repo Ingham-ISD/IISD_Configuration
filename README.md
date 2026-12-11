@@ -10,6 +10,8 @@ The repository is split into three package roots:
 
 The extension fragments load the main plugin's scripts, so install the main plugin and the relevant extension plugin together. The catalogs are still static in the main plugin; third-party registration and discovery have not been implemented. All three packages retain the original MessageKeys filename with disjoint keys; verify that PowerSchool merges them correctly on the target version.
 
+Each extension package includes a draft manifest at `web_root/admin/iisd_configuration/registrations/registration_<plugin_name>.json`. Its `pages` map identifies the package's page fragment files; each field's `rows` map identifies the corresponding server-rendered row IDs. The student manifest also describes native and Michigan fields for which its fragments supply controls; those fields are not created by this plugin. Concussion Awareness retains its current `student` catalog source, with its actual extension form binding recorded separately. The manifests describe existing catalog entries and do not create database fields, load fragments, or register themselves. The main package reserves the same directory for future registration support. Discovery, fragment inclusion, and the final registration contract remain to be implemented and verified in PowerSchool.
+
 **Upgrade caution:** moving existing schemas between plugins may affect ownership or data. Do not uninstall or upgrade the existing installation until the migration and preservation of existing data, preferences, fragments, and labels have been verified in a non-production SIS.
 
 ## Package layout
