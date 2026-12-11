@@ -236,6 +236,7 @@ window.IISDStudentDemographicsDefinition = (function () {
     var order = defaults.filter(function (item) {
       return item[0] !== "Neighborhood";
     }).map(function (item) { return item[0]; });
+    order.splice(order.indexOf("dob") + 1, 0, "submit:submit-1796999638910-1");
     var legacyGuardianshipIndex = order.indexOf("OldGuardianship");
     order.splice(legacyGuardianshipIndex, 0, getMappingOrderKey(studentMappings[0]));
     return {

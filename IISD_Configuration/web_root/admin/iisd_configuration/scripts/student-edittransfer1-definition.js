@@ -24,22 +24,11 @@ window.IISDTransferDefinition = {
     alternateCoreTable: ""
   }],
   makeDefaultConfig: function () {
-    var mapping = {
-      label: "Graduation Date",
-      field: "Graduation_Date",
-      source: "extension",
-      table: "U_IISD_Students",
-      coreTable: "Students",
-      alternateCoreTable: "",
-      joinKey: "DCID",
-      writeBack: "",
-      orderId: "mapping-iisd-graduation-date"
-    };
     var members = ["ApprovalStatus", "ApprovedBy", "ApprovalDate", "ApprovalTime"];
     return {
       version: 1,
       order: ["EntryDate", "EntryCode", "EntryComment", "ExitDate", "ExitCode", "ExitComment",
-        "mapping:" + mapping.orderId, "FTE", "GradeLevel", "Track", "DistrictOfResidence", "group:group-transfer-district"],
+        "FTE", "GradeLevel", "Track", "DistrictOfResidence", "group:group-transfer-district"],
       columnGroups: [{
         groupId: "group-transfer-district",
         label: "Gaining or Loosing District",
@@ -52,7 +41,7 @@ window.IISDTransferDefinition = {
       disabledDefaultGroups: [],
       readOnlyFields: [],
       hiddenFields: [],
-      additionalFields: [mapping],
+      additionalFields: [],
       autocompleteSettings: {}
     };
   }

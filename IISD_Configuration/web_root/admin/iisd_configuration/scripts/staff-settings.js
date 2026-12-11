@@ -32,7 +32,7 @@ require(["jquery"], function ($j) {
   }
 
   /**
-   * Create a fresh preference using the standard faculty field order.
+   * Create a fresh preference using the current faculty release defaults.
    */
   function makeDefaultConfig() {
     return definition.makeDefaultConfig();
@@ -1233,7 +1233,7 @@ require(["jquery"], function ($j) {
       $j("#registration-status").text(errors.length ? "Registration warnings: " + errors.join(" ") : "");
     });
   }
-  $j.getJSON("/admin/iisd_configuration/" + definition.defaultColumnGroupsFile + "?v=26.12.141")
+  $j.getJSON("/admin/iisd_configuration/" + definition.defaultColumnGroupsFile + "?v=26.12.144")
     .done(function (defaultsConfig) {
       // Validate the fetched defaults independently; a malformed optional file should not
       // invalidate the administrator's saved field order or mappings.

@@ -114,7 +114,7 @@ assert(otherDefaults.additionalFields[0].label === "School Email" &&
 config = makeDefaultConfig();
 [
   ["IISD_Configuration\\web_root\\admin\\iisd_configuration\\settings_student_demographics.html", "student-settings.js"],
-  ["IISD_Student_Extensions\\web_root\\admin\\students\\generaldemographics.iisd_configuration.content.footer.txt", "student-edit.js"]
+  ["IISD_Configuration\\web_root\\admin\\students\\generaldemographics.iisd_configuration.content.footer.txt", "student-edit.js"]
 ].forEach(function (entry) {
   var markup = source(entry[0]);
   var definitionIndex = markup.indexOf("student-demographics-definition.js");
@@ -122,7 +122,7 @@ config = makeDefaultConfig();
     "Student demographics pages must load their definition before the settings or runtime script");
 });
 var originalContactTypesDisabled = false;
-var footer = source("IISD_Student_Extensions\\web_root\\admin\\students\\generaldemographics.iisd_configuration.content.footer.txt");
+var footer = source("IISD_Student_Extensions\\web_root\\admin\\students\\generaldemographics.iisd_student_extensions.content.footer.txt");
 [
   ["U_IISD_Students", "LearningSetting", "iisdExtension_u_iisd_students_learningsetting"],
   ["U_IISD_Students", "Pupil_Code", "iisdExtension_u_iisd_students_pupil_code"],
@@ -152,9 +152,9 @@ assert(studentFields.some(function (field) {
   return field.field === "home_room" && field.source === "student";
 }) && footer.indexOf('id="iisdStudent_home_room"') !== -1,
   "Home Room must be available as a default student mapping and have a runtime template");
-assert(config.order[0] === "Name" && config.order[1] === "LegalName" && config.order[16] === "OldGuardianship",
+assert(config.order[0] === "Name" && config.order[1] === "LegalName" && config.order[17] === "OldGuardianship",
   "Default order must use the documented student fields");
-assert(config.order[15] === "mapping:mapping-iisd-home-room" &&
+assert(config.order[16] === "mapping:mapping-iisd-home-room" &&
   config.order.indexOf("Neighborhood") === -1 &&
   config.additionalFields.length === 9 &&
   config.additionalFields[0].field === "School_Email" &&
@@ -312,7 +312,7 @@ assert(config.columnGroups.length === 6 && config.order.indexOf("HomeAddress") =
   "Default groups must replace their fields at the existing order position");
 assert(config.order.join(",") ===
   "Name,LegalName,group:group-homeaddress,group:group-mailingaddress,group:group-phonenumbewrs," +
-  "Age,AggMembership,dob,group:group-ethnicity,gender,GradeLevel,GradYear," +
+  "Age,AggMembership,dob,submit:submit-1796999638910-1,group:group-ethnicity,gender,GradeLevel,GradYear," +
   "PreviousStudentId,ssn,StudentNumber,mapping:mapping-iisd-home-room,group:group-oldguardianship,mapping:mapping-iisd-school-email," +
   "mapping:mapping-iisd-personal-email,group:group-ethnic-codes" &&
   config.columnGroups.map(function (group) { return group.groupId; }).join(",") ===
@@ -425,7 +425,7 @@ applyFieldAccess(["field-row:PhoneNumbers:generalDemoPageTRHomePhone"], true);
 assert(hiddenRow.hidden && !hiddenRow.disabled,
   "Hiding a student group member must not disable its submitted control");
 
-var fragment = source("IISD_Student_Extensions\\web_root\\admin\\students\\generaldemographics.iisd_configuration.content.footer.txt");
+var fragment = source("IISD_Student_Extensions\\web_root\\admin\\students\\generaldemographics.iisd_student_extensions.content.footer.txt");
 var homeRoomInput = /<input\b[^>]*id="iisd-student-home-room"[^>]*>/.exec(fragment);
 assert(homeRoomInput &&
   homeRoomInput[0].indexOf('name="home_room"') !== -1 &&
@@ -445,9 +445,13 @@ assert(homeRoomOptions &&
   compactHomeRoomSql.indexOf("REPLACE(REPLACE(REPLACE(t.last_name,'&','&amp;'),'<','&lt;'),'>','&gt;')TeacherLastNameHtml") !== -1 &&
   /<option>\s*~\(TeacherLastNameHtml\)\s*<\/option>/.test(homeRoomSql),
   "Home Room suggestions must use the current student's active/upcoming teachers and HTML-escaped names");
-assert(fragment.indexOf("~[wc:iisd_configuration_styles]") !== -1 &&
-  fragment.indexOf("iisd-configuration.css") === -1,
-  "The student fragment must load the shared stylesheet through its wildcard");
+var pageFragment = source("IISD_Configuration\\web_root\\admin\\students\\generaldemographics.iisd_configuration.content.footer.txt");
+assert(pageFragment.indexOf("~[wc:iisd_configuration_styles]") !== -1 &&
+  pageFragment.indexOf("iisd-configuration.css") === -1,
+  "The main student page fragment must load the shared stylesheet through its wildcard");
+assert(fragment.indexOf("student-edit.js") < 0 &&
+  fragment.indexOf("student-demographics-definition.js") < 0,
+  "The extension fragment must provide controls without loading main runtime scripts");
 var districtEntryInput = /<input\b[^>]*id="iisd-student-district-entry"[^>]*>/.exec(fragment);
 assert(districtEntryInput &&
   districtEntryInput[0].indexOf('type="text"') !== -1 &&
@@ -455,7 +459,7 @@ assert(districtEntryInput &&
   districtEntryInput[0].indexOf('value="~(districtentrydate)"') !== -1 &&
   districtEntryInput[0].indexOf("data-validation='{\"type\":\"date\"}'") !== -1,
   "District Entry Date must use PowerSchool date validation with its original text binding");
-eval(loadFunction(fragment, "positionLegalSuffix"));
+eval(loadFunction(pageFragment, "positionLegalSuffix"));
 var warnings = [];
 console.warn = function (message) { warnings.push(message); };
 var legalElements = {};

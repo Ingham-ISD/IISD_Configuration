@@ -4,16 +4,16 @@
         <td>~([01]mobilephone)</td>
     </tr>
     <tr id="iisdExtension_u_iisd_students_school_email">
-      <td class="bold">~[text:iisd_configuration.extension.school_email]</td>
+      <td class="bold">~[text:iisd_student_extensions.html.teachers_studentpages.demo.school_email]</td>
       <td>~([Students.U_IISD_Students]School_Email)</td>
     </tr>
     <tr id="iisdExtension_u_iisd_students_personal_email">
-      <td class="bold">~[text:iisd_configuration.extension.personal_email]</td>
+      <td class="bold">~[text:iisd_student_extensions.html.teachers_studentpages.demo.personal_email]</td>
       <td>~([Students.U_IISD_Students]Personal_Email)</td>
     </tr>
     <tr id="iisdStudent_student_web_id">
       <td class="bold" title="[Students]student_web_id"><label
-          for="iisd-student-web-id">~[text:iisd_configuration.student.student_web_id]</label></td>
+          for="iisd-student-web-id">~[text:iisd_student_extensions.html.teachers_studentpages.demo.student_web_id]</label></td>
       <td><input id="iisd-student-web-id" type="text" name="student_web_id" value="~(student_web_id)"></td>
     </tr>
 </table>

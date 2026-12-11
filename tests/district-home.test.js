@@ -2,7 +2,7 @@
 var fso = new ActiveXObject("Scripting.FileSystemObject");
 var root = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullName));
 var footer = fso.OpenTextFile(fso.BuildPath(root,
-  "IISD_Student_Extensions\\web_root\\admin\\students\\district\\home.iisd_configuration.content.footer.txt"), 1).ReadAll();
+  "IISD_Student_Extensions\\web_root\\admin\\students\\district\\home.iisd_student_extensions.content.footer.txt"), 1).ReadAll();
 var script = footer.substring(footer.indexOf("<script>") + 8, footer.indexOf("</script>"));
 new Function(script);
 function assert(value, message) { if (!value) throw new Error(message); }

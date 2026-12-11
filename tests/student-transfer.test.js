@@ -65,13 +65,13 @@ var defaults = transferDefinition.fields.map(function (field) { return [field[0]
 var extensionFields = transferDefinition.extensionFields;
 var config = transferDefinition.makeDefaultConfig();
 assert(config.order.join(",") ===
-  "EntryDate,EntryCode,EntryComment,ExitDate,ExitCode,ExitComment,mapping:mapping-iisd-graduation-date," +
-  "FTE,GradeLevel,Track,DistrictOfResidence,group:group-transfer-district",
-  "Transfer defaults must place Graduation Date after Exit Comment and retain the district group");
+  "EntryDate,EntryCode,EntryComment,ExitDate,ExitCode,ExitComment,FTE,GradeLevel,Track," +
+  "DistrictOfResidence,group:group-transfer-district",
+  "Transfer defaults must match the supplied order and retain the district group");
 assert(config.columnGroups[0].members.join(",") === "ApprovalStatus,ApprovedBy,ApprovalDate,ApprovalTime" &&
-  config.additionalFields[0].field === "Graduation_Date" &&
-  config.additionalFields[0].source === "extension" && !config.hiddenFields.length,
-  "Transfer defaults must group approval fields and show the extension field");
+  !config.additionalFields.length && !config.hiddenFields.length &&
+  extensionFields[0].field === "Graduation_Date",
+  "Transfer defaults must group approval fields while keeping Graduation Date available in the catalog");
 var secondDefault = transferDefinition.makeDefaultConfig();
 config.columnGroups[0].members.pop();
 assert(secondDefault.columnGroups[0].members.length === 4,
@@ -87,7 +87,14 @@ eval(loadFunction(settings, "validColumnGroup"));
 eval(loadFunction(settings, "isEmptyMichiganGeneralGroup"));
 eval(loadFunction(settings, "isHomeAddressAreaGroup"));
 eval(loadFunction(settings, "readConfig"));
+var graduationMapping = {
+  label: "Graduation Date", field: "Graduation_Date", source: "extension",
+  table: "U_IISD_Students", coreTable: "Students", alternateCoreTable: "",
+  joinKey: "DCID", writeBack: "", orderId: "mapping-iisd-graduation-date"
+};
 var saved = secondDefault;
+saved.additionalFields = [graduationMapping];
+saved.order.splice(6, 0, "mapping:mapping-iisd-graduation-date");
 var JSON = { parse: function () { return saved; } };
 var $configField = { val: function () { return "saved"; } };
 var $status = { text: function (message) { throw new Error(message); } };
@@ -95,7 +102,7 @@ var restored = readConfig(true);
 assert(restored.order.join(",") === saved.order.join(",") &&
   restored.columnGroups[0].members.join(",") === "ApprovalStatus,ApprovedBy,ApprovalDate,ApprovalTime" &&
   restored.additionalFields[0].orderId === "mapping-iisd-graduation-date",
-  "Transfer configuration must survive preference normalization");
+  "A re-added Graduation Date mapping must survive preference normalization");
 saved.additionalFields = [];
 saved.order = saved.order.filter(function (key) { return key.indexOf("mapping:") !== 0; });
 saved.hiddenFields = ["ApprovalStatus"];
@@ -195,13 +202,15 @@ assert(!getRowsForColumnGroup(districtGroup).length && errors.length === 1,
 $j = function () { return { length: 0 }; };
 assert(!getRowsForColumnGroup(districtGroup).length && errors.length === 1,
   "A district group with no available members must be skipped without a header error");
-var footer = source("IISD_Student_Extensions\\web_root\\admin\\students\\edittransfer1.iisd_configuration.content.footer.txt");
+var footer = source("IISD_Student_Extensions\\web_root\\admin\\students\\edittransfer1.iisd_student_extensions.content.footer.txt");
+var pageFragment = source("IISD_Configuration\\web_root\\admin\\students\\edittransfer1.iisd_configuration.content.footer.txt");
 var catalog = source("IISD_Configuration\\pagecataloging\\iisdConfiguration.json");
 assert(catalog.indexOf('"/admin/iisd_configuration/settings_student_edittransfer1.html"') !== -1 &&
   fso.FileExists(fso.BuildPath(root, "IISD_Configuration\\web_root\\admin\\iisd_configuration\\settings_student_edittransfer1.html")),
   "Transfer navigation must point to the existing settings page");
-assert(footer.indexOf("~[pref:iisd_student_transfer_config]") !== -1 &&
+assert(pageFragment.indexOf("~[pref:iisd_student_transfer_config]") !== -1 &&
   footer.indexOf("[Students.U_IISD_Students]Graduation_Date") !== -1 &&
-  footer.indexOf("student-edittransfer1-definition.js") !== -1 && footer.indexOf("student-edit.js") !== -1,
-  "Transfer footer must provide the separate preference, extension binding, and runtime scripts");
+  pageFragment.indexOf("student-edittransfer1-definition.js") !== -1 &&
+  pageFragment.indexOf("student-edit.js") !== -1,
+  "Main transfer fragment must load the preference and runtime; extension fragment provides its field binding");
 WScript.Echo("Student transfer configuration checks passed.");

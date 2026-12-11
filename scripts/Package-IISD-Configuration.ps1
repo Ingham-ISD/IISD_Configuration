@@ -1,7 +1,27 @@
+[CmdletBinding()]
+param(
+    [ValidateSet("IISD_Configuration", "IISD_Staff_Extensions", "IISD_Student_Extensions")]
+    [string]$Project
+)
+
 $ErrorActionPreference = "Stop"
 
+if (-not $Project) {
+    $projects = @("IISD_Configuration", "IISD_Staff_Extensions", "IISD_Student_Extensions")
+    $choices = for ($index = 0; $index -lt $projects.Count; $index++) {
+        [System.Management.Automation.Host.ChoiceDescription]::new(
+            "&$($index + 1) - $($projects[$index])"
+        )
+    }
+    $selection = $Host.UI.PromptForChoice("Build project", "Select the plugin to package:", $choices, 0)
+    if ($selection -lt 0 -or $selection -ge $projects.Count) {
+        throw "No valid project was selected."
+    }
+    $Project = $projects[$selection]
+}
+
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$pluginRoot = Join-Path $projectRoot "IISD_Configuration"
+$pluginRoot = Join-Path $projectRoot $Project
 $manifestPath = Join-Path $pluginRoot "plugin.xml"
 $manifest = [System.IO.File]::ReadAllText($manifestPath)
 $versionMatches = [regex]::Matches($manifest, 'version="(\d+)\.(\d+)\.(\d+)"')
@@ -14,8 +34,9 @@ $currentVersion = $versionMatch.Value.Substring(9, $versionMatch.Value.Length - 
 $parts = $currentVersion.Split(".")
 $patch = [int]::Parse($parts[2], [Globalization.CultureInfo]::InvariantCulture)
 $nextVersion = "{0}.{1}.{2}" -f $parts[0], $parts[1], ($patch + 1)
-$archivesDirectory = Join-Path $projectRoot "archives"
-$archivePath = Join-Path $archivesDirectory "IISD_Configuration_v$nextVersion.zip"
+$legacyArchivesDirectory = Join-Path $projectRoot "archives"
+$archivesDirectory = Join-Path $legacyArchivesDirectory $Project
+$archivePath = Join-Path $archivesDirectory "${Project}_v$nextVersion.zip"
 if (Test-Path -LiteralPath $archivePath) {
     throw "The output archive already exists: $archivePath"
 }
@@ -29,11 +50,11 @@ $cacheVersionFiles = @(
     @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\settings_student_emergency.html"; Count = 4; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\scripts\student-settings.js"; Count = 1; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\scripts\student-edit.js"; Count = 1; Packaged = $true },
-    @{ Path = "IISD_Student_Extensions\web_root\admin\students\generaldemographics.iisd_configuration.content.footer.txt"; Count = 2; Packaged = $false },
-    @{ Path = "IISD_Student_Extensions\web_root\admin\students\edittransfer1.iisd_configuration.content.footer.txt"; Count = 2; Packaged = $false },
-    @{ Path = "IISD_Student_Extensions\web_root\admin\students\emergency.iisd_configuration.content.footer.txt"; Count = 2; Packaged = $false },
-    @{ Path = "IISD_Staff_Extensions\web_root\admin\faculty\edit.iisd_configuration.content.footer.txt"; Count = 2; Packaged = $false },
-    @{ Path = "IISD_Staff_Extensions\web_root\admin\faculty\new.iisd_configuration.content.footer.txt"; Count = 2; Packaged = $false }
+    @{ Path = "IISD_Configuration\web_root\admin\students\generaldemographics.iisd_configuration.content.footer.txt"; Count = 2; Packaged = $true },
+    @{ Path = "IISD_Configuration\web_root\admin\students\edittransfer1.iisd_configuration.content.footer.txt"; Count = 2; Packaged = $true },
+    @{ Path = "IISD_Configuration\web_root\admin\students\emergency.iisd_configuration.content.footer.txt"; Count = 2; Packaged = $true },
+    @{ Path = "IISD_Configuration\web_root\admin\faculty\edit.iisd_configuration.content.footer.txt"; Count = 2; Packaged = $true },
+    @{ Path = "IISD_Configuration\web_root\admin\faculty\new.iisd_configuration.content.footer.txt"; Count = 2; Packaged = $true }
 )
 $documentationFiles = @(
     "docs\architecture.md",
@@ -41,8 +62,15 @@ $documentationFiles = @(
     "docs\faculty_demographics\architecture.md",
     "docs\faculty_demographics\field-mappings-and-runtime.md"
 )
+if ($Project -ne "IISD_Configuration") {
+    $cacheVersionFiles = @()
+    $documentationFiles = @()
+}
 $updatedFiles = @{}
-$updatedFiles["IISD_Configuration\plugin.xml"] = $manifest -replace [regex]::Escape($versionMatch.Value), "version=`"$nextVersion`""
+$originalFiles = @{}
+$manifestRelativePath = "$Project\plugin.xml"
+$originalFiles[$manifestRelativePath] = $manifest
+$updatedFiles[$manifestRelativePath] = $manifest -replace [regex]::Escape($versionMatch.Value), "version=`"$nextVersion`""
 
 foreach ($cacheFile in $cacheVersionFiles) {
     $relativePath = $cacheFile.Path
@@ -52,26 +80,44 @@ foreach ($cacheFile in $cacheVersionFiles) {
     if ([regex]::Matches($content, [regex]::Escape($oldReference)).Count -ne $cacheFile.Count) {
         throw "Expected exactly $($cacheFile.Count) $oldReference cache references in $relativePath."
     }
+    $originalFiles[$relativePath] = $content
     $updatedFiles[$relativePath] = $content.Replace($oldReference, "?v=$nextVersion")
 }
 
 foreach ($relativePath in $documentationFiles) {
     $path = Join-Path $projectRoot $relativePath
     $content = [System.IO.File]::ReadAllText($path)
+    $originalFiles[$relativePath] = $content
     $updatedFiles[$relativePath] = $content.Replace($currentVersion, $nextVersion)
 }
 
-$temporaryArchivePath = Join-Path $projectRoot ".IISD_Configuration_v$nextVersion.building.zip"
+$temporaryArchivePath = Join-Path $projectRoot ".${Project}_v$nextVersion.building.zip"
 if (Test-Path -LiteralPath $temporaryArchivePath) {
     throw "Temporary build archive already exists: $temporaryArchivePath"
 }
 
-$rootArchives = @(Get-ChildItem -LiteralPath $projectRoot -File -Filter "IISD_Configuration*.zip")
-foreach ($rootArchive in $rootArchives) {
-    $archiveDestination = Join-Path $archivesDirectory $rootArchive.Name
-    if (Test-Path -LiteralPath $archiveDestination) {
-        throw "Cannot archive $($rootArchive.Name); destination already exists: $archiveDestination"
+$legacyArchives = @(Get-ChildItem -LiteralPath $projectRoot -File -Filter "$Project*.zip")
+if (Test-Path -LiteralPath $legacyArchivesDirectory) {
+    $legacyArchives += @(Get-ChildItem -LiteralPath $legacyArchivesDirectory -File -Filter "$Project*.zip")
+}
+$archiveNames = @{}
+foreach ($legacyArchive in $legacyArchives) {
+    $archiveDestination = Join-Path $archivesDirectory $legacyArchive.Name
+    if ($archiveNames.ContainsKey($legacyArchive.Name) -or $legacyArchive.Name -eq "${Project}_v$nextVersion.zip") {
+        throw "Cannot archive $($legacyArchive.Name); duplicate archive name."
     }
+    if (Test-Path -LiteralPath $archiveDestination) {
+        throw "Cannot archive $($legacyArchive.Name); destination already exists: $archiveDestination"
+    }
+    $archiveNames[$legacyArchive.Name] = $true
+}
+
+$packagePaths = @(".\plugin.xml", ".\web_root", ".\MessageKeys")
+if ($Project -eq "IISD_Configuration") {
+    $packagePaths += ".\pagecataloging"
+}
+else {
+    $packagePaths += ".\user_schema_root"
 }
 
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
@@ -87,7 +133,7 @@ try {
     Push-Location $pluginRoot
     try {
         Compress-Archive `
-            -Path ".\plugin.xml", ".\pagecataloging", ".\web_root", ".\MessageKeys" `
+            -Path $packagePaths `
             -DestinationPath $temporaryArchivePath `
             -CompressionLevel Optimal
     }
@@ -121,18 +167,50 @@ try {
             "web_root/admin/iisd_configuration/scripts/student-emergency-definition.js",
             "web_root/admin/iisd_configuration/scripts/student-settings.js",
             "web_root/admin/iisd_configuration/scripts/student-edit.js",
-            "web_root/admin/iisd_configuration/student-demographics-default-column-groups.json"
+            "web_root/admin/iisd_configuration/student-demographics-default-column-groups.json",
+            "web_root/admin/faculty/edit.iisd_configuration.content.footer.txt",
+            "web_root/admin/faculty/new.iisd_configuration.content.footer.txt",
+            "web_root/admin/students/generaldemographics.iisd_configuration.content.footer.txt",
+            "web_root/admin/students/edittransfer1.iisd_configuration.content.footer.txt",
+            "web_root/admin/students/emergency.iisd_configuration.content.footer.txt"
         )
+        if ($Project -ne "IISD_Configuration") {
+            $requiredEntries = @(
+                "plugin.xml",
+                "MessageKeys/iisd_configuration.US_en.properties",
+                "web_root/admin/iisd_configuration/registrations/registration_$Project.json"
+            )
+            if ($Project -eq "IISD_Staff_Extensions") {
+                $requiredEntries += @(
+                    "user_schema_root/U_IISD_Teachers.xml",
+                    "web_root/admin/faculty/edit.iisd_staff_extensions.content.footer.txt",
+                    "web_root/admin/faculty/new.iisd_staff_extensions.content.footer.txt"
+                )
+            }
+            else {
+                $requiredEntries += @(
+                    "user_schema_root/U_IISD_Students.xml",
+                    "web_root/admin/students/generaldemographics.iisd_student_extensions.content.footer.txt",
+                    "web_root/admin/students/edittransfer1.iisd_student_extensions.content.footer.txt",
+                    "web_root/admin/students/emergency.iisd_student_extensions.content.footer.txt",
+                    "web_root/admin/students/district/home.iisd_student_extensions.content.footer.txt"
+                )
+            }
+        }
         foreach ($requiredEntry in $requiredEntries) {
             if ($entryNames -notcontains $requiredEntry) {
                 throw "Package is missing required entry: $requiredEntry"
             }
         }
 
-        foreach ($groupFile in @(
-            "web_root/admin/iisd_configuration/staff-demographics-default-column-groups.json",
-            "web_root/admin/iisd_configuration/student-demographics-default-column-groups.json"
-        )) {
+        $groupFiles = @()
+        if ($Project -eq "IISD_Configuration") {
+            $groupFiles = @(
+                "web_root/admin/iisd_configuration/staff-demographics-default-column-groups.json",
+                "web_root/admin/iisd_configuration/student-demographics-default-column-groups.json"
+            )
+        }
+        foreach ($groupFile in $groupFiles) {
             $defaultGroupsEntry = $archive.GetEntry($groupFile)
             $defaultGroupsReader = [System.IO.StreamReader]::new($defaultGroupsEntry.Open())
             try {
@@ -182,8 +260,8 @@ try {
     if (-not (Test-Path -LiteralPath $archivesDirectory)) {
         New-Item -ItemType Directory -Path $archivesDirectory | Out-Null
     }
-    foreach ($rootArchive in $rootArchives) {
-        Move-Item -LiteralPath $rootArchive.FullName -Destination (Join-Path $archivesDirectory $rootArchive.Name)
+    foreach ($legacyArchive in $legacyArchives) {
+        Move-Item -LiteralPath $legacyArchive.FullName -Destination (Join-Path $archivesDirectory $legacyArchive.Name)
     }
     Move-Item -LiteralPath $temporaryArchivePath -Destination $archivePath
 
@@ -196,16 +274,18 @@ try {
         }
     }
 
-    Write-Output "Updated plugin version: $currentVersion -> $nextVersion"
+    Write-Output "Updated ${Project} plugin version: $currentVersion -> $nextVersion"
     Write-Output "Created install package: $archivePath"
-    Write-Output "Repackage and redeploy both extension plugins for their updated script URLs."
+    if ($Project -eq "IISD_Configuration") {
+        Write-Output "Repackage and redeploy both extension plugins for their updated script URLs."
+    }
     Write-Output "Retained the 10 most recent ZIP files in $archivesDirectory"
 }
 catch {
     foreach ($relativePath in $updatedFiles.Keys) {
         [System.IO.File]::WriteAllText(
             (Join-Path $projectRoot $relativePath),
-            $updatedFiles[$relativePath] -replace [regex]::Escape($nextVersion), $currentVersion,
+            $originalFiles[$relativePath],
             $utf8NoBom
         )
     }

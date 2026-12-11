@@ -952,7 +952,7 @@ require(["jquery"], function ($j) {
       // Always apply the page changes: if the defaults request fails, saved configuration still works.
       var defaultsRequest = transferDefinition || emergencyDefinition
         ? $j.Deferred().resolve({ groups: [] }).promise()
-        : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.141");
+        : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.144");
       defaultsRequest
         .done(function (defaultsConfig) {
           if (!hasSavedConfiguration) applyDeployedColumnGroups(defaultsConfig);

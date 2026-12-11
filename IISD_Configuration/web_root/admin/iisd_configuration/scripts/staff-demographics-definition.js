@@ -140,7 +140,8 @@ window.IISDStaffPageDefinition = (function () {
   function makeDefaultConfig() {
     return {
       version: 1,
-      order: defaults.map(function (item) { return item[0]; }),
+      order: defaults.map(function (item) { return item[0]; })
+        .concat(["submit:submit-1796998765859-1"]),
       columnGroups: [],
       disabledDefaultGroups: [],
       readOnlyFields: [],

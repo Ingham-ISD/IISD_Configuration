@@ -1,0 +1,25 @@
+<textarea id="iisd-student-edit-config" hidden>~[pref:iisd_student_demographics_config]</textarea>
+~[wc:iisd_configuration_styles]
+<script src="/admin/iisd_configuration/scripts/student-demographics-definition.js?v=26.12.144"></script>
+<script src="/admin/iisd_configuration/scripts/student-edit.js?v=26.12.144"></script>
+
+<script>
+  $j(document).ready(function () {
+    $j("#def-StuNameSuffix").insertAfter($j("#lastName"));
+    $j("#def-StuNameSuffix").width(50);
+    $j("#MIstuNameSuffix").remove();
+
+    function positionLegalSuffix() {
+      var $suffix = $j("#legalSuffixTextInput");
+      if (!$suffix.length) return;
+      $suffix.width(50);
+      var $legalLastName = $j("#legalLastName");
+      if ($legalLastName.length) {
+        $suffix.insertAfter($legalLastName);
+      } else {
+        console.warn("IISD Student Edit: legal suffix found without a legal last name field.");
+      }
+    }
+    positionLegalSuffix();
+  });
+</script>

@@ -56,7 +56,7 @@ try {
     Copy-Item -LiteralPath $staffPath -Destination $fixture -Recurse
     & $builder -PluginPath $fixture -PluginName "Vendor_Default" | Out-Null
     Assert (Test-Path -LiteralPath (Join-Path $fixture "web_root/admin/iisd_configuration/registrations/registration_Vendor_Default.json")) "Default output path is incorrect."
-    $editFragment = Join-Path $fixture "web_root/admin/faculty/edit.iisd_configuration.content.footer.txt"
+    $editFragment = Join-Path $fixture "web_root/admin/faculty/edit.iisd_staff_extensions.content.footer.txt"
     Remove-Item -LiteralPath $editFragment
     $badOutput = Join-Path $temporary "incomplete"
     Assert-Throws { & $builder -PluginPath $fixture -OutputDirectory $badOutput } "both the new and edit pages"

@@ -185,12 +185,13 @@ definition.normalizeExtensionMapping(unrelatedMapping);
 assert(unrelatedMapping.table === "U_OTHER", "Unrelated extension names must remain unchanged");
 var firstDefaults = definition.makeDefaultConfig(), secondDefaults = definition.makeDefaultConfig();
 firstDefaults.order.pop();
-assert(secondDefaults.order.length === definition.fields.length,
-  "Faculty definition must create independent default configurations");
+assert(secondDefaults.order.length === definition.fields.length + 1 &&
+  secondDefaults.order[secondDefaults.order.length - 1] === "submit:submit-1796998765859-1",
+  "Faculty defaults must be independent and include the supplied submit button");
 [
   "IISD_Configuration\\web_root\\admin\\iisd_configuration\\settings_staff_demographics.html",
-  "IISD_Staff_Extensions\\web_root\\admin\\faculty\\edit.iisd_configuration.content.footer.txt",
-  "IISD_Staff_Extensions\\web_root\\admin\\faculty\\new.iisd_configuration.content.footer.txt"
+  "IISD_Configuration\\web_root\\admin\\faculty\\edit.iisd_configuration.content.footer.txt",
+  "IISD_Configuration\\web_root\\admin\\faculty\\new.iisd_configuration.content.footer.txt"
 ].forEach(function (path) {
   var markup = fso.OpenTextFile(fso.BuildPath(root, path), 1).ReadAll();
   var definitionIndex = markup.indexOf("staff-demographics-definition.js");
@@ -210,9 +211,10 @@ config = makeDefaultConfig();
 mergeDeployedColumnGroups(config);
 assert(config.order.join(",") ===
   "Last_Name,preferredname,email_addr,title,gender,group:group-ethnicity,teachernumber,sif_stateprid," +
-  "homeroom,homeschool,lunch_id,group:group-phone-numbers,group:group-address,ssn,dob,StaffStatus,status" &&
+  "homeroom,homeschool,lunch_id,group:group-phone-numbers,group:group-address,ssn,dob,StaffStatus,status," +
+  "submit:submit-1796998765859-1" &&
   config.additionalFields.length === 0,
-  "Faculty defaults must match the supplied PowerSchool field order without adding custom mappings");
+  "Faculty defaults must match the supplied configuration without adding custom mappings");
 assert(config.columnGroups.map(function (group) { return group.groupId; }).join(",") ===
   "group-ethnicity,group-address,group-phone-numbers" &&
   config.columnGroups[0].label === "Federal Ethnicity and Race" &&

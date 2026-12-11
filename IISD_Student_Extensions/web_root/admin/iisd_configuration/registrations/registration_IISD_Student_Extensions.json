@@ -2,9 +2,9 @@
   "version": 1,
   "plugin": "IISD_Student_Extensions",
   "pages": {
-    "student-demographics": "/admin/students/generaldemographics.iisd_configuration.content.footer.txt",
-    "student-transfer": "/admin/students/edittransfer1.iisd_configuration.content.footer.txt",
-    "student-emergency": "/admin/students/emergency.iisd_configuration.content.footer.txt"
+    "student-demographics": "/admin/students/generaldemographics.iisd_student_extensions.content.footer.txt",
+    "student-transfer": "/admin/students/edittransfer1.iisd_student_extensions.content.footer.txt",
+    "student-emergency": "/admin/students/emergency.iisd_student_extensions.content.footer.txt"
   },
   "fields": [
     { "id": "iisd.student.home_room", "label": "Home Room", "source": "student", "field": "home_room", "coreTable": "Students", "rows": { "student-demographics": "iisdStudent_home_room" } },

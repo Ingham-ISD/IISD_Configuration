@@ -15,7 +15,7 @@
       <td></td>
       <td></td>
       <td id="iisd-district-act-writing-label" class="bold">
-        ~[text:iisd_configuration.extension.actwritinglabel]
+        ~[text:iisd_student_extensions.html.admin_students_district.home.actwritinglabel]
       </td>
       <td id="iisd-district-act-writing">
         <input type="text" name="[01]ACT_writing" value="~([01]ACT_writing)" size="3">

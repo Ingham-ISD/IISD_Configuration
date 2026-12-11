@@ -1,0 +1,15 @@
+<textarea id="iisd-faculty-edit-config" hidden>~[pref:iisd_staff_demographics_config]</textarea>
+~[wc:iisd_configuration_styles]
+<script src="/admin/iisd_configuration/scripts/staff-demographics-definition.js?v=26.12.144"></script>
+<script src="/admin/iisd_configuration/scripts/staff-edit.js?v=26.12.144"></script>
+
+<script>
+  $j(function () {
+    $j("#infoTable tr").removeClass("oddRow evenRow");
+    $j("#infoTable").addClass("linkDescList");
+
+    $j("#infoTable tr.headerRow").attr("class", function (i, c) {
+        return c.replace(/\bheaderRow\b/g, "headerrow");
+    });
+  });
+</script>

@@ -22,17 +22,12 @@ window.IISDEmergencyDefinition = (function () {
     makeDefaultConfig: function () {
       return {
         version: 1,
-        order: fields.map(function (field) { return field[0]; }).concat(["mapping:mapping-concussion-awareness"]),
+        order: fields.map(function (field) { return field[0]; }),
         columnGroups: [],
         disabledDefaultGroups: [],
         readOnlyFields: [],
         hiddenFields: [],
-        additionalFields: [{
-          label: concussion.label, field: concussion.field, source: concussion.source,
-          table: concussion.table, coreTable: concussion.coreTable,
-          alternateCoreTable: concussion.alternateCoreTable, joinKey: "DCID", writeBack: "",
-          orderId: "mapping-concussion-awareness"
-        }],
+        additionalFields: [],
         autocompleteSettings: {}
       };
     }

@@ -63,15 +63,16 @@ var config = emergencyDefinition.makeDefaultConfig();
 var expectedIds = ["emergencyPageTREmergContact1", "emergencyPageTREmergContact2",
   "emergencyPageTREmergContact3", "emergencyPageTRDoctor", "emergencyPageTRDentist",
   "emergencyPageTRMedicalConsiderations", "emergencyPageTRAllergies", "emergencyPageTRImmunizations",
+  "emergencyPageTRMedicalAlertText",
   "emergencyPageTRMedicalAlertExpires"];
 assert(emergencyDefinition.fields.map(function (field) { return field[2].substring(1); }).join(",") === expectedIds.join(","),
   "Emergency fields must use the supplied native row IDs in order");
-assert(config.order.length === 10 && config.order[9] === "mapping:mapping-concussion-awareness" &&
-  config.additionalFields[0].field === "Concussion_Awareness" && config.additionalFields[0].source === "student",
-  "Fresh defaults must include the concussion mapping after native rows");
+assert(config.order.length === 10 && config.order[9] === "MedicalAlertExpires" &&
+  !config.additionalFields.length,
+  "Fresh emergency defaults must match the supplied native-row order without extra mappings");
 config.order.pop();
-config.additionalFields[0].field = "changed";
-assert(emergencyDefinition.makeDefaultConfig().additionalFields[0].field === "Concussion_Awareness" &&
+config.order[0] = "changed";
+assert(emergencyDefinition.makeDefaultConfig().order[0] === "EmergContact1" &&
   emergencyDefinition.makeDefaultConfig().order.length === 10, "Defaults must be independent");
 
 var defaults = emergencyDefinition.fields.map(function (field) { return [field[0], field[1]]; });
@@ -87,6 +88,13 @@ eval(loadFunction(settings, "isEmptyMichiganGeneralGroup"));
 eval(loadFunction(settings, "isHomeAddressAreaGroup"));
 eval(loadFunction(settings, "readConfig"));
 var saved = emergencyDefinition.makeDefaultConfig();
+var concussionMapping = {
+  label: "Concussion Awareness", field: "Concussion_Awareness", source: "student",
+  table: "", coreTable: "Students", alternateCoreTable: "", joinKey: "DCID",
+  writeBack: "", orderId: "mapping-concussion-awareness"
+};
+saved.additionalFields = [concussionMapping];
+saved.order.push("mapping:mapping-concussion-awareness");
 saved.order.reverse();
 saved.hiddenFields = ["Doctor"];
 var JSON = { parse: function () { return saved; } };
@@ -95,7 +103,7 @@ var $status = { text: function (message) { throw new Error(message); } };
 var restored = readConfig(true);
 assert(restored.order.join(",") === saved.order.join(",") && restored.hiddenFields[0] === "Doctor" &&
   restored.additionalFields[0].field === "Concussion_Awareness",
-  "Emergency order, access and mapping must survive preference normalization");
+  "A re-added Concussion Awareness mapping must survive preference normalization");
 saved.additionalFields = [];
 saved.order = saved.order.filter(function (key) { return key.indexOf("mapping:") !== 0; });
 assert(!readConfig(true).additionalFields.length, "A removed concussion mapping must stay removed");
@@ -156,7 +164,7 @@ function applyTemplateTitle() {}
 function getMappingRowId() { return "mapping-row"; }
 var errors = 0, console = { error: function () { errors++; }, warn: function () {} };
 eval(loadFunction(runtime, "getStudentMappingRow"));
-var mapping = emergencyDefinition.makeDefaultConfig().additionalFields[0];
+var mapping = concussionMapping;
 nativeControl = { name: templateName };
 assert(getStudentMappingRow(mapping) === nativeRow && !moved,
   "An existing generated-name control must be reused instead of submitted twice");
@@ -168,15 +176,17 @@ moved = false;
 assert(!getStudentMappingRow(mapping).length && !moved && errors === 1,
   "An unresolved PowerSchool binding must not be inserted");
 
-var footer = source("IISD_Student_Extensions\\web_root\\admin\\students\\emergency.iisd_configuration.content.footer.txt");
+var footer = source("IISD_Student_Extensions\\web_root\\admin\\students\\emergency.iisd_student_extensions.content.footer.txt");
+var pageFragment = source("IISD_Configuration\\web_root\\admin\\students\\emergency.iisd_configuration.content.footer.txt");
 var page = source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\settings_student_emergency.html");
 var catalog = source("IISD_Configuration\\pagecataloging\\iisdConfiguration.json");
 var transfer = source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\settings-import-export.js");
-assert(footer.indexOf("~[pref:iisd_student_emergency_config]") !== -1 &&
-  footer.indexOf('name="[01]Concussion_Awareness" disabled') !== -1 &&
+assert(pageFragment.indexOf("~[pref:iisd_student_emergency_config]") !== -1 &&
+  footer.indexOf('name="[Students.U_IISD_Students]Concussion_Awareness"') !== -1 &&
   footer.indexOf('id="iisdStudent_concussion_awareness"') !== -1 &&
-  footer.indexOf("student-emergency-definition.js") !== -1 && footer.indexOf("student-edit.js") !== -1,
-  "Footer must preserve the supplied field binding and load the emergency runtime");
+  pageFragment.indexOf("student-emergency-definition.js") !== -1 &&
+  pageFragment.indexOf("student-edit.js") !== -1,
+  "Main emergency fragment must load the preference and runtime; extension fragment provides its field binding");
 assert(page.indexOf('data-iisd-module="emergency"') !== -1 &&
   page.indexOf('name="[pref]iisd_student_emergency_config"') !== -1 &&
   catalog.indexOf("/admin/iisd_configuration/settings_student_emergency.html") !== -1,

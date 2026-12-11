@@ -1,7 +1,5 @@
-<textarea id="iisd-student-edit-config" hidden>~[pref:iisd_student_demographics_config]</textarea>
 <textarea id="iisd-student-code-sets-country"
   hidden>~[x:codesetoptions;codetype=Country;includeblank;value=~([Students.S_MI_STU_GC_X]immCountryOfBirth)]</textarea>
-~[wc:iisd_configuration_styles]
 <datalist id="iisd-student-home-room-options">
   ~[tlist_sql;
   SELECT DISTINCT
@@ -21,36 +19,36 @@
     </tr>
     <tr id="iisdStudent_state_studentnumber">
       <td class="bold" title="[Students]state_studentnumber"><label
-          for="iisd-student-state-number">~[text:iisd_configuration.student.state_studentnumber]</label></td>
+          for="iisd-student-state-number">~[text:iisd_student_extensions.html.admin_students.generaldemographics.state_studentnumber]</label></td>
       <td><input id="iisd-student-state-number" type="text" name="state_studentnumber" value="~(state_studentnumber)">
       </td>
     </tr>
     <tr id="iisdStudent_districtentrydate">
       <td class="bold" title="[Students]districtentrydate"><label
-          for="iisd-student-district-entry">~[text:iisd_configuration.student.districtentrydate]</label></td>
+          for="iisd-student-district-entry">~[text:iisd_student_extensions.html.admin_students.generaldemographics.districtentrydate]</label></td>
       <td><input id="iisd-student-district-entry" type="text" name="districtentrydate" value="~(districtentrydate)"
           data-validation='{"type":"date"}' class="psDateWidget psJSONrulesParsed hasDatePicker"></td>
     </tr>
     <tr id="iisdStudent_student_web_id">
       <td class="bold" title="[Students]student_web_id"><label
-          for="iisd-student-web-id">~[text:iisd_configuration.student.student_web_id]</label></td>
+          for="iisd-student-web-id">~[text:iisd_student_extensions.html.admin_students.generaldemographics.student_web_id]</label></td>
       <td><input id="iisd-student-web-id" type="text" name="student_web_id" value="~(student_web_id)"></td>
     </tr>
     <tr id="iisdExtension_u_iisd_students_school_email">
-      <td class="bold" title="[Students.U_IISD_Students]School_Email">~[text:iisd_configuration.extension.school_email]
+      <td class="bold" title="[Students.U_IISD_Students]School_Email">~[text:iisd_student_extensions.html.admin_students.generaldemographics.school_email]
       </td>
       <td><input type="text" name="[Students.U_IISD_Students]School_Email"
           value="~([Students.U_IISD_Students]School_Email)" maxlength="255" width="250px"></td>
     </tr>
     <tr id="iisdExtension_u_iisd_students_personal_email">
       <td class="bold" title="[Students.U_IISD_Students]Personal_Email">
-        ~[text:iisd_configuration.extension.personal_email]</td>
+        ~[text:iisd_student_extensions.html.admin_students.generaldemographics.personal_email]</td>
       <td><input type="text" name="[Students.U_IISD_Students]Personal_Email"
           value="~([Students.U_IISD_Students]Personal_Email)" maxlength="255" width="250px"></td>
     </tr>
     <tr id="iisdExtension_u_iisd_students_nickname">
       <td class="bold" title="[Students.U_IISD_Students]Nickname"><label
-          for="iisd-student-nickname">~[text:iisd_configuration.student.nickname]</label></td>
+          for="iisd-student-nickname">~[text:iisd_student_extensions.html.admin_students.generaldemographics.nickname]</label></td>
       <td><input id="iisd-student-nickname" type="text" name="[Students.U_IISD_Students]Nickname"
           value="~([Students.U_IISD_Students]Nickname)" maxlength="50"></td>
     </tr>
@@ -65,7 +63,7 @@
     </tr>
     <tr id="iisdExtension_s_mi_stu_gc_x_residentmembership">
       <td class="bold" title="[Students.S_MI_STU_GC_X]residentMembership"><label
-          for="iisd-student-resident-membership">~[text:iisd_configuration.student.resident_membership]</label></td>
+          for="iisd-student-resident-membership">~[text:iisd_student_extensions.html.admin_students.generaldemographics.resident_membership]</label></td>
       <td>
         <select id="iisd-student-resident-membership" name="[Students.S_MI_STU_GC_X]residentMembership"
           data-current="~([Students.S_MI_STU_GC_X]residentMembership)">
@@ -95,31 +93,31 @@
     </tr>
     <tr id="iisdExtension_s_mi_stu_gc_x_fte">
       <td class="bold" title="[Students.S_MI_STU_GC_X]FTE"><label
-          for="iisd-student-fte">~[text:iisd_configuration.student.fte]</label></td>
+          for="iisd-student-fte">~[text:iisd_student_extensions.html.admin_students.generaldemographics.fte]</label></td>
       <td><input id="iisd-student-fte" type="text" name="[Students.S_MI_STU_GC_X]FTE"
           value="~([Students.S_MI_STU_GC_X]FTE)"></td>
     </tr>
     <tr id="iisdExtension_s_mi_stu_gc_x_fte52">
       <td class="bold" title="[Students.S_MI_STU_GC_X]FTE52"><label
-          for="iisd-student-fte52">~[text:iisd_configuration.student.fte52]</label></td>
+          for="iisd-student-fte52">~[text:iisd_student_extensions.html.admin_students.generaldemographics.fte52]</label></td>
       <td><input id="iisd-student-fte52" type="text" name="[Students.S_MI_STU_GC_X]FTE52"
           value="~([Students.S_MI_STU_GC_X]FTE52)"></td>
     </tr>
     <tr id="iisdExtension_s_mi_stu_gc_x_fte53">
       <td class="bold" title="[Students.S_MI_STU_GC_X]FTE53"><label
-          for="iisd-student-fte53">~[text:iisd_configuration.student.fte53]</label></td>
+          for="iisd-student-fte53">~[text:iisd_student_extensions.html.admin_students.generaldemographics.fte53]</label></td>
       <td><input id="iisd-student-fte53" type="text" name="[Students.S_MI_STU_GC_X]FTE53"
           value="~([Students.S_MI_STU_GC_X]FTE53)"></td>
     </tr>
     <tr id="iisdExtension_s_mi_stu_gc_x_immcountryofbirth">
       <td class="bold" title="[Students.S_MI_STU_GC_X]immCountryOfBirth"><label
-          for="iisd-student-country-of-birth">~[text:iisd_configuration.student.country_of_birth]</label></td>
+          for="iisd-student-country-of-birth">~[text:iisd_student_extensions.html.admin_students.generaldemographics.country_of_birth]</label></td>
       <td><input id="iisd-student-country-of-birth" type="text" name="[Students.S_MI_STU_GC_X]immCountryOfBirth"
           value="~([Students.S_MI_STU_GC_X]immCountryOfBirth)" data-iisd-student-country data-iisd-autocomplete></td>
     </tr>
     <tr id="iisdExtension_s_mi_stu_gc_x_residentcounty">
       <td class="bold" title="[Students.S_MI_STU_GC_X]residentCounty"><label
-          for="iisd-student-resident-county">~[text:iisd_configuration.student.resident_county]</label></td>
+          for="iisd-student-resident-county">~[text:iisd_student_extensions.html.admin_students.generaldemographics.resident_county]</label></td>
       <td>
         <select id="iisd-student-resident-county" name="[Students.S_MI_STU_GC_X]residentCounty"
           data-current="~([Students.S_MI_STU_GC_X]residentCounty)">
@@ -214,13 +212,13 @@
     </tr>
     <tr id="iisdExtension_s_mi_stu_gc_x_residentlea">
       <td class="bold" title="[Students.S_MI_STU_GC_X]residentLEA"><label
-          for="iisd-student-resident-lea">~[text:iisd_configuration.student.resident_lea]</label></td>
+          for="iisd-student-resident-lea">~[text:iisd_student_extensions.html.admin_students.generaldemographics.resident_lea]</label></td>
       <td><input id="iisd-student-resident-lea" type="text" name="[Students.S_MI_STU_GC_X]residentLEA"
           value="~([Students.S_MI_STU_GC_X]residentLEA)"></td>
     </tr>
     <tr id="iisdExtension_s_mi_stu_gc_x_operisdesa">
       <td class="bold" title="[Students.S_MI_STU_GC_X]operISDESA"><label
-          for="iisd-student-oper-isdesa">~[text:iisd_configuration.student.oper_isdesa]</label></td>
+          for="iisd-student-oper-isdesa">~[text:iisd_student_extensions.html.admin_students.generaldemographics.oper_isdesa]</label></td>
       <td>
         <select id="iisd-student-oper-isdesa" name="[Students.S_MI_STU_GC_X]operISDESA"
           data-current="~([Students.S_MI_STU_GC_X]operISDESA)">
@@ -289,12 +287,12 @@
       </td>
     </tr>
     <tr id="iisdExtension_u_iisd_students_busnumberam">
-      <td class="bold" title="[Students.U_IISD_Students]BusNumberAM">~[text:iisd_configuration.extension.bus_am]</td>
+      <td class="bold" title="[Students.U_IISD_Students]BusNumberAM">~[text:iisd_student_extensions.html.admin_students.generaldemographics.bus_am]</td>
       <td><input type="text" name="[Students.U_IISD_Students]BusNumberAM"
           value="~([Students.U_IISD_Students]BusNumberAM)" size="13"></td>
     </tr>
     <tr id="iisdExtension_u_iisd_students_busnumberpm">
-      <td class="bold" title="[Students.U_IISD_Students]BusNumberPM">~[text:iisd_configuration.extension.bus_pm]</td>
+      <td class="bold" title="[Students.U_IISD_Students]BusNumberPM">~[text:iisd_student_extensions.html.admin_students.generaldemographics.bus_pm]</td>
       <td><input type="text" name="[Students.U_IISD_Students]BusNumberPM"
           value="~([Students.U_IISD_Students]BusNumberPM)" size="13"></td>
     </tr>
@@ -325,7 +323,7 @@
     </tr>
     <tr id="iisdStudent_attendancelettersent">
       <td class="bold">
-        ~[text:iisd_configuration.extension.attendance_letter_sent]
+        ~[text:iisd_student_extensions.html.admin_students.generaldemographics.attendance_letter_sent]
       </td>
       <td>
         <select name="[01]attendance_letter">
@@ -345,7 +343,7 @@
     </tr>
     <tr id="iisdExtension_u_iisd_students_learningsetting">
       <td class="bold" title="[Students.U_IISD_Students]LearningSetting">
-        ~[text:iisd_configuration.extension.learning_setting]</td>
+        ~[text:iisd_student_extensions.html.admin_students.generaldemographics.learning_setting]</td>
       <td><select id="iisd-student-learning-setting" name="[Students.U_IISD_Students]LearningSetting"
           data-current="~([Students.U_IISD_Students]LearningSetting)">
           <option value="">
@@ -354,7 +352,7 @@
         </select></td>
     </tr>
     <tr id="iisdExtension_u_iisd_students_graduation_date">
-      <td title="[Students.U_IISD_Students]Graduation_Date">~[text:iisd_configuration.extension.graduation_date]</td>
+      <td title="[Students.U_IISD_Students]Graduation_Date">~[text:iisd_student_extensions.html.admin_students.generaldemographics.graduation_date]</td>
       <td>
         <input type="text" id="iisd-student-graduation-date" name="[Students.U_IISD_Students]Graduation_Date"
           value="~([Students.U_IISD_Students]Graduation_Date)" data-validation='{"type":"date"}'
@@ -362,39 +360,39 @@
       </td>
     </tr>
     <tr id="iisdExtension_u_iisd_students_final_class_rank">
-      <td title="[Students.U_IISD_Students]Final_Class_Rank">~[text:iisd_configuration.extension.final_class_rank]</td>
+      <td title="[Students.U_IISD_Students]Final_Class_Rank">~[text:iisd_student_extensions.html.admin_students.generaldemographics.final_class_rank]</td>
       <td>
         <input type="text" id="iisd-student-final-class-rank" name="[Students.U_IISD_Students]Final_Class_Rank"
           value="~([Students.U_IISD_Students]Final_Class_Rank)" />
       </td>
     </tr>
     <tr id="iisdExtension_u_iisd_students_pupil_code">
-      <td class="bold" title="[Students.U_IISD_Students]Pupil_Code">~[text:iisd_configuration.extension.pupil_code]</td>
+      <td class="bold" title="[Students.U_IISD_Students]Pupil_Code">~[text:iisd_student_extensions.html.admin_students.generaldemographics.pupil_code]</td>
       <td><select id="iisd-student-pupil-code" name="[Students.U_IISD_Students]Pupil_Code"
           data-current="~([Students.U_IISD_Students]Pupil_Code)">
           <option value="">
-          <option value="R">~[text:iisd_configuration.extension.pupil_code.resident]</option>
-          <option value="RSH">~[text:iisd_configuration.extension.pupil_code.resident_suitable_home]</option>
-          <option value="SR">~[text:iisd_configuration.extension.pupil_code.resident_prior_soc]</option>
-          <option value="NR">~[text:iisd_configuration.extension.pupil_code.non_resident_moved_between_count_days]
+          <option value="R">~[text:iisd_student_extensions.html.admin_students.generaldemographics.pupil_code.resident]</option>
+          <option value="RSH">~[text:iisd_student_extensions.html.admin_students.generaldemographics.pupil_code.resident_suitable_home]</option>
+          <option value="SR">~[text:iisd_student_extensions.html.admin_students.generaldemographics.pupil_code.resident_prior_soc]</option>
+          <option value="NR">~[text:iisd_student_extensions.html.admin_students.generaldemographics.pupil_code.non_resident_moved_between_count_days]
           </option>
-          <option value="RL">~[text:iisd_configuration.extension.pupil_code.non_resident_state_aid_release]</option>
-          <option value="SI">~[text:iisd_configuration.extension.pupil_code.non_resident_soc_inside_ingham_isd]</option>
-          <option value="SO">~[text:iisd_configuration.extension.pupil_code.non_resident_soc_outside_ingham_isd]
+          <option value="RL">~[text:iisd_student_extensions.html.admin_students.generaldemographics.pupil_code.non_resident_state_aid_release]</option>
+          <option value="SI">~[text:iisd_student_extensions.html.admin_students.generaldemographics.pupil_code.non_resident_soc_inside_ingham_isd]</option>
+          <option value="SO">~[text:iisd_student_extensions.html.admin_students.generaldemographics.pupil_code.non_resident_soc_outside_ingham_isd]
           </option>
-          <option value="EM">~[text:iisd_configuration.extension.pupil_code.non_resident_employee_child]</option>
-          <option value="SEC">~[text:iisd_configuration.extension.pupil_code.non_resident_se_cooperative_agreement]
+          <option value="EM">~[text:iisd_student_extensions.html.admin_students.generaldemographics.pupil_code.non_resident_employee_child]</option>
+          <option value="SEC">~[text:iisd_student_extensions.html.admin_students.generaldemographics.pupil_code.non_resident_se_cooperative_agreement]
           </option>
-          <option value="ALT">~[text:iisd_configuration.extension.pupil_code.non_resident_alternative_education]
+          <option value="ALT">~[text:iisd_student_extensions.html.admin_students.generaldemographics.pupil_code.non_resident_alternative_education]
           </option>
           <option value="EC">
-            ~[text:iisd_configuration.extension.pupil_code.non_resident_pre_k_ecse_ingham_isd_agreement]</option>
-          <option value="FMV">~[text:iisd_configuration.extension.pupil_code.non_resident_foster_mckinney_vento]
+            ~[text:iisd_student_extensions.html.admin_students.generaldemographics.pupil_code.non_resident_pre_k_ecse_ingham_isd_agreement]</option>
+          <option value="FMV">~[text:iisd_student_extensions.html.admin_students.generaldemographics.pupil_code.non_resident_foster_mckinney_vento]
           </option>
         </select></td>
     </tr>
     <tr id="tr-headerrow-ethniccodes" class="headerrow">
-      <td class="bold" colspan="2">~[text:iisd_configuration.student.ethnic_codes]</td>
+      <td class="bold" colspan="2">~[text:iisd_student_extensions.html.admin_students.generaldemographics.ethnic_codes]</td>
     </tr>
     <tr id="iisdExtension_s_mi_stu_gc_x_ethnicindian">
       <td id="ethnicIndian-td1" class="bold" title="[Students.S_MI_STU_GC_X]ethnicIndian">
@@ -512,27 +510,3 @@
     </tr>
   </tbody>
 </table>
-<script src="/admin/iisd_configuration/scripts/student-demographics-definition.js?v=26.12.141"></script>
-<script src="/admin/iisd_configuration/scripts/student-edit.js?v=26.12.141"></script>
-
-
-<script>
-  $j(document).ready(function () {
-    $j("#def-StuNameSuffix").insertAfter($j("#lastName"));
-    $j("#def-StuNameSuffix").width(50);
-    $j("#MIstuNameSuffix").remove();
-
-    function positionLegalSuffix() {
-      var $suffix = $j("#legalSuffixTextInput");
-      if (!$suffix.length) return;
-      $suffix.width(50);
-      var $legalLastName = $j("#legalLastName");
-      if ($legalLastName.length) {
-        $suffix.insertAfter($legalLastName);
-      } else {
-        console.warn("IISD Student Edit: legal suffix found without a legal last name field.");
-      }
-    }
-    positionLegalSuffix();
-  });
-</script>

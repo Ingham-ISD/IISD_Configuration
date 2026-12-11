@@ -2,8 +2,8 @@
   "version": 1,
   "plugin": "IISD_Staff_Extensions",
   "pages": {
-    "staff-new": "/admin/faculty/new.iisd_configuration.content.footer.txt",
-    "staff-edit": "/admin/faculty/edit.iisd_configuration.content.footer.txt"
+    "staff-new": "/admin/faculty/new.iisd_staff_extensions.content.footer.txt",
+    "staff-edit": "/admin/faculty/edit.iisd_staff_extensions.content.footer.txt"
   },
   "fields": [
     {
