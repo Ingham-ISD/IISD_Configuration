@@ -15,7 +15,7 @@ In addition to the global package components, the faculty demographics module ad
 | `IISD_Configuration/web_root/admin/iisd_configuration/staff-demographics-default-column-groups.json` | Deployment-managed default groups referencing faculty header-row IDs and member field/row IDs. |
 | `IISD_Staff_Extensions/web_root/admin/faculty/new.iisd_staff_extensions.content.footer.txt` | Provides a hidden table of server-rendered extension rows and CodeSet options on faculty creation. |
 | `IISD_Staff_Extensions/web_root/admin/faculty/edit.iisd_staff_extensions.content.footer.txt` | Provides a hidden table of server-rendered extension rows and CodeSet options on faculty editing. |
-| `IISD_Staff_Extensions/MessageKeys/iisd_configuration.US_en.properties` | Provides faculty extension labels under the `iisd_staff_extensions` namespace. Settings navigation labels are in the main plugin. |
+| `IISD_Staff_Extensions/MessageKeys/iisd_staff_extensions.US_en.properties` | Provides faculty extension labels under the `iisd_staff_extensions` namespace. Settings navigation labels are in the main plugin. |
 | `IISD_Configuration/web_root/admin/iisd_configuration/scripts/staff-edit.js` | Locates supported faculty form rows by ID, moves complete server-resolved extension rows, enforces CodeSet/free-form settings, and orders rows with jQuery `.after()`. |
 | `IISD_Staff_Extensions/user_schema_root/U_IISD_Teachers.xml` | Declares the IISD extension tables and fields available in the settings-page catalog. |
 
@@ -35,7 +35,7 @@ The settings UI presents Column Groups before Faculty Field Order. Each field ha
 
 Administrators can add, reorder, and individually remove any number of extra Submit buttons in the field-order table. Each has a unique `submit:submit-...` order key and is retained in JSON exports and imports. These controls appear on faculty create and edit pages, not as additional settings-form submit controls. Each generated button activates the existing PowerSchool Submit control in the same form, retaining its handlers and CodeSet validation. If the original cannot be identified uniquely, the additional buttons are disabled with a visible message and console error; the original remains available. Verify placement and submission on both faculty pages in a non-production SIS.
 
-The supplied faculty release default includes one extra Submit button after the standard fields.
+The supplied faculty release default includes the configured ethnicity, phone, and address groups and one extra Submit button after the standard fields. A fresh faculty page uses these defaults even before the settings preference is saved; saved preferences are preserved until explicitly reset.
 
 ## Standard fields and page matching
 

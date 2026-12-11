@@ -64,6 +64,7 @@ eval(loadFunction(settings, "getFieldAccess"));
 eval(loadFunction(settings, "createAccessSelect"));
 eval(loadFunction(settings, "updateAccessSetting"));
 eval(loadFunction(settings, "isSubmitButtonKey"));
+eval(loadFunction(settings, "normalizeExtensionMappings"));
 eval(loadFunction(settings, "readConfig"));
 eval(loadFunction(runtime, "getGroupRowOrderEntry"));
 eval(loadFunction(runtime, "applyFieldAccess"));
@@ -85,6 +86,7 @@ var status = "";
 var persisted = 0;
 var mockHeaders = {};
 var $status = { text: function (value) { status = value; } };
+function setStatus(message) { $status.text(message); }
 function $j(value) {
   if (typeof value !== "string") return value;
   if (mockHeaders[value]) return mockHeaders[value];
@@ -122,6 +124,7 @@ assert(accessSelect.options.length === 3 && accessSelect.options[0].value === "R
   accessSelect.options[1].value === "Read-only" && accessSelect.options[2].value === "Hidden" &&
   accessSelect.value === "Hidden", "Access selector must render the three choices and current value");
 var defaults = [["Ethnicity", "Ethnicity"], ["email_addr", "Email"]];
+var extensionFields = definition.extensionFields;
 var saved;
 var JSON = { parse: function () { return saved; } };
 var $configField = { val: function () { return "saved"; } };

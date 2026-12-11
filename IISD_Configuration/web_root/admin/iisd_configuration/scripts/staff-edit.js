@@ -7,6 +7,7 @@ require(["jquery"], function ($j) {
     $j("body").delay(250).queue(function (next) {
       var definition = window.IISDStaffPageDefinition;
       if (!definition || typeof definition.findFormTable !== "function" ||
+        typeof definition.makeDefaultConfig !== "function" ||
         typeof definition.defaultColumnGroupsFile !== "string" ||
         !/^[A-Za-z0-9_-]+\.json$/.test(definition.defaultColumnGroupsFile)) {
         console.error("IISD Faculty: page definition could not be loaded.");
@@ -23,7 +24,7 @@ require(["jquery"], function ($j) {
       var config;
       var hasSavedConfiguration = configValue.trim().length > 0;
       try {
-        config = JSON.parse(configValue || "{}");
+        config = hasSavedConfiguration ? JSON.parse(configValue) : definition.makeDefaultConfig();
       } catch (error) {
         console.error("IISD Faculty Edit: saved configuration is not valid JSON.", error);
         next();
@@ -145,7 +146,8 @@ require(["jquery"], function ($j) {
             headerMode: defaultGroup.headerMode || "existingId",
             members: members,
             memberRowIds: memberRowIds,
-            memberOrder: []
+            memberOrder: [],
+            headerRowId: defaultGroup.headerRowId || ""
           };
           members.forEach(function (fieldKey) {
             var rowIds = memberRowIds[fieldKey];
@@ -157,7 +159,6 @@ require(["jquery"], function ($j) {
               group.memberOrder.push({ fieldKey: fieldKey });
             }
           });
-          if (defaultGroup.headerRowId) group.headerRowId = defaultGroup.headerRowId;
           // Replace the members with their group at the earliest prior member position;
           // when none were ordered yet, append the group instead of guessing a position.
           var memberPositions = members.map(function (member) {
@@ -227,19 +228,12 @@ require(["jquery"], function ($j) {
           return "iisd-field-" + mapping.orderId;
         }
 
-        /** Return the CodeSet used by the three extension fields that are dropdowns. */
         function getMappingCodeSet(mapping) {
           if (!mapping || mapping.source !== "extension") return "";
-          if (mapping.table === "U_IISD_Teachers" && mapping.field.toLowerCase() === "department") {
-            return "IISD Faculty Dept";
-          }
-          if (mapping.table === "U_IISD_Teachers" && mapping.field.toLowerCase() === "program") {
-            return "IISD Faculty Program";
-          }
-          if (mapping.table === "U_IISD_Teachers" && mapping.field.toLowerCase() === "supervised_by") {
-            return "IISD Faculty Sprvsr";
-          }
-          return "";
+          return (definition.codeSets || []).filter(function (entry) {
+            return entry.source === "extension" && entry.table.toLowerCase() === mapping.table.toLowerCase() &&
+              entry.field.toLowerCase() === mapping.field.toLowerCase();
+          })[0];
         }
 
         /**
@@ -265,7 +259,7 @@ require(["jquery"], function ($j) {
               continue;
             }
 
-            var codeSetName = getMappingCodeSet(mapping);
+            var codeSet = getMappingCodeSet(mapping);
             var $newRow;
             if (mapping.source === "extension") {
               // Extension rows are complete server-rendered fragments. Move the entire row so
@@ -287,12 +281,12 @@ require(["jquery"], function ($j) {
               if ($existingInput.length) {
                 // Reuse a control already rendered by PowerSchool rather than submitting duplicates.
                 $existingInput.closest("tr").attr("id", getMappingRowId(mapping));
-                if (codeSetName) $existingInput.attr("data-iisd-code-set", codeSetName)
-                  .attr("data-iisd-autocomplete", "").attr("data-iisd-legacy-label", mapping.label);
+                if (codeSet) $existingInput.attr("data-iisd-codeset-key", codeSet.key)
+                  .attr("data-iisd-legacy-label", mapping.label);
                 continue;
               }
               $newRow = $template.detach().attr("id", getMappingRowId(mapping));
-              if (codeSetName) $input.attr("data-iisd-code-set", codeSetName)
+              if (codeSet) $input.attr("data-iisd-codeset-key", codeSet.key)
                 .attr("data-iisd-legacy-label", mapping.label);
             } else {
               // Teacher mappings must refer to controls already rendered by PowerSchool.
@@ -764,18 +758,11 @@ require(["jquery"], function ($j) {
 
       /** Initialize jQuery UI autocomplete on CodeSet-backed input fields. */
       function initializeAutocomplete() {
-        var codeSetMap = {
-          "IISD Faculty Title": ["iisd-faculty-code-sets-title", "title", "Title"],
-          "IISD Faculty Dept": ["iisd-faculty-code-sets-dept", "department", "Department"],
-          "IISD Faculty Program": ["iisd-faculty-code-sets-program", "program", "Program"],
-          "IISD Faculty Sprvsr": ["iisd-faculty-code-sets-sprvsr", "supervised_by", "Supervised By"]
-        };
+        var codeSets = definition.codeSets || [];
         var forms = [];
 
-        function getCodeSetOptions(codeSetName) {
-          var entry = codeSetMap[codeSetName];
-          if (!entry) return [];
-          var $textarea = $j("#" + entry[0]);
+        function getCodeSetOptions(entry) {
+          var $textarea = $j("#" + entry.optionsId);
           var options = [];
           if ($textarea.length) {
             var $temp = $j("<div>").html($textarea.val());
@@ -787,23 +774,24 @@ require(["jquery"], function ($j) {
           return options;
         }
 
-        var $titleRow = $j("#editPageTRTitle");
-        var $titleControl = $titleRow.filter("input, select, textarea")
-          .add($titleRow.find("input, select, textarea")).first();
-        if (!$titleControl.length) {
-          $titleControl = $j("input, select, textarea").filter(function () {
-            try { return JSON.parse($j(this).attr("data-validation") || "{}").key === "teachers.title"; }
-            catch (error) { return false; }
-          }).first();
-        }
-        if ($titleControl.length) {
-          $titleControl.attr("data-iisd-code-set", "IISD Faculty Title").attr("data-iisd-autocomplete", "");
-        }
+        codeSets.filter(function (entry) { return entry.source === "standard"; }).forEach(function (entry) {
+          var $row = $j("#" + entry.rowId);
+          var $control = $row.filter("input, select, textarea")
+            .add($row.find("input, select, textarea")).first();
+          if (!$control.length) {
+            $control = $j("input, select, textarea").filter(function () {
+              try { return JSON.parse($j(this).attr("data-validation") || "{}").key === entry.validationKey; }
+              catch (error) { return false; }
+            }).first();
+          }
+          if ($control.length) $control.attr("data-iisd-codeset-key", entry.key);
+        });
 
-        $j("[data-iisd-autocomplete]").each(function () {
+        $j("[data-iisd-codeset-key]").each(function () {
           var $input = $j(this);
-          var codeSetName = $input.attr("data-iisd-code-set");
-          var entry = codeSetMap[codeSetName];
+          var entry = codeSets.filter(function (candidate) {
+            return candidate.key === $input.attr("data-iisd-codeset-key");
+          })[0];
           if (!entry) return;
           if ($input.prop("tagName").toLowerCase() !== "input") {
             var $replacement = $j("<input>").attr("type", "text");
@@ -819,9 +807,13 @@ require(["jquery"], function ($j) {
             $input.replaceWith($replacement);
             $input = $replacement;
           }
-          var codeSetOptions = getCodeSetOptions(codeSetName);
+          var codeSetOptions = getCodeSetOptions(entry);
+          if (!codeSetOptions.length) {
+            console.error("IISD Faculty: CodeSet options are missing or empty for " + entry.key + ".");
+            $input.after($j("<span>").text(" CodeSet has no available values. Contact an administrator."));
+          }
           var settings = config.autocompleteSettings || {};
-          var setting = settings[entry[1]] || settings[entry[2]] ||
+          var setting = settings[entry.key] || settings[entry.legacyLabel] ||
             settings[$input.attr("data-iisd-legacy-label")] || settings[$input.attr("name")];
           var allowFreeForm = !!setting && setting.allowFreeForm === true;
           var originalValue = $input.val() || "";
@@ -916,18 +908,32 @@ require(["jquery"], function ($j) {
 
       // Load deployment defaults before resolving order keys so newly merged groups are visible.
       // Always apply the page changes: if the defaults request fails, saved configuration still works.
-      $j.getJSON("/admin/iisd_configuration/" + definition.defaultColumnGroupsFile + "?v=26.12.144")
-        .done(function (defaultsConfig) {
-          if (!hasSavedConfiguration) applyDeployedColumnGroups(defaultsConfig);
-        })
-        .fail(function () {
-          console.warn("IISD Faculty Edit: default column-group configuration could not be loaded.");
-        })
-        .always(function () {
-          applyFacultyPageChanges();
-          initializeAutocomplete();
-          next();
+      function loadDefaultsAndApply() {
+        $j.getJSON("/admin/iisd_configuration/" + definition.defaultColumnGroupsFile + "?v=26.12.150")
+          .done(function (defaultsConfig) {
+            if (!hasSavedConfiguration) applyDeployedColumnGroups(defaultsConfig);
+          })
+          .fail(function () {
+            console.warn("IISD Faculty Edit: default column-group configuration could not be loaded.");
+          })
+          .always(function () {
+            applyFacultyPageChanges();
+            initializeAutocomplete();
+            next();
+          });
+      }
+      if (!window.IISDRegistrations) {
+        console.error("IISD Faculty: registration loader could not be loaded.");
+        $j("#iisd-faculty-edit-config").after($j("<p>").text(
+          "Faculty registrations could not be loaded; CodeSet validation is unavailable. Contact an administrator."));
+        loadDefaultsAndApply();
+      } else {
+        window.IISDRegistrations.load($j, "staff-edit", definition, config.additionalFields, function (errors) {
+          if (errors.length) $j("#iisd-faculty-edit-config").after($j("<p>").text(
+            "Faculty registration warnings: " + errors.join(" ") + " CodeSet validation may be unavailable."));
+          loadDefaultsAndApply();
         });
+      }
     });
   });
 });

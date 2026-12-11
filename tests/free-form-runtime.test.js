@@ -30,6 +30,10 @@ function node(tag, name, value) {
   return n;
 }
 var controls, titleRow, textareas, form, widgetEnabled, config;
+var registrationPath = fso.BuildPath(root,
+  "IISD_Staff_Extensions\\web_root\\admin\\iisd_configuration\\registrations\\registration_IISD_Staff_Extensions.json");
+var registration = eval("(" + fso.OpenTextFile(registrationPath, 1).ReadAll() + ")");
+var definition = { codeSets: registration.codeSets };
 function Wrap(nodes) {
   this.nodes = nodes || []; this.length = this.nodes.length;
   for (var i = 0; i < this.length; i++) this[i] = this.nodes[i];
@@ -89,7 +93,7 @@ Wrap.prototype.autocomplete = function (arg) { if (typeof arg === "object") this
 function $j(value) {
   if (typeof value !== "string") return new Wrap([value]);
   if (value === "#editPageTRTitle") return new Wrap([titleRow]);
-  if (value === "[data-iisd-autocomplete]") return new Wrap(controls.filter(function (n) { return typeof n.attrs["data-iisd-autocomplete"] !== "undefined"; }));
+  if (value === "[data-iisd-codeset-key]") return new Wrap(controls.filter(function (n) { return typeof n.attrs["data-iisd-codeset-key"] !== "undefined"; }));
   if (value === "[data-iisd-student-country]") return new Wrap(controls.filter(function (n) { return typeof n.attrs["data-iisd-student-country"] !== "undefined"; }));
   if (value === "input, select, textarea") return new Wrap(controls);
   if (value.charAt(0) === "#") return new Wrap(textareas[value] ? [textareas[value]] : []);
@@ -108,8 +112,8 @@ function run(page, enableWidget, restricted) {
   var dept = node("input", "resolved-dept", "Old department");
   var program = node("input", "resolved-program", "");
   var supervisor = node("input", "resolved-supervisor", "");
-  var list = [dept, program, supervisor], names = ["IISD Faculty Dept", "IISD Faculty Program", "IISD Faculty Sprvsr"];
-  for (var i = 0; i < list.length; i++) { list[i].attrs["data-iisd-autocomplete"] = ""; list[i].attrs["data-iisd-code-set"] = names[i]; }
+  var list = [dept, program, supervisor], names = ["department", "program", "supervised_by"];
+  for (var i = 0; i < list.length; i++) list[i].attrs["data-iisd-codeset-key"] = names[i];
   program.attrs["data-iisd-legacy-label"] = "Special Program";
   controls = [title, dept, program, supervisor]; titleRow = { tag: "tr", attrs: {}, children: [title] };
   form = { handlers: {}, capture: {}, addEventListener: function (name, handler, capture) {
@@ -178,6 +182,23 @@ function run(page, enableWidget, restricted) {
   }
 }
 run("edit", true); run("new", false); run("all-unchecked", true, true);
+widgetEnabled = true;
+errors = [];
+var missingTitle = node("input", "resolved-title", "");
+controls = [missingTitle]; titleRow = { tag: "tr", attrs: {}, children: [missingTitle] };
+form = { handlers: {}, addEventListener: function () {} }; textareas = {}; config = { autocompleteSettings: {} };
+initializeAutocomplete();
+assert(errors.length === 1 && missingTitle.notice.indexOf("no available values") !== -1,
+  "Missing faculty CodeSet options must be reported visibly and in the console");
+definition.codeSets = [];
+widgetEnabled = true;
+var unregisteredTitle = node("select", "resolved-title", "");
+controls = [unregisteredTitle]; titleRow = { tag: "tr", attrs: {}, children: [unregisteredTitle] };
+form = { handlers: {} }; textareas = {}; config = { autocompleteSettings: {} };
+initializeAutocomplete();
+assert(controls[0] === unregisteredTitle && !unregisteredTitle.widget && !form.handlers.submit,
+  "Without a provider, the native title control must remain untouched");
+definition.codeSets = registration.codeSets;
 source = fso.OpenTextFile(fso.BuildPath(root, "IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\student-edit.js"), 1).ReadAll();
 eval(load("initializeStudentAutocomplete"));
 function runStudent(allowFreeForm, hasOptions, enableWidget, readOnly) {

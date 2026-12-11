@@ -20,59 +20,10 @@ window.IISDStudentDemographicsDefinition = (function () {
     ["OldGuardianship", "Legacy Guardianship"]
   ];
 
-  var studentFields = [
-    { label: "Home Room", field: "home_room", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
-    { label: "State Student Number", field: "state_studentnumber", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
-    { label: "District Entry Date", field: "districtentrydate", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
-    { label: "District of Residence", field: "districtOfResidence", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Student Web ID", field: "student_web_id", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Lunch Status", field: "lunchstatus", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Current Balance", field: "balance1", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Attendance Letter Sent", field: "attendance_letter", source: "student", table: "", coreTable: "Students", alternateCoreTable: "" }
-  ];
+  var studentFields = [];
+  var extensionFields = [];
 
-  // Catalog entries reference existing extension fields; they do not create fields.
-  var extensionFields = [
-    {
-      label: "School Email",
-      field: "School_Email",
-      table: "U_IISD_Students",
-      dbTableName: "U_IISD_Students",
-      coreTable: "Students",
-      alternateCoreTable: ""
-    },
-    {
-      label: "Personal Email",
-      field: "Personal_Email",
-      table: "U_IISD_Students",
-      dbTableName: "U_IISD_Students",
-      coreTable: "Students",
-      alternateCoreTable: ""
-    },
-    { label: "Nickname", field: "Nickname", table: "U_IISD_Students", dbTableName: "U_IISD_Students", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Learning Setting", field: "LearningSetting", table: "U_IISD_Students", dbTableName: "U_IISD_Students", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Pupil Code", field: "Pupil_Code", table: "U_IISD_Students", dbTableName: "U_IISD_Students", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Bus Number AM", field: "BusNumberAM", table: "U_IISD_Students", dbTableName: "U_IISD_Students", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Bus Number PM", field: "BusNumberPM", table: "U_IISD_Students", dbTableName: "U_IISD_Students", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Graduation Date", field: "Graduation_Date", table: "U_IISD_Students", dbTableName: "U_IISD_Students", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Final Class Rank", field: "Final_Class_Rank", table: "U_IISD_Students", dbTableName: "U_IISD_Students", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Resident Membership", field: "residentMembership", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "FTE", field: "FTE", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "FTE 52", field: "FTE52", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "FTE 53", field: "FTE53", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Country of Birth", field: "immCountryOfBirth", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Resident County", field: "residentCounty", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Resident LEA", field: "residentLEA", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Operating ISD/ESA", field: "operISDESA", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "American Indian or Alaska Native", field: "ethnicIndian", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Asian", field: "ethnicAsian", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Black or African-American", field: "ethnicBlack", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Native Hawaiian or Other Pacific Islander", field: "ethnicPacific", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "White", field: "ethnicWhite", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" },
-    { label: "Hispanic or Latino", field: "ethnicHispanic", table: "S_MI_STU_GC_X", dbTableName: "S_MI_STU_GC_X", coreTable: "Students", alternateCoreTable: "" }
-  ];
-
-  // These extension mappings are included in fresh and reset configurations.
+  // These mappings are included in fresh and reset configurations when registered.
   var defaultExtensionMappings = [
     {
       label: "School Email",
@@ -223,12 +174,21 @@ window.IISDStudentDemographicsDefinition = (function () {
     return "mapping:" + mapping.orderId;
   }
   function makeDefaultConfig() {
-    var mappings = defaultExtensionMappings.map(function (mapping) {
+    var mappings = defaultExtensionMappings.filter(function (mapping) {
+      return extensionFields.some(function (field) {
+        return field.table.toLowerCase() === mapping.table.toLowerCase() &&
+          field.field.toLowerCase() === mapping.field.toLowerCase();
+      });
+    }).map(function (mapping) {
       var copy = {};
       Object.keys(mapping).forEach(function (key) { copy[key] = mapping[key]; });
       return copy;
     });
-    var studentMappings = defaultStudentMappings.map(function (mapping) {
+    var studentMappings = defaultStudentMappings.filter(function (mapping) {
+      return studentFields.some(function (field) {
+        return field.field.toLowerCase() === mapping.field.toLowerCase();
+      });
+    }).map(function (mapping) {
       var copy = {};
       Object.keys(mapping).forEach(function (key) { copy[key] = mapping[key]; });
       return copy;
@@ -238,7 +198,7 @@ window.IISDStudentDemographicsDefinition = (function () {
     }).map(function (item) { return item[0]; });
     order.splice(order.indexOf("dob") + 1, 0, "submit:submit-1796999638910-1");
     var legacyGuardianshipIndex = order.indexOf("OldGuardianship");
-    order.splice(legacyGuardianshipIndex, 0, getMappingOrderKey(studentMappings[0]));
+    if (studentMappings.length) order.splice(legacyGuardianshipIndex, 0, getMappingOrderKey(studentMappings[0]));
     return {
       version: 1,
       order: order.concat(mappings.map(getMappingOrderKey)),

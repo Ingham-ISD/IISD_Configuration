@@ -32,6 +32,7 @@ if (!Object.keys) Object.keys = function (value) {
   for (var key in value) if (Object.prototype.hasOwnProperty.call(value, key)) result.push(key);
   return result;
 };
+if (!Object.create) Object.create = function () { return {}; };
 if (!String.prototype.trim) String.prototype.trim = function () { return this.replace(/^\s+|\s+$/g, ""); };
 
 var fso = new ActiveXObject("Scripting.FileSystemObject");
@@ -60,6 +61,11 @@ new Function(settings);
 new Function(runtime);
 eval(definitionSource);
 var transferDefinition = window.IISDTransferDefinition;
+transferDefinition.studentFields = [];
+eval(source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\registrations.js"));
+var studentRegistration = eval("(" + source("IISD_Student_Extensions\\web_root\\admin\\iisd_configuration\\registrations\\registration_IISD_Student_Extensions.json") + ")");
+assert(window.IISDRegistrations.merge([{ filename: "registration_IISD_Student_Extensions.json", data: studentRegistration }],
+  "student-transfer", transferDefinition, []).length === 0, "Transfer registration must load");
 var emergencyDefinition = null;
 var defaults = transferDefinition.fields.map(function (field) { return [field[0], field[1]]; });
 var extensionFields = transferDefinition.extensionFields;
@@ -78,6 +84,7 @@ assert(secondDefault.columnGroups[0].members.length === 4,
   "Fresh defaults must not share mutable group data");
 
 eval(loadFunction(settings, "getMappingOrderKey"));
+eval(loadFunction(settings, "normalizeRegisteredMappings"));
 eval(loadFunction(settings, "getGroupOrderKey"));
 eval(loadFunction(settings, "parseGroupRowOrderKey"));
 eval(loadFunction(settings, "normalizeGroupMemberOrder"));
@@ -98,6 +105,7 @@ saved.order.splice(6, 0, "mapping:mapping-iisd-graduation-date");
 var JSON = { parse: function () { return saved; } };
 var $configField = { val: function () { return "saved"; } };
 var $status = { text: function (message) { throw new Error(message); } };
+function setStatus(message) { $status.text(message); }
 var restored = readConfig(true);
 assert(restored.order.join(",") === saved.order.join(",") &&
   restored.columnGroups[0].members.join(",") === "ApprovalStatus,ApprovedBy,ApprovalDate,ApprovalTime" &&

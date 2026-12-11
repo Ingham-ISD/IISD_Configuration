@@ -82,6 +82,10 @@
     .config-status {
       margin-top: 0.75em;
     }
+
+    .config-status[data-severity="error"] { color: #b00020; }
+    .config-status[data-severity="warning"] { color: #806000; }
+    #status-messages[hidden] { display: none; }
   </style>
 </head>
 
@@ -101,8 +105,12 @@
       </p>
       <p class="notice">Export includes unsaved changes. Import replaces the current configuration after confirmation.
       </p>
-      <p id="config-status" class="config-status" role="status" aria-live="polite"></p>
-      <p id="registration-status" class="config-status" role="status" aria-live="polite"></p>
+      <p id="config-info" class="config-status" role="status" aria-live="polite"></p>
+      <section id="status-messages" hidden>
+        <h3>Errors and warnings</h3>
+        <p id="config-status" class="config-status" role="status" aria-label="Configuration status" aria-live="polite"></p>
+        <p id="registration-status" class="config-status" role="status" aria-label="Registration status" aria-live="polite"></p>
+      </section>
       <p class="notice">Choose the order of the standard student fields and configure supported additional fields. This page
         stores configuration only; it does not create database columns or extension tables.</p>
       <h3>PowerSchool Preference Settings</h3>
@@ -174,8 +182,8 @@
         <tbody></tbody>
       </table>
       <h3>Available additional student fields</h3>
-      <p class="notice">Add supported student and extension fields below. School Email, Personal Email, and Ethnic
-        Code mappings are included in fresh and reset configurations and can be removed above. The Michigan fields require the state extension
+      <p class="notice">Add student and extension fields supplied by installed plugins below. School Email, Personal Email, and Ethnic
+        Code mappings are included in fresh and reset configurations when registered and can be removed above. The Michigan fields require the state extension
         to be installed; editable fields use text inputs. Fields already in the configuration cannot be added again.</p>
       <table class="grid" id="extension-field-catalog">
         <thead>
@@ -189,12 +197,6 @@
         </thead>
         <tbody></tbody>
       </table>
-      <p class="notice">Extension fields must have a complete server-rendered row template in the student page fragment
-        so
-        PowerSchool can resolve their [coreTable.extensionName]fieldname references (for example
-        [Students.U_IISD_Students]School_Email). Extension tables default to joining by
-        DCID. Related-table mappings are saved as configuration metadata only and require a district-specific data
-        binding before they can be used on student forms; the fragment does not issue arbitrary SQL.</p>
       <textarea id="iisd-config" name="[pref]iisd_student_demographics_config" hidden></textarea>
       <input type="hidden" name="ac" value="prim">
       <div class="button-row">
@@ -203,10 +205,10 @@
       [/if#MISCACCESS]
     </form>
   </div>
-  <script src="/admin/iisd_configuration/scripts/settings-import-export.js?v=26.12.144"></script>
-  <script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.144"></script>
-  <script src="/admin/iisd_configuration/scripts/student-demographics-definition.js?v=26.12.144"></script>
-  <script src="/admin/iisd_configuration/scripts/student-settings.js?v=26.12.144"></script>
+  <script src="/admin/iisd_configuration/scripts/settings-import-export.js?v=26.12.150"></script>
+  <script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.150"></script>
+  <script src="/admin/iisd_configuration/scripts/student-demographics-definition.js?v=26.12.150"></script>
+  <script src="/admin/iisd_configuration/scripts/student-settings.js?v=26.12.150"></script>
   ~[wc:admin_footer_css]
 </body>
 

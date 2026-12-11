@@ -50,11 +50,11 @@ $cacheVersionFiles = @(
     @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\settings_student_emergency.html"; Count = 4; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\scripts\student-settings.js"; Count = 1; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\scripts\student-edit.js"; Count = 1; Packaged = $true },
-    @{ Path = "IISD_Configuration\web_root\admin\students\generaldemographics.iisd_configuration.content.footer.txt"; Count = 2; Packaged = $true },
+    @{ Path = "IISD_Configuration\web_root\admin\students\generaldemographics.iisd_configuration.content.footer.txt"; Count = 3; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\students\edittransfer1.iisd_configuration.content.footer.txt"; Count = 2; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\students\emergency.iisd_configuration.content.footer.txt"; Count = 2; Packaged = $true },
-    @{ Path = "IISD_Configuration\web_root\admin\faculty\edit.iisd_configuration.content.footer.txt"; Count = 2; Packaged = $true },
-    @{ Path = "IISD_Configuration\web_root\admin\faculty\new.iisd_configuration.content.footer.txt"; Count = 2; Packaged = $true }
+    @{ Path = "IISD_Configuration\web_root\admin\faculty\edit.iisd_configuration.content.footer.txt"; Count = 3; Packaged = $true },
+    @{ Path = "IISD_Configuration\web_root\admin\faculty\new.iisd_configuration.content.footer.txt"; Count = 3; Packaged = $true }
 )
 $documentationFiles = @(
     "docs\architecture.md",
@@ -148,7 +148,7 @@ try {
         $entryNames = $entries | ForEach-Object { $_.FullName }
         $requiredEntries = @(
             "plugin.xml",
-            "MessageKeys/iisd_configuration.US_en.properties",
+            "MessageKeys/$($Project.ToLowerInvariant()).US_en.properties",
             "pagecataloging/iisdConfiguration.json",
             "web_root/admin/iisd_configuration/settings_staff_demographics.html",
             "web_root/admin/iisd_configuration/scripts/settings-import-export.js",
@@ -177,7 +177,7 @@ try {
         if ($Project -ne "IISD_Configuration") {
             $requiredEntries = @(
                 "plugin.xml",
-                "MessageKeys/iisd_configuration.US_en.properties",
+                "MessageKeys/$($Project.ToLowerInvariant()).US_en.properties",
                 "web_root/admin/iisd_configuration/registrations/registration_$Project.json"
             )
             if ($Project -eq "IISD_Staff_Extensions") {

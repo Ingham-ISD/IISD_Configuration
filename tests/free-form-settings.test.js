@@ -26,6 +26,7 @@ eval(load("isSubmitButtonKey"));
 eval(load("getOrderableField"));
 eval(load("renderOrder"));
 eval(load("renderColumnGroups"));
+eval(load("normalizeExtensionMappings"));
 eval(load("readConfig").replace('} catch (error) {', '} catch (error) { throw error;'));
 eval(load("validMapping"));
 eval(load("validColumnGroup"));
@@ -43,6 +44,10 @@ Element.prototype.append = function () { for (var i = 0; i < arguments.length; i
 Element.prototype.empty = function () { this.children = []; return this; };
 Element.prototype.on = function (event, fn) { this.handlers[event] = fn; return this; };
 function $j(value) { return typeof value === "string" ? new Element(value) : value; }
+var registrationPath = fso.BuildPath(root,
+  "IISD_Staff_Extensions\\web_root\\admin\\iisd_configuration\\registrations\\registration_IISD_Staff_Extensions.json");
+var registration = eval("(" + fso.OpenTextFile(registrationPath, 1).ReadAll() + ")");
+var definition = { codeSets: registration.codeSets };
 var defaults = [["title", "Title"], ["email_addr", "Email"]];
 var config = { order: ["title", "email_addr", "group:group-1"], readOnlyFields: [], hiddenFields: [],
   autocompleteSettings: { "Department": { allowFreeForm: true } },
@@ -59,6 +64,7 @@ var JSON = { stringify: function (value) { persisted = value.autocompleteSetting
   parse: function () { return saved; } };
 var $configField = { val: function (value) { if (arguments.length) savedField = value; return "saved"; } };
 var $status = { text: function (message) { throw new Error(message); } };
+function setStatus(message) { $status.text(message); }
 function getFieldAccess() { return "Read/Write"; }
 function getMappingOrderKey(m) { return "mapping:" + m.orderId; }
 function getGroupOrderKey(g) { return "group:" + g.groupId; }
@@ -85,6 +91,11 @@ assert(savedField === "serialized" && persisted.program.allowFreeForm === true &
   "A checkbox must persist only its own stable key");
 assert($groupsContainer.children[0].children[3].children[1].children[1].children[3].children[0].props.checked,
   "Persisted checkbox must survive rerender");
+var registeredCodeSets = definition.codeSets;
+definition.codeSets = [];
+assert(getCodesetKey({ source: "standard", field: "title" }) === "" &&
+  getCodesetKey(config.additionalFields[0]) === "", "No plugin registration must mean no CodeSet settings");
+definition.codeSets = registeredCodeSets;
 var requiredExtensionMappings = [{ source: "extension", table: "U_IISD_Teachers", field: "Department",
   label: "Department", orderId: "mapping-iisd-department", joinKey: "DCID", writeBack: "" }];
 var extensionFields = [{ table: "U_IISD_Teachers", dbTableName: "U_IISD_Users",
@@ -99,6 +110,18 @@ assert(normalized.additionalFields[0].orderId === "mapping-old" &&
   normalized.columnGroups[0].members[0] === "mapping:mapping-old" &&
   normalized.readOnlyFields[0] === "mapping:mapping-old" &&
   normalized.autocompleteSettings.Department.allowFreeForm, "Legacy mapping IDs, group references and settings must survive loading");
+extensionFields = [];
+saved.additionalFields[0].table = "U_IISD_Users";
+normalized = readConfig();
+assert(normalized.additionalFields[0].table === "U_IISD_Users",
+  "An unavailable registration must preserve the saved legacy mapping");
+extensionFields.push({ table: "U_IISD_Teachers", dbTableName: "U_IISD_Users",
+  field: "Department", coreTable: "Users", alternateCoreTable: "Teachers" });
+normalizeExtensionMappings(normalized.additionalFields);
+assert(normalized.additionalFields[0].table === "U_IISD_Teachers" &&
+  normalized.additionalFields[0].coreTable === "Users" &&
+  normalized.additionalFields[0].orderId === "mapping-old",
+  "Loading registration metadata must normalize legacy mappings without changing their IDs");
 saved = { additionalFields: [{ source: "teacher", table: "", field: "customfield",
   label: "Custom Field", orderId: "mapping-custom", joinKey: "", writeBack: "" }],
   order: ["mapping:mapping-custom"], columnGroups: [] };
@@ -146,7 +169,7 @@ assert(!$catalogBody.children[0].children[4].children[0].props.disabled,
 var window = {};
 eval(fso.OpenTextFile(fso.BuildPath(root,
   "IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\staff-demographics-definition.js"), 1).ReadAll());
-var definition = window.IISDStaffPageDefinition;
+definition = window.IISDStaffPageDefinition;
 defaults = definition.fields;
 var sharedStaffSettings = source;
 var sharedStaffRuntime = fso.OpenTextFile(fso.BuildPath(root,
@@ -354,7 +377,10 @@ assert(!persisted.immcountryofbirth.allowFreeForm &&
   assert(!config.additionalFields.length && config.order.indexOf(otherKey) === -1 && updates === 3,
     page + ": the main-order Remove button must delete the returned mapping");
   eval(load("readConfig").replace('} catch (error) {', '} catch (error) { throw error;'));
-  if (page === "student") eval(load("isEmptyMichiganGeneralGroup"));
+  if (page === "student") {
+    eval(load("isEmptyMichiganGeneralGroup"));
+    eval(load("normalizeRegisteredMappings"));
+  }
   saved = config;
   var reloaded = readConfig(true);
   assert(!reloaded.additionalFields.length && reloaded.order.indexOf(otherKey) === -1,

@@ -22,73 +22,7 @@ window.IISDStaffPageDefinition = (function () {
     ["status", "Status"]
   ];
 
-  // Catalog entries mirror the fields declared in user_schema_root; they do not create fields.
-  var extensionFields = [
-    {
-      label: "Supervised By",
-      field: "Supervised_By",
-      table: "U_IISD_Teachers",
-      dbTableName: "U_IISD_SchoolStaff",
-      coreTable: "SchoolStaff",
-      alternateCoreTable: "Teachers"
-    },
-    {
-      label: "Program",
-      field: "Program",
-      table: "U_IISD_Teachers",
-      dbTableName: "U_IISD_Users",
-      coreTable: "Users",
-      alternateCoreTable: "Teachers"
-    },
-    {
-      label: "Department",
-      field: "Department",
-      table: "U_IISD_Teachers",
-      dbTableName: "U_IISD_Users",
-      coreTable: "Users",
-      alternateCoreTable: "Teachers"
-    },
-    {
-      label: "SMARTID",
-      field: "SMARTID",
-      table: "U_IISD_Teachers",
-      dbTableName: "U_IISD_Users",
-      coreTable: "Users",
-      alternateCoreTable: "Teachers"
-    },
-    {
-      label: "Work Location Secondary",
-      field: "Work_Location_Secondary",
-      table: "U_IISD_Teachers",
-      dbTableName: "U_IISD_Users",
-      coreTable: "Users",
-      alternateCoreTable: "Teachers"
-    },
-    {
-      label: "Work Location Primary",
-      field: "Work_Location_Primary",
-      table: "U_IISD_Teachers",
-      dbTableName: "U_IISD_Users",
-      coreTable: "Users",
-      alternateCoreTable: "Teachers"
-    },
-    {
-      label: "Mobile Carrier",
-      field: "mobile_carrier",
-      table: "U_IISD_Teachers",
-      dbTableName: "U_IISD_Users",
-      coreTable: "Users",
-      alternateCoreTable: "Teachers"
-    },
-    {
-      label: "Mobile Phone",
-      field: "mobile_phone",
-      table: "U_IISD_Teachers",
-      dbTableName: "U_IISD_Users",
-      coreTable: "Users",
-      alternateCoreTable: "Teachers"
-    }
-  ];
+  var extensionFields = [];
 
   var rowIds = {
     Last_Name: "editPageTRName",

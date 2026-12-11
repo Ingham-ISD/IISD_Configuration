@@ -82,6 +82,10 @@
     .config-status {
       margin-top: 0.75em;
     }
+
+    .config-status[data-severity="error"] { color: #b00020; }
+    .config-status[data-severity="warning"] { color: #806000; }
+    #status-messages[hidden] { display: none; }
   </style>
 </head>
 
@@ -100,19 +104,14 @@
         <input type="file" id="import-config-file" accept=".json,application/json" hidden>
       </p>
       <p class="notice">Export includes unsaved changes. Import replaces the current configuration after confirmation.</p>
-      <p id="config-status" class="config-status" role="status" aria-live="polite"></p>
-      <p id="registration-status" class="config-status" role="status" aria-live="polite"></p>
+      <p id="config-info" class="config-status" role="status" aria-live="polite"></p>
+      <section id="status-messages" hidden>
+        <h3>Errors and warnings</h3>
+        <p id="config-status" class="config-status" role="status" aria-label="Configuration status" aria-live="polite"></p>
+        <p id="registration-status" class="config-status" role="status" aria-label="Registration status" aria-live="polite"></p>
+      </section>
       <p class="notice">Choose the order of the standard faculty fields and configure supported additional fields. This page
         stores configuration only; it does not create database columns or extension tables.</p>
-      <p class="notice">Title, Department, Program, and Supervised By dropdowns use the CodeTypes
-        <ul>
-          <li>IISD Faculty Title</li>
-          <li>IISD Faculty Dept</li>
-          <li>IISD Faculty Program</li>
-          <li>IISD Faculty Sprvsr</li>
-        </ul>
-        Create these CodeSets in PowerSchool; their values can be managed there later.
-      </p>
       <h3>Column groups</h3>
       <p class="notice">A group replaces its member fields in the main order. Existing headers are matched by exact
         visible text in a row with a <code>headerRow</code> class (case-insensitive) or by row ID; a new header can be generated when the group
@@ -154,7 +153,7 @@
         <tbody></tbody>
       </table>
       <h3>Available faculty extension fields</h3>
-      <p class="notice">Add installed extension fields from the built-in catalog and indexed plugin registrations.
+      <p class="notice">Add installed extension fields from indexed plugin registrations.
         Fields already in the configuration cannot be added again.</p>
       <table class="grid" id="extension-field-catalog">
         <thead>
@@ -168,11 +167,6 @@
         </thead>
         <tbody></tbody>
       </table>
-      <p class="notice">Extension fields must have a complete server-rendered row template in both faculty page fragments so
-        PowerSchool can resolve their [coreTable.extensionName]fieldname references (for example
-        [Users.U_IISD_Teachers]Department). Extension tables default to joining by
-        DCID. Related-table mappings are saved as configuration metadata only and require a district-specific data
-        binding before they can be used on faculty forms; the fragments do not issue arbitrary SQL.</p>
       <textarea id="iisd-config" name="[pref]iisd_staff_demographics_config" hidden></textarea>
       <input type="hidden" name="ac" value="prim">
       <div class="button-row">
@@ -181,10 +175,10 @@
       [/if#MISCACCESS]
     </form>
   </div>
-  <script src="/admin/iisd_configuration/scripts/settings-import-export.js?v=26.12.144"></script>
-  <script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.144"></script>
-  <script src="/admin/iisd_configuration/scripts/staff-demographics-definition.js?v=26.12.144"></script>
-  <script src="/admin/iisd_configuration/scripts/staff-settings.js?v=26.12.144"></script>
+  <script src="/admin/iisd_configuration/scripts/settings-import-export.js?v=26.12.150"></script>
+  <script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.150"></script>
+  <script src="/admin/iisd_configuration/scripts/staff-demographics-definition.js?v=26.12.150"></script>
+  <script src="/admin/iisd_configuration/scripts/staff-settings.js?v=26.12.150"></script>
   ~[wc:admin_footer_css]
 </body>
 

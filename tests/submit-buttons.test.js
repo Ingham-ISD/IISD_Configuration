@@ -141,6 +141,7 @@ function runPage(kind) {
   var config = { order: ["Name"], columnGroups: [], additionalFields: [] };
   var $orderBody = new Element("tbody"), persistCount = 0;
   var $status = { text: function () {} };
+  function setStatus(message) { $status.text(message); }
   function getOrderableFields() { return [{ key: "Name", label: "Name", access: "Read/Write" }]; }
   function getGroupedFieldKeys() { return {}; }
   function getGroupByOrderKey() { return null; }

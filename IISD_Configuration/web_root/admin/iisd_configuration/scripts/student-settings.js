@@ -17,7 +17,7 @@ require(["jquery"], function ($j) {
   var definition = isDemographics ? window.IISDStudentDemographicsDefinition : (transferDefinition || emergencyDefinition);
   if (!definition) {
     console.error("IISD Student: page definition could not be loaded.");
-    $j("#config-status").text("Student settings could not be loaded. Contact an administrator.");
+    window.IISDConfigurationTransfer.setStatus($j("#config-status"), "Student settings could not be loaded. Contact an administrator.", "error");
     return;
   }
   var defaults = definition.fields.map(function (field) { return [field[0], field[1]]; });
@@ -32,12 +32,18 @@ require(["jquery"], function ($j) {
   var $groupsContainer = $j("#column-groups");
   var $catalogBody = $j("#extension-field-catalog tbody");
   var $status = $j("#config-status");
+  function setStatus(message, severity) {
+    window.IISDConfigurationTransfer.setStatus($status, message, severity);
+  }
   var $legalNameEnabled = $j("#student-legal-name-enabled");
   var $disableOriginalContactTypes = $j("#disableOriginalContactTypes");
   if (!$configField.length || !$orderBody.length || !$groupsContainer.length ||
     !$catalogBody.length || !$status.length) return;
   var hasSavedConfiguration = $configField.val().trim().length > 0;
   var releaseDefaultsLoaded = false;
+  var settingsInitialized = false;
+  var $initiallyEnabledInputs = $form.find(":input").filter(function () { return !this.disabled; });
+  $initiallyEnabledInputs.prop("disabled", true);
   var legalNameEnabled = $legalNameEnabled.prop("checked") === true;
   var originalContactTypesDisabled = $disableOriginalContactTypes.prop("checked") === true;
   if (!hasSavedConfiguration) {
@@ -53,6 +59,22 @@ require(["jquery"], function ($j) {
   /** Create a fresh preference from the selected module's release defaults. */
   function makeDefaultConfig() {
     return definition.makeDefaultConfig();
+  }
+
+  function normalizeRegisteredMappings(additionalFields) {
+    additionalFields.forEach(function (mapping) {
+      if (mapping.source !== "extension") return;
+      var schemaField = extensionFields.filter(function (field) {
+        return field.field.toLowerCase() === mapping.field.toLowerCase() &&
+          (field.table.toLowerCase() === mapping.table.toLowerCase() ||
+            field.dbTableName.toLowerCase() === mapping.table.toLowerCase());
+      })[0];
+      if (schemaField) {
+        mapping.table = schemaField.table;
+        mapping.coreTable = schemaField.coreTable;
+        mapping.alternateCoreTable = schemaField.alternateCoreTable;
+      }
+    });
   }
 
   /**
@@ -77,27 +99,7 @@ require(["jquery"], function ($j) {
       var additionalFields = Array.isArray(value.additionalFields)
         ? value.additionalFields.filter(validMapping)
         : [];
-      additionalFields.forEach(function (mapping) {
-        if (mapping.source !== "extension") return;
-        var schemaField = extensionFields.filter(function (field) {
-          return field.field.toLowerCase() === mapping.field.toLowerCase() &&
-            (field.table.toLowerCase() === mapping.table.toLowerCase() ||
-              field.dbTableName.toLowerCase() === mapping.table.toLowerCase());
-        })[0];
-        if (schemaField) {
-          mapping.table = schemaField.table;
-          mapping.coreTable = schemaField.coreTable;
-          mapping.alternateCoreTable = schemaField.alternateCoreTable;
-        }
-      });
-      additionalFields.forEach(function (mapping) {
-        if (mapping.source !== "extension" || mapping.coreTable) return;
-        var schemaField = extensionFields.filter(function (field) {
-          return field.table.toLowerCase() === mapping.table.toLowerCase() &&
-            field.field.toLowerCase() === mapping.field.toLowerCase();
-        })[0];
-        if (schemaField) mapping.coreTable = schemaField.coreTable;
-      });
+      normalizeRegisteredMappings(additionalFields);
       // Repair absent/duplicate IDs because mapping order keys and generated table rows depend on uniqueness.
       var usedOrderIds = {};
       additionalFields.forEach(function (mapping, index) {
@@ -232,7 +234,7 @@ require(["jquery"], function ($j) {
       };
     } catch (error) {
       if (strict) throw error;
-      $status.text("The saved configuration could not be read. Default order is shown; saving will replace the invalid value.");
+      setStatus("The saved configuration could not be read. Default order is shown; saving will replace the invalid value.", "error");
       return makeDefaultConfig();
     }
   }
@@ -449,6 +451,9 @@ require(["jquery"], function ($j) {
         else if (typeof member.rowId === "string") memberRowIds[member.fieldKey] = [member.rowId];
         groupedFields[member.fieldKey] = true;
       });
+      if (!members.length && deployedGroup.members.some(function (member) {
+        return member && typeof member.fieldKey === "string" && member.fieldKey.indexOf("mapping:") === 0;
+      })) return;
       var group = {
         groupId: deployedGroup.groupId,
         label: deployedGroup.label,
@@ -641,7 +646,7 @@ require(["jquery"], function ($j) {
     renderOrder();
     persistToField();
     var group = getGroupByOrderKey(moved);
-    $status.text("Moved " + (group ? group.label : getOrderableField(moved).label) +
+    setStatus("Moved " + (group ? group.label : getOrderableField(moved).label) +
       " to position " + (targetIndex + 1) + ".");
   }
 
@@ -746,7 +751,7 @@ require(["jquery"], function ($j) {
             config.order = config.order.filter(function (key) { return key !== item.key; });
             renderOrder();
             persistToField();
-            $status.text("Submit button removed. Save configuration to keep it.");
+            setStatus("Submit button removed. Save configuration to keep it.");
           }));
       } else if (item.key.indexOf("group:") === 0) {
         $accessCell.append($j("<span>")
@@ -792,7 +797,7 @@ require(["jquery"], function ($j) {
     var access = $select.val();
     if (!fieldKey || field.fixedReadOnly) return;
     if (["Read/Write", "Read-only", "Hidden"].indexOf(access) === -1) {
-      $status.text("Invalid access selection for " + field.label + ".");
+      setStatus("Invalid access selection for " + field.label + ".", "error");
       return;
     }
     var rowEntry = parseGroupRowOrderKey(fieldKey);
@@ -834,7 +839,7 @@ require(["jquery"], function ($j) {
     renderOrder();
     renderColumnGroups();
     persistToField();
-    $status.text(field.label + " is now " + access + ".");
+    setStatus(field.label + " is now " + access + ".");
   }
 
   $orderBody.on("change", ".access-select", updateAccessSetting);
@@ -850,7 +855,7 @@ require(["jquery"], function ($j) {
     renderOrder();
     renderColumnGroups();
     persistToField();
-    $status.text("Moved " + getGroupMemberLabel(moved) + " within " + group.label + ".");
+    setStatus("Moved " + getGroupMemberLabel(moved) + " within " + group.label + ".");
   }
 
   /** Provide one label path for whole fields and individual group rows. */
@@ -1007,7 +1012,7 @@ require(["jquery"], function ($j) {
     renderOrder();
     renderColumnGroups();
     persistToField();
-    $status.text(getOrderableField(selectedKey).label + " added to " + group.label + ".");
+    setStatus(getOrderableField(selectedKey).label + " added to " + group.label + ".");
   });
 
   // Removing a child row returns that row alone to the top-level order; whole-field removal returns the field.
@@ -1050,7 +1055,7 @@ require(["jquery"], function ($j) {
     renderOrder();
     renderColumnGroups();
     persistToField();
-    $status.text(removedLabel + " removed from " + group.label + ".");
+    setStatus(removedLabel + " removed from " + group.label + ".");
   });
 
   // Removing a seeded group records an opt-out so loading defaults does not recreate it.
@@ -1077,7 +1082,7 @@ require(["jquery"], function ($j) {
     renderOrder();
     renderColumnGroups();
     persistToField();
-    $status.text("Removed " + group.label + "; its columns are back in the main order.");
+    setStatus("Removed " + group.label + "; its columns are back in the main order.");
   });
 
   // Group drag/drop is scoped to the same group ID so rows cannot be dragged between groups.
@@ -1142,17 +1147,17 @@ require(["jquery"], function ($j) {
     var headerMode = $j("#new-group-header-mode").val();
     var headerRowId = $j("#new-group-header-id").val().trim();
     if (!label) {
-      $status.text("Enter the visible header text for the column group.");
+      setStatus("Enter the visible header text for the column group.", "warning");
       return;
     }
     if (headerMode === "existingId" && !/^[A-Za-z][A-Za-z0-9_-]{0,79}$/.test(headerRowId)) {
-      $status.text("Enter a valid existing header row ID.");
+      setStatus("Enter a valid existing header row ID.", "warning");
       return;
     }
     if (headerMode === "existing" && config.columnGroups.some(function (group) {
       return group.headerMode === "existing" && group.label.toLowerCase() === label.toLowerCase();
     })) {
-      $status.text("A group already uses that existing header row.");
+      setStatus("A group already uses that existing header row.", "warning");
       return;
     }
     addColumnGroup(label, headerMode);
@@ -1163,7 +1168,7 @@ require(["jquery"], function ($j) {
     persistToField();
     $j("#new-group-label").val("");
     $j("#new-group-header-id").val("");
-    $status.text("Column group added. Add columns to it, then save configuration.");
+    setStatus("Column group added. Add columns to it, then save configuration.");
   });
 
   // Top-level order drag/drop uses row indices captured from the freshly rendered order list.
@@ -1238,7 +1243,7 @@ require(["jquery"], function ($j) {
     renderColumnGroups();
     renderExtensionCatalog();
     persistToField();
-    $status.text(removed.label + " removed. Save configuration to keep it.");
+    setStatus(removed.label + " removed. Save configuration to keep it.");
   }
 
   /** Render supported fields with an action to add each to configured mappings. */
@@ -1265,7 +1270,7 @@ require(["jquery"], function ($j) {
         .prop("disabled", isAdded())
         .on("click", function () {
           if (isAdded()) {
-            $status.text(field.label + " is already in the additional mappings.");
+            setStatus(field.label + " is already in the additional mappings.", "warning");
             return;
           }
 
@@ -1284,7 +1289,7 @@ require(["jquery"], function ($j) {
           renderColumnGroups();
           $add.prop("disabled", true);
           persistToField();
-          $status.text(field.label + " added. Save configuration to keep it.");
+          setStatus(field.label + " added. Save configuration to keep it.");
         });
       $row.append($j("<td>").append($add));
       $catalogBody.append($row);
@@ -1299,7 +1304,7 @@ require(["jquery"], function ($j) {
     config.order.push(key);
     renderOrder();
     persistToField();
-    $status.text("Submit button added. Move it into position and save configuration.");
+    setStatus("Submit button added. Move it into position and save configuration.");
   }
   $j("#add-submit-button").on("click", addSubmitButton);
 
@@ -1325,7 +1330,7 @@ require(["jquery"], function ($j) {
 
   $j("#reset-config").on("click", function () {
     if (!releaseDefaultsLoaded) {
-      $status.text("Release defaults are unavailable; the configuration was not reset.");
+      setStatus("Release defaults are unavailable; the configuration was not reset.", "error");
       return;
     }
     if (!window.confirm("Reset the student " + (transferDefinition ? "transfer" : emergencyDefinition ? "emergency" : "demographics") +
@@ -1342,7 +1347,12 @@ require(["jquery"], function ($j) {
   });
 
   // Persist one final snapshot on submit, even if the last interaction did not trigger a render.
-  $form.on("submit", function () {
+  $form.on("submit", function (event) {
+    if (!settingsInitialized) {
+      event.preventDefault();
+      setStatus("Student settings are still loading; wait before saving.", "warning");
+      return;
+    }
     persistToField();
     if (!isDemographics) return;
     legalNameEnabled = $legalNameEnabled.prop("checked") === true;
@@ -1373,106 +1383,115 @@ require(["jquery"], function ($j) {
   // Only an empty preference receives defaults automatically; saved preferences change on explicit reset.
   config = readConfig();
   if (!window.IISDRegistrations) {
-    $j("#registration-status").text("Registration loader is unavailable; only built-in fields are shown.");
+    window.IISDConfigurationTransfer.setStatus($j("#registration-status"),
+      "Registration loader is unavailable; only built-in fields are shown.", "error");
     console.error("IISD Student: registration loader could not be loaded.");
+    loadReleaseDefaults();
   } else {
     var registrationPage = transferDefinition ? "student-transfer" :
       (emergencyDefinition ? "student-emergency" : "student-demographics");
     window.IISDRegistrations.load($j, registrationPage, definition, config.additionalFields, function (errors) {
-      renderExtensionCatalog();
-      $j("#registration-status").text(errors.length ? "Registration warnings: " + errors.join(" ") : "");
+      if (!hasSavedConfiguration) config = makeDefaultConfig();
+      else normalizeRegisteredMappings(config.additionalFields);
+      window.IISDConfigurationTransfer.setStatus($j("#registration-status"),
+        errors.length ? "Registration: " + errors.join(" ") : "", "warning");
+      loadReleaseDefaults();
     });
   }
-  var defaultsRequest = !isDemographics
-    ? $j.Deferred().resolve({ groups: [] }).promise()
-    : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.144");
-  defaultsRequest
-    .done(function (defaultsConfig) {
-      // Validate the fetched defaults independently; a malformed optional file should not
-      // invalidate the administrator's saved field order or mappings.
-      if (!defaultsConfig || !Array.isArray(defaultsConfig.groups)) {
-        $status.text("Default column-group configuration is invalid; configured defaults were not loaded.");
-        return;
-      }
-      deployedColumnGroups = defaultsConfig.groups.filter(function (group) {
-        var validHeader = group && (
-          (group.headerMode === "existing" && typeof group.label === "string" && group.label.trim()) ||
-          (group.headerMode === "new" && typeof group.label === "string" && group.label.trim()) ||
-          ((group.headerMode === "existingId" || !group.headerMode) &&
-            typeof group.headerRowId === "string" &&
-            /^[A-Za-z][A-Za-z0-9_-]{0,79}$/.test(group.headerRowId))
-        );
-        return group && typeof group.groupId === "string" &&
-          /^group-[A-Za-z0-9_-]+$/.test(group.groupId) &&
-          typeof group.label === "string" && group.label.trim() &&
-          validHeader &&
-          Array.isArray(group.members) &&
-          group.members.every(function (member) {
-            var configuredRowIds = member && (
-              Array.isArray(member.rowIds) ? member.rowIds :
-                (typeof member.rowId === "string" ? [member.rowId] : [])
-            );
-            return member && typeof member.fieldKey === "string" &&
-              configuredRowIds.every(function (rowId) {
-                return typeof rowId === "string" &&
-                  /^[A-Za-z][A-Za-z0-9_-]{0,79}$/.test(rowId);
-              });
-              deployedColumnGroups.forEach(function (group) {
-                group.members.forEach(function (member) {
-                  var defaultMapping = defaultExtensionMappings.filter(function (entry) {
-                    return member.fieldKey === getMappingOrderKey(entry);
-                  })[0];
-                  if (!defaultMapping) return;
-                  var actual = config.additionalFields.filter(function (entry) {
-                    return entry.source === "extension" && entry.table.toLowerCase() === defaultMapping.table.toLowerCase() &&
-                      entry.field.toLowerCase() === defaultMapping.field.toLowerCase();
-                  })[0];
-                  if (actual) member.fieldKey = getMappingOrderKey(actual);
-                });
-              });
-          });
-      });
-      if (!hasSavedConfiguration) mergeDeployedColumnGroups(config);
-      else if (isDemographics && !originalContactTypesDisabled) enableLegacyGuardianshipGroup();
-      releaseDefaultsLoaded = true;
-      $j("#reset-config").prop("disabled", false);
-    })
-    .fail(function () {
-      // Saved configuration remains usable when the optional deployment defaults are unavailable.
-      $status.text("Default column-group configuration could not be loaded.");
-    })
-    .always(function () {
-      // Render and persist after either outcome so the hidden preference reflects normalized state.
-      renderColumnGroups();
-      renderOrder();
-      renderExtensionCatalog();
-      persistToField();
-      window.IISDConfigurationTransfer.setup($j, {
-        type: transferDefinition ? "student-transfer" : emergencyDefinition ? "student-emergency" : "student",
-        getConfig: function () { return config; },
-        validateConfig: function (value) {
-          window.IISDConfigurationTransfer.validateConfig(value,
-            transferDefinition ? "student-transfer" : emergencyDefinition ? "student-emergency" : "student",
-            validMapping, validColumnGroup);
-          var previous = $configField.val();
-          try {
-            $configField.val(JSON.stringify(value));
-            return readConfig(true);
-          } finally {
-            $configField.val(previous);
-          }
-        },
-        applyConfig: function (value, legalName) {
-          config = value;
-          $legalNameEnabled.prop("checked", legalName);
-          legalNameEnabled = legalName;
-          renderColumnGroups();
-          renderOrder();
-          renderExtensionCatalog();
-          persistToField();
-          $status.text("Imported configuration is ready to save.");
-          $form.trigger("submit");
+  function loadReleaseDefaults() {
+    var defaultsRequest = !isDemographics
+      ? $j.Deferred().resolve({ groups: [] }).promise()
+      : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.150");
+    defaultsRequest
+      .done(function (defaultsConfig) {
+        // Validate the fetched defaults independently; a malformed optional file should not
+        // invalidate the administrator's saved field order or mappings.
+        if (!defaultsConfig || !Array.isArray(defaultsConfig.groups)) {
+          setStatus("Default column-group configuration is invalid; configured defaults were not loaded.", "warning");
+          return;
         }
+        deployedColumnGroups = defaultsConfig.groups.filter(function (group) {
+          var validHeader = group && (
+            (group.headerMode === "existing" && typeof group.label === "string" && group.label.trim()) ||
+            (group.headerMode === "new" && typeof group.label === "string" && group.label.trim()) ||
+            ((group.headerMode === "existingId" || !group.headerMode) &&
+              typeof group.headerRowId === "string" &&
+              /^[A-Za-z][A-Za-z0-9_-]{0,79}$/.test(group.headerRowId))
+          );
+          return group && typeof group.groupId === "string" &&
+            /^group-[A-Za-z0-9_-]+$/.test(group.groupId) &&
+            typeof group.label === "string" && group.label.trim() &&
+            validHeader &&
+            Array.isArray(group.members) &&
+            group.members.every(function (member) {
+              var configuredRowIds = member && (
+                Array.isArray(member.rowIds) ? member.rowIds :
+                  (typeof member.rowId === "string" ? [member.rowId] : [])
+              );
+              return member && typeof member.fieldKey === "string" &&
+                configuredRowIds.every(function (rowId) {
+                  return typeof rowId === "string" &&
+                    /^[A-Za-z][A-Za-z0-9_-]{0,79}$/.test(rowId);
+                });
+                deployedColumnGroups.forEach(function (group) {
+                  group.members.forEach(function (member) {
+                    var defaultMapping = defaultExtensionMappings.filter(function (entry) {
+                      return member.fieldKey === getMappingOrderKey(entry);
+                    })[0];
+                    if (!defaultMapping) return;
+                    var actual = config.additionalFields.filter(function (entry) {
+                      return entry.source === "extension" && entry.table.toLowerCase() === defaultMapping.table.toLowerCase() &&
+                        entry.field.toLowerCase() === defaultMapping.field.toLowerCase();
+                    })[0];
+                    if (actual) member.fieldKey = getMappingOrderKey(actual);
+                  });
+                });
+            });
+        });
+        if (!hasSavedConfiguration) mergeDeployedColumnGroups(config);
+        else if (isDemographics && !originalContactTypesDisabled) enableLegacyGuardianshipGroup();
+        releaseDefaultsLoaded = true;
+        $j("#reset-config").prop("disabled", false);
+      })
+      .fail(function () {
+        // Saved configuration remains usable when the optional deployment defaults are unavailable.
+        setStatus("Default column-group configuration could not be loaded.", "warning");
+      })
+      .always(function () {
+        // Render and persist after either outcome so the hidden preference reflects normalized state.
+        renderColumnGroups();
+        renderOrder();
+        renderExtensionCatalog();
+        persistToField();
+        settingsInitialized = true;
+        $initiallyEnabledInputs.prop("disabled", false);
+        window.IISDConfigurationTransfer.setup($j, {
+          type: transferDefinition ? "student-transfer" : emergencyDefinition ? "student-emergency" : "student",
+          getConfig: function () { return config; },
+          validateConfig: function (value) {
+            window.IISDConfigurationTransfer.validateConfig(value,
+              transferDefinition ? "student-transfer" : emergencyDefinition ? "student-emergency" : "student",
+              validMapping, validColumnGroup);
+            var previous = $configField.val();
+            try {
+              $configField.val(JSON.stringify(value));
+              return readConfig(true);
+            } finally {
+              $configField.val(previous);
+            }
+          },
+          applyConfig: function (value, legalName) {
+            config = value;
+            $legalNameEnabled.prop("checked", legalName);
+            legalNameEnabled = legalName;
+            renderColumnGroups();
+            renderOrder();
+            renderExtensionCatalog();
+            persistToField();
+            setStatus("Imported configuration is ready to save.");
+            $form.trigger("submit");
+          }
+        });
       });
-    });
+  }
 });

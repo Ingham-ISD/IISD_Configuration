@@ -5,6 +5,12 @@
     "staff-new": "/admin/faculty/new.iisd_staff_extensions.content.footer.txt",
     "staff-edit": "/admin/faculty/edit.iisd_staff_extensions.content.footer.txt"
   },
+  "codeSets": [
+    { "key": "title", "legacyLabel": "Title", "source": "standard", "field": "title", "rowId": "editPageTRTitle", "validationKey": "teachers.title", "optionsId": "iisd-faculty-code-sets-title" },
+    { "key": "department", "legacyLabel": "Department", "source": "extension", "table": "U_IISD_Teachers", "field": "Department", "optionsId": "iisd-faculty-code-sets-dept" },
+    { "key": "program", "legacyLabel": "Program", "source": "extension", "table": "U_IISD_Teachers", "field": "Program", "optionsId": "iisd-faculty-code-sets-program" },
+    { "key": "supervised_by", "legacyLabel": "Supervised By", "source": "extension", "table": "U_IISD_Teachers", "field": "Supervised_By", "optionsId": "iisd-faculty-code-sets-sprvsr" }
+  ],
   "fields": [
     {
       "id": "iisd.staff.supervised_by",

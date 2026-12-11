@@ -21,7 +21,7 @@ for (const packageName of packages) {
   assert(read(packageName, "plugin.xml").includes(`name="${packageName.replace(/_/g, " ")}"`));
   const keyPrefix = keyPrefixes[packageName];
   const keys = new Set();
-  for (const line of read(packageName, "MessageKeys/iisd_configuration.US_en.properties").split(/\r?\n/)) {
+  for (const line of read(packageName, `MessageKeys/${keyPrefix}.US_en.properties`).split(/\r?\n/)) {
     if (!line || line.startsWith("#")) continue;
     const key = line.slice(0, line.indexOf("="));
     assert(!allKeys.has(key), `Duplicate MessageKey: ${key}`);
@@ -103,8 +103,8 @@ for (const [file, preference, definition] of [
     `${file}: main page fragment must expose its preference and load the matching runtime`);
 }
 
-const teacherPortalFragment = fs.readFileSync(
-  path.join(root, "web_root/teachers/studentpages/demo.iisd_configuration.content.footer.txt"), "utf8");
+const teacherPortalFragment = read("IISD_Student_Extensions",
+  "web_root/teachers/studentpages/demo.iisd_configuration.content.footer.txt");
 for (const match of teacherPortalFragment.matchAll(/~\[text:(iisd_student_extensions\.[^\]]+)\]/g)) {
   assert(keysByPackage.IISD_Student_Extensions.has(match[1]),
     `Teacher portal fragment: missing student extension label ${match[1]}`);

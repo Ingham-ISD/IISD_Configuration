@@ -73,6 +73,11 @@ try {
         $zip = [System.IO.Compression.ZipFile]::OpenRead($archivePath)
         try {
             Assert-True ($null -ne $zip.GetEntry("plugin.xml")) "$project archive has no root manifest"
+            $messageKeysEntry = "MessageKeys/$($project.ToLowerInvariant()).US_en.properties"
+            Assert-True ($null -ne $zip.GetEntry($messageKeysEntry)) "$project archive is missing $messageKeysEntry"
+            if ($project -ne "IISD_Configuration") {
+                Assert-True ($null -eq $zip.GetEntry("MessageKeys/iisd_configuration.US_en.properties")) "$project archive contains the old MessageKeys filename"
+            }
             $reader = [System.IO.StreamReader]::new($zip.GetEntry("plugin.xml").Open())
             try { $packagedManifest = [xml]$reader.ReadToEnd() }
             finally { $reader.Dispose() }
@@ -82,6 +87,16 @@ try {
                 Assert-True ($null -ne $zip.GetEntry($entryName)) "$project archive missing $entryName"
             }
             if ($project -eq "IISD_Configuration") {
+                foreach ($page in @("edit", "new")) {
+                    $entry = $zip.GetEntry("web_root/admin/faculty/$page.iisd_configuration.content.footer.txt")
+                    $reader = [System.IO.StreamReader]::new($entry.Open())
+                    try { $fragment = $reader.ReadToEnd() }
+                    finally { $reader.Dispose() }
+                    foreach ($scriptName in @("registrations.js", "staff-demographics-definition.js", "staff-edit.js")) {
+                        Assert-True ($fragment.Contains("$scriptName`?v=$expectedVersion")) "$page archive has an outdated $scriptName"
+                    }
+                    Assert-True ([regex]::Matches($fragment, [regex]::Escape("?v=$expectedVersion")).Count -eq 3) "$page archive has unexpected faculty script versions"
+                }
                 foreach ($file in Get-ChildItem -LiteralPath (Join-Path $temporaryRoot "IISD_Configuration\web_root\admin") -File -Recurse |
                     Where-Object { $_.Name -like "*.iisd_configuration.content.footer.txt" }) {
                     Assert-True ((Get-Content -LiteralPath $file.FullName -Raw).Contains("?v=$expectedVersion")) "Shared cache URL was not updated"

@@ -15,14 +15,7 @@ window.IISDTransferDefinition = {
     ["ApprovalDate", "Approval Date", "#approvalDate", true],
     ["ApprovalTime", "Approval Time", "#approvalStartTime", true]
   ],
-  extensionFields: [{
-    label: "Graduation Date",
-    field: "Graduation_Date",
-    table: "U_IISD_Students",
-    dbTableName: "U_IISD_Students",
-    coreTable: "Students",
-    alternateCoreTable: ""
-  }],
+  extensionFields: [],
   makeDefaultConfig: function () {
     var members = ["ApprovalStatus", "ApprovedBy", "ApprovalDate", "ApprovalTime"];
     return {

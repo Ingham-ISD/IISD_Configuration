@@ -46,27 +46,61 @@ function assertCatalog(registration, fields, page) {
     if (source === "extension") assert.strictEqual(matches[0].dbTableName, entry.dbTableName);
   }
 }
-assertCatalog(registrations.IISD_Staff_Extensions, context.window.IISDStaffPageDefinition.extensionFields, "staff-new");
-assertCatalog(registrations.IISD_Staff_Extensions, context.window.IISDStaffPageDefinition.extensionFields, "staff-edit");
-assertCatalog(registrations.IISD_Student_Extensions,
-  context.window.IISDStudentDemographicsDefinition.studentFields, "student-demographics");
-assertCatalog(registrations.IISD_Student_Extensions,
-  context.window.IISDStudentDemographicsDefinition.extensionFields, "student-demographics");
-assertCatalog(registrations.IISD_Student_Extensions,
-  context.window.IISDTransferDefinition.extensionFields, "student-transfer");
-assertCatalog(registrations.IISD_Student_Extensions,
-  context.window.IISDEmergencyDefinition.studentFields, "student-emergency");
+assert.strictEqual(context.window.IISDStaffPageDefinition.extensionFields.length, 0,
+  "The faculty catalog must be empty without a plugin registration");
+for (const definition of [
+  context.window.IISDStudentDemographicsDefinition,
+  context.window.IISDTransferDefinition,
+  context.window.IISDEmergencyDefinition
+]) {
+  assert.strictEqual((definition.studentFields || []).length, 0,
+    "The student-source catalog must be empty without a plugin registration");
+  assert.strictEqual(definition.extensionFields.length, 0,
+    "The student extension catalog must be empty without a plugin registration");
+}
 const index = JSON.parse(fs.readFileSync(path.join(main, "registrations/index.json"), "utf8"));
 assert.deepStrictEqual(index.files, [
   "registration_IISD_Staff_Extensions.json", "registration_IISD_Student_Extensions.json"
 ]);
 vm.runInNewContext(fs.readFileSync(path.join(main, "scripts/registrations.js"), "utf8"), context);
+function staffDefinition() {
+  vm.runInNewContext(fs.readFileSync(path.join(main, "scripts/staff-demographics-definition.js"), "utf8"), context);
+  return context.window.IISDStaffPageDefinition;
+}
+function loadStaff(installed, callback) {
+  const definition = staffDefinition();
+  const $j = {
+    ajax({ url }) {
+      const file = url.slice(url.lastIndexOf("/") + 1);
+      const data = file === "index.json" ? { version: 1, files: ["registration_IISD_Staff_Extensions.json"] } :
+        installed ? registrations.IISD_Staff_Extensions : null;
+      const result = {
+        done(fn) { if (data) fn(data); return result; },
+        fail(fn) { if (!data) fn({ status: 404 }, "error"); return result; },
+        always(fn) { fn(); return result; }
+      };
+      return result;
+    }
+  };
+  context.window.IISDRegistrations.load($j, "staff-edit", definition, [], errors => callback(definition, errors));
+}
+context.console = { warn() {}, info() {} };
+loadStaff(false, (definition, errors) => {
+  assert.strictEqual(definition.extensionFields.length, 0, "A missing plugin must not populate the catalog");
+  assert.strictEqual(errors.length, 0, "A missing optional plugin must not generate a warning");
+});
+loadStaff(true, (definition, errors) => {
+  assert.strictEqual(errors.length, 0);
+  assert.strictEqual(definition.extensionFields.length, registrations.IISD_Staff_Extensions.fields.length,
+    "Installing the staff registration must populate the catalog");
+});
+const staffDefinitionForMerge = staffDefinition();
 const manifests = index.files.map(filename => {
   const plugin = filename.slice("registration_".length, -".json".length);
   return { filename, data: registrations[plugin] };
 });
 for (const [page, definition] of [
-  ["staff-edit", context.window.IISDStaffPageDefinition],
+  ["staff-edit", staffDefinitionForMerge],
   ["student-demographics", context.window.IISDStudentDemographicsDefinition],
   ["student-transfer", context.window.IISDTransferDefinition],
   ["student-emergency", context.window.IISDEmergencyDefinition]
@@ -75,7 +109,61 @@ for (const [page, definition] of [
   const count = definition.studentFields.length + definition.extensionFields.length;
   const errors = context.window.IISDRegistrations.merge(manifests, page, definition, []);
   assert.strictEqual(errors.length, 0, `${page}: ${errors.join(" ")}`);
-  assert.strictEqual(definition.studentFields.length + definition.extensionFields.length, count,
-    `${page}: built-in fields should not be duplicated`);
+  const provider = page === "staff-edit" ? registrations.IISD_Staff_Extensions : registrations.IISD_Student_Extensions;
+  const registeredCount = provider.fields.filter(field => field.rows[page]).length;
+  assert.strictEqual(definition.studentFields.length + definition.extensionFields.length, count + registeredCount,
+    `${page}: all registered fields should be available once`);
+  if (page === "staff-edit") {
+    assertCatalog(registrations.IISD_Staff_Extensions, definition.extensionFields, "staff-new");
+    assertCatalog(registrations.IISD_Staff_Extensions, definition.extensionFields, "staff-edit");
+  } else {
+    assertCatalog(provider, definition.studentFields, page);
+    assertCatalog(provider, definition.extensionFields, page);
+  }
 }
+function loadStudent(page, definitionName, fileName, manifest, savedMappings = []) {
+  vm.runInNewContext(fs.readFileSync(path.join(main, "scripts", fileName), "utf8"), context);
+  const definition = context.window[definitionName];
+  definition.studentFields = definition.studentFields || [];
+  const $j = {
+    ajax({ url }) {
+      const file = url.slice(url.lastIndexOf("/") + 1);
+      const data = file === "index.json" ? { version: 1, files: ["registration_IISD_Student_Extensions.json"] } : manifest;
+      const result = {
+        done(fn) { if (data) fn(data); return result; },
+        fail(fn) { if (!data) fn({ status: 404 }, "error"); return result; },
+        always(fn) { fn(); return result; }
+      };
+      return result;
+    }
+  };
+  let errors;
+  context.window.IISDRegistrations.load($j, page, definition, savedMappings, result => { errors = result; });
+  assert.strictEqual(errors.length, 0, `${page}: ${errors.join(" ")}`);
+  return definition;
+}
+for (const [page, name, file] of [
+  ["student-demographics", "IISDStudentDemographicsDefinition", "student-demographics-definition.js"],
+  ["student-transfer", "IISDTransferDefinition", "student-edittransfer1-definition.js"],
+  ["student-emergency", "IISDEmergencyDefinition", "student-emergency-definition.js"]
+]) {
+  const absent = loadStudent(page, name, file, null);
+  assert.strictEqual(absent.studentFields.length + absent.extensionFields.length, 0, `${page}: missing plugin`);
+  assert.strictEqual(absent.makeDefaultConfig().additionalFields.length, 0, `${page}: missing plugin defaults`);
+  const installed = loadStudent(page, name, file, registrations.IISD_Student_Extensions);
+  assert.strictEqual(installed.studentFields.length + installed.extensionFields.length,
+    registrations.IISD_Student_Extensions.fields.filter(field => field.rows[page]).length, `${page}: installed plugin`);
+  if (page === "student-demographics") {
+    assert.strictEqual(installed.makeDefaultConfig().additionalFields.length, 9);
+    assert.strictEqual(installed.makeDefaultConfig().hiddenFields.length, 8);
+    assert.strictEqual(installed.makeDefaultConfig().additionalFields.length, 9, "Reset retains registered defaults");
+  }
+}
+const partialManifest = JSON.parse(JSON.stringify(registrations.IISD_Student_Extensions));
+partialManifest.fields = partialManifest.fields.filter(field => field.field !== "School_Email" && field.field !== "home_room");
+const partial = loadStudent("student-demographics", "IISDStudentDemographicsDefinition",
+  "student-demographics-definition.js", partialManifest).makeDefaultConfig();
+assert.strictEqual(partial.additionalFields.length, 7, "Only registered default mappings are added");
+assert(!partial.order.includes("mapping:mapping-iisd-home-room"));
+assert(!partial.hiddenFields.includes("mapping:mapping-iisd-school-email"));
 console.log("Registration manifest checks passed.");

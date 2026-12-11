@@ -5,7 +5,8 @@ const path = require("path");
 const vm = require("vm");
 const root = path.join(__dirname, "..");
 const scripts = path.join(root, "IISD_Configuration/web_root/admin/iisd_configuration/scripts");
-const context = { window: {}, console: { warn() {} } };
+const notices = [];
+const context = { window: {}, console: { warn() {}, info(message) { notices.push(message); } } };
 vm.runInNewContext(fs.readFileSync(path.join(scripts, "registrations.js"), "utf8"), context);
 const loader = context.window.IISDRegistrations;
 
@@ -70,7 +71,7 @@ const $j = {
     requests.push(name);
     const api = {
       done(callback) { if (responses[name]) callback(responses[name]); return api; },
-      fail(callback) { if (!responses[name]) callback(); return api; },
+      fail(callback) { if (!responses[name]) callback({ status: 404 }, "error"); return api; },
       always(callback) { callback(); return api; }
     };
     return api;
@@ -81,11 +82,68 @@ let completed = 0;
 loader.load($j, "student-demographics", loaded, [], result => {
   completed++;
   assert(result.some(error => error.includes("Duplicate filename")));
-  assert(result.some(error => error.includes("registration_Missing.json")));
+  assert(!result.some(error => error.includes("registration_Missing.json")));
 });
 assert.strictEqual(completed, 1);
 assert.strictEqual(loaded.extensionFields.length, 1);
+assert(notices.some(message => message.includes("registration_Missing.json")),
+  "Missing optional plugins should remain diagnosable in the console");
 assert.deepStrictEqual(requests, ["index.json", "registration_Vendor.json", "registration_Missing.json"]);
+
+for (const page of ["staff-edit", "student-demographics", "student-transfer", "student-emergency"]) {
+  const missingPlugins = {
+    ajax(options) {
+      const isIndex = options.url.endsWith("/index.json");
+      const api = {
+        done(callback) {
+          if (isIndex) callback({ version: 1, files: [
+            "registration_IISD_Staff_Extensions.json", "registration_IISD_Student_Extensions.json"
+          ] });
+          return api;
+        },
+        fail(callback) { if (!isIndex) callback({ status: 404 }, "error"); return api; },
+        always(callback) { callback(); return api; }
+      };
+      return api;
+    }
+  };
+  let calls = 0;
+  loader.load(missingPlugins, page, definition(), [], result => {
+    calls++;
+    assert.strictEqual(result.length, 0, `${page}: missing optional plugins must not produce warnings`);
+  });
+  assert.strictEqual(calls, 1, `${page}: loading must complete once`);
+}
+
+for (const [status, textStatus] of [[403, "error"], [500, "error"], [0, "timeout"], [200, "parsererror"]]) {
+  const failingAjax = {
+    ajax(options) {
+      const isIndex = options.url.endsWith("/index.json");
+      const api = {
+        done(callback) { if (isIndex) callback({ version: 1, files: ["registration_Vendor.json"] }); return api; },
+        fail(callback) { if (!isIndex) callback({ status }, textStatus); return api; },
+        always(callback) { callback(); return api; }
+      };
+      return api;
+    }
+  };
+  loader.load(failingAjax, "student-demographics", definition(), [], result => {
+    assert(result.some(error => error.includes(`HTTP ${status}`) && error.includes(textStatus)),
+      `Registration failure ${status}/${textStatus} must be reported`);
+  });
+}
+loader.load({
+  ajax() {
+    const api = {
+      done() { return api; },
+      fail(callback) { callback({ status: 404 }, "error"); return api; }
+    };
+    return api;
+  }
+}, "student-demographics", definition(), [], result => {
+  assert(result.some(error => error.includes("index could not be loaded")),
+    "A missing registration index must remain an error");
+});
 
 for (const script of ["student-settings.js", "staff-settings.js"]) {
   const source = fs.readFileSync(path.join(scripts, script), "utf8");
@@ -111,7 +169,8 @@ for (const script of ["student-settings.js", "staff-settings.js"]) {
     $catalogBody: element("tbody"), $status: element("status"),
     $j(tag) { const result = element(tag); if (tag === "<button>") buttons.push(result); return result; },
     getMappingOrderKey(mapping) { return "mapping:" + mapping.orderId; },
-    renderOrder() {}, renderColumnGroups() {}, persistToField() {}, addMichiganGeneralMappingsToGroup() {}
+    renderOrder() {}, renderColumnGroups() {}, persistToField() {}, addMichiganGeneralMappingsToGroup() {},
+    setStatus() {}
   };
   vm.runInNewContext(extract("addMapping", "addColumnGroup") +
     extract("renderExtensionCatalog", "addSubmitButton") +

@@ -1,3 +1,3 @@
 <textarea id="iisd-student-emergency-config" hidden>~[pref:iisd_student_emergency_config]</textarea>
-<script src="/admin/iisd_configuration/scripts/student-emergency-definition.js?v=26.12.144"></script>
-<script src="/admin/iisd_configuration/scripts/student-edit.js?v=26.12.144"></script>
+<script src="/admin/iisd_configuration/scripts/student-emergency-definition.js?v=26.12.150"></script>
+<script src="/admin/iisd_configuration/scripts/student-edit.js?v=26.12.150"></script>

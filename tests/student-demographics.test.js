@@ -35,6 +35,7 @@ if (!Object.keys) Object.keys = function (value) {
   for (var key in value) if (Object.prototype.hasOwnProperty.call(value, key)) keys.push(key);
   return keys;
 };
+if (!Object.create) Object.create = function () { return {}; };
 if (!String.prototype.trim) String.prototype.trim = function () {
   return this.replace(/^\s+|\s+$/g, "");
 };
@@ -63,6 +64,11 @@ var runtime = source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\s
 var window = {};
 eval(source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\student-demographics-definition.js"));
 var definition = window.IISDStudentDemographicsDefinition;
+var absentDefaults = definition.makeDefaultConfig();
+eval(source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\registrations.js"));
+var studentRegistration = eval("(" + source("IISD_Student_Extensions\\web_root\\admin\\iisd_configuration\\registrations\\registration_IISD_Student_Extensions.json") + ")");
+assert(window.IISDRegistrations.merge([{ filename: "registration_IISD_Student_Extensions.json", data: studentRegistration }],
+  "student-demographics", definition, []).length === 0, "Student registration must load");
 var demographicsDefinition = definition;
 var defaults = definition.fields, studentFields = definition.studentFields;
 var extensionFields = definition.extensionFields, defaultExtensionMappings = definition.defaultExtensionMappings;
@@ -73,6 +79,7 @@ new Function(runtime);
 eval(settings.substring(settings.indexOf("var michiganGeneralStudentFields"), settings.indexOf("// Exit when this shared script")));
 eval(loadFunction(settings, "getMappingOrderKey"));
 eval(loadFunction(settings, "makeDefaultConfig"));
+eval(loadFunction(settings, "normalizeRegisteredMappings"));
 eval(loadFunction(settings, "validMapping"));
 eval(loadFunction(settings, "validColumnGroup"));
 eval(loadFunction(settings, "parseGroupRowOrderKey"));
@@ -185,6 +192,7 @@ var JSON = { parse: function () { return saved; } };
 var $configField = { val: function () { return "saved"; } };
 var status = "";
 var $status = { text: function (value) { status = value; } };
+function setStatus(message) { $status.text(message); }
 var restored = readConfig();
 assert(restored.order.join(",") === "dob,Name,mapping:mapping-custom-school" &&
   restored.hiddenFields[0] === "dob" && restored.additionalFields.length === 1 &&
@@ -192,6 +200,23 @@ assert(restored.order.join(",") === "dob,Name,mapping:mapping-custom-school" &&
   restored.additionalFields[0].coreTable === "Students" &&
   restored.additionalFields[0].joinKey === "DCID",
   "Saved student order, access and mappings must survive without release defaults being forced: " + status);
+var registeredExtensionFields = extensionFields;
+extensionFields = [];
+saved = {
+  order: ["mapping:mapping-custom-school"], hiddenFields: ["mapping:mapping-custom-school"],
+  additionalFields: [{ label: "School Email", source: "extension", table: "u_iisd_students",
+    field: "school_email", orderId: "mapping-custom-school", writeBack: "" }]
+};
+restored = readConfig(true);
+assert(restored.additionalFields.length === 1 && restored.additionalFields[0].table === "u_iisd_students" &&
+  restored.order[0] === "mapping:mapping-custom-school" && restored.hiddenFields[0] === restored.order[0],
+  "An unavailable plugin must not remove saved mappings or access settings");
+extensionFields = registeredExtensionFields;
+normalizeRegisteredMappings(restored.additionalFields);
+assert(restored.additionalFields[0].table === "U_IISD_Students" &&
+  restored.additionalFields[0].coreTable === "Students" &&
+  restored.additionalFields[0].orderId === "mapping-custom-school",
+  "Registration must normalize a saved mapping without changing its ID");
 saved.autocompleteSettings = { immcountryofbirth: { allowFreeForm: true } };
 restored = readConfig(true);
 assert(restored.autocompleteSettings.immcountryofbirth.allowFreeForm,
@@ -305,6 +330,18 @@ groups.groups.forEach(function (group) {
 assert(getGroupRowLabel({ fieldKey: "PhoneNumbers", rowId: "unknownRow" }) === "PhoneNumbers (unknownRow)",
   "Unknown group rows must retain the field-and-row fallback");
 var console = { warn: function (message) { throw new Error(message); } };
+config = absentDefaults;
+applyDeployedColumnGroups(groups);
+assert(!config.columnGroups.some(function (group) { return group.groupId === "group-ethnic-codes"; }) &&
+  !config.order.some(function (key) { return key.indexOf("mapping:") === 0; }),
+  "Runtime defaults must not add absent plugin mappings or their empty group");
+config = definition.makeDefaultConfig();
+config.additionalFields = [];
+config.order = absentDefaults.order.filter(function (key) { return key.indexOf("group:") !== 0; });
+var deployedColumnGroups = groups.groups;
+mergeDeployedColumnGroups(config);
+assert(!config.columnGroups.some(function (group) { return group.groupId === "group-ethnic-codes"; }),
+  "Settings defaults must not add an empty plugin mapping group");
 config = makeDefaultConfig();
 applyDeployedColumnGroups(groups);
 assert(config.columnGroups.length === 6 && config.order.indexOf("HomeAddress") === -1 &&
@@ -345,7 +382,6 @@ config.order.push("field-row:OldGuardianship:generalDemoPageTRGuardianEmail");
 applyDeployedColumnGroups(groups);
 assert(guardian.members.length === 0 && guardian.memberOrder.length === 0,
   "Runtime must not restore members deliberately removed from a saved group");
-var deployedColumnGroups = groups.groups;
 mergeDeployedColumnGroups(config);
 assert(guardian.members.length === 0 && guardian.memberOrder.length === 0,
   "Settings must not restore members deliberately removed from a saved group");

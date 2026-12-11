@@ -21,6 +21,30 @@ window.IISDRegistrations = (function () {
       filename !== "registration_" + manifest.plugin + ".json" ||
       !manifest.pages || typeof manifest.pages !== "object" || Array.isArray(manifest.pages) ||
       !Array.isArray(manifest.fields)) throw new Error("Invalid registration structure.");
+    if (typeof manifest.codeSets !== "undefined" && !Array.isArray(manifest.codeSets)) {
+      throw new Error("Invalid CodeSet registrations.");
+    }
+    (manifest.codeSets || []).forEach(function (entry) {
+      if (!entry || typeof entry.key !== "string" || !identifierPattern.test(entry.key) ||
+        typeof entry.legacyLabel !== "string" || !entry.legacyLabel.trim() || entry.legacyLabel.length > 200 ||
+        typeof entry.field !== "string" || !identifierPattern.test(entry.field) ||
+        typeof entry.optionsId !== "string" || !rowPattern.test(entry.optionsId) ||
+        (entry.source !== "standard" && entry.source !== "extension") ||
+        (entry.source === "extension" && (typeof entry.table !== "string" || !identifierPattern.test(entry.table))) ||
+        (entry.source === "standard" && (typeof entry.rowId !== "string" || !rowPattern.test(entry.rowId) ||
+          typeof entry.validationKey !== "string" || !fieldIdPattern.test(entry.validationKey)))) {
+        throw new Error("Invalid CodeSet registration.");
+      }
+      if (!manifest.pages["staff-new"] || !manifest.pages["staff-edit"] ||
+        (entry.source === "extension" && !manifest.fields.some(function (field) {
+          return field && field.source === "extension" && typeof field.table === "string" &&
+            typeof field.field === "string" && field.table.toLowerCase() === entry.table.toLowerCase() &&
+            field.field.toLowerCase() === entry.field.toLowerCase() && field.rows &&
+            field.rows["staff-new"] && field.rows["staff-edit"];
+        }))) {
+        throw new Error("CodeSet registration requires matching faculty fragments and fields.");
+      }
+    });
     Object.keys(manifest.pages).forEach(function (page) {
       if (!Object.prototype.hasOwnProperty.call(pagePaths, page) ||
         typeof manifest.pages[page] !== "string" ||
@@ -87,6 +111,7 @@ window.IISDRegistrations = (function () {
         errors.push(entry.filename + ": " + error.message);
         return;
       }
+      var acceptedFields = Object.create(null);
       manifest.fields.forEach(function (field) {
         var id = field.id.toLowerCase();
         var fieldKey = key(field);
@@ -129,6 +154,8 @@ window.IISDRegistrations = (function () {
           if (existing.coreTable.toLowerCase() !== field.coreTable.toLowerCase() ||
             (field.source === "extension" && existing.dbTableName.toLowerCase() !== field.dbTableName.toLowerCase())) {
             errors.push(field.id + ": conflicts with an existing catalog field.");
+          } else {
+            acceptedFields[fieldKey] = true;
           }
           return;
         }
@@ -156,6 +183,27 @@ window.IISDRegistrations = (function () {
         };
         (field.source === "student" ? studentFields : extensionFields).push(catalogField);
         known[fieldKey] = catalogField;
+        acceptedFields[fieldKey] = true;
+      });
+      if (page.indexOf("staff-") !== 0 || !manifest.pages[page]) return;
+      if (!definition.codeSets) definition.codeSets = [];
+      (manifest.codeSets || []).forEach(function (entry) {
+        if ((entry.source === "standard" && !standard[entry.field.toLowerCase()]) ||
+          (entry.source === "extension" && !acceptedFields[key(entry)])) {
+          errors.push(entry.key + ": CodeSet field is unavailable or conflicts with another registration.");
+          return;
+        }
+        var duplicate = definition.codeSets.some(function (existing) {
+          return existing.key.toLowerCase() === entry.key.toLowerCase() ||
+            existing.optionsId.toLowerCase() === entry.optionsId.toLowerCase() ||
+            (existing.source === entry.source && existing.field.toLowerCase() === entry.field.toLowerCase() &&
+              (entry.source === "standard" || existing.table.toLowerCase() === entry.table.toLowerCase()));
+        });
+        if (duplicate) {
+          errors.push(entry.key + ": duplicate CodeSet registration.");
+          return;
+        }
+        definition.codeSets.push(entry);
       });
     });
     return errors;
@@ -191,7 +239,14 @@ window.IISDRegistrations = (function () {
         filenames.forEach(function (name, index) {
           $j.ajax({ url: directory + name, dataType: "json", cache: false })
             .done(function (data) { manifests[index] = { filename: name, data: data }; })
-            .fail(function () { report("Could not load " + name + "; check that its plugin is installed and enabled."); })
+            .fail(function (xhr, status) {
+              if (xhr && xhr.status === 404) {
+                console.info("IISD Registrations: " + name + " was not found; its plugin may not be installed or enabled.");
+                return;
+              }
+              report("Could not load " + name + " (HTTP " + (xhr ? xhr.status : "unknown") +
+                ", " + (status || "error") + "); check plugin availability and server access.");
+            })
             .always(function () { remaining -= 1; if (!remaining) finish(); });
         });
       })

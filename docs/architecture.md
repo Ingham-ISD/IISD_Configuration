@@ -24,11 +24,11 @@ Within `web_root/admin/iisd_configuration`, settings pages retain the `settings_
 
 Staff pages load their module definition as `window.IISDStaffPageDefinition` before the shared staff script. It supplies the field catalog, default configuration, default-group JSON filename, row selectors, and form-table lookup; an optional normalization function handles legacy mappings. The existing staff logic also contains demographics-specific behavior such as ethnicity rows and CodeSet controls, so verify and adapt those behaviors when adding a different staff page.
 
-Main-plugin page fragments expose the saved preferences, load the module definitions and shared field-ordering scripts, and apply page-specific styling. Extension-package fragments supply extension-specific fields and controls. Page fragments render extension labels using PowerSchool MessageKeys. Each package has its own `MessageKeys/iisd_configuration.US_en.properties` with disjoint English keys; staff and student extension keys use the `iisd_staff_extensions` and `iisd_student_extensions` namespaces, respectively. Verify same-named MessageKeys files merge correctly on the target SIS. Add locale-specific properties files to the corresponding packages.
+Main-plugin page fragments expose the saved preferences, load the module definitions and shared field-ordering scripts, and apply page-specific styling. Extension-package fragments supply extension-specific fields and controls. Page fragments render extension labels using PowerSchool MessageKeys. Each package has a `MessageKeys/<lowercase_project_name>.US_en.properties` file with disjoint English keys; staff and student extension keys use the `iisd_staff_extensions` and `iisd_student_extensions` namespaces, respectively. Verify the renamed files load correctly on the target SIS. Add locale-specific properties files to the corresponding packages.
 
 All plugin JavaScript should use PowerSchool's provided RequireJS `jquery` module and its `$j` alias wherever possible, rather than global jQuery/`$` or native DOM APIs. Both the settings script and studentdemographics-page script now load the module with `require(["jquery"], function ($j) { ... })` and use `$j` for selection, DOM updates, values, and event handlers. Native JavaScript remains appropriate for non-DOM operations such as JSON parsing and array/object processing.
 
-The manifest name is `IISD Configuration`, its description is `Configurable form field ordering (native and extension).`, and its current version is `26.12.144`. JavaScript, autocomplete CSS, and default-group JSON requests include matching `?v=26.12.144` query parameters to invalidate stale browser caches after deployment. Run `.\scripts\Package-IISD-Configuration.ps1 -Project IISD_Configuration` to increment its patch component and produce `archives\IISD_Configuration\IISD_Configuration_v<version>.zip`. Inspect its side effects before running it. It marks automatic installation as required and enables automatic redeploy.
+The manifest name is `IISD Configuration`, its description is `Configurable form field ordering (native and extension).`, and its current version is `26.12.150`. JavaScript, autocomplete CSS, and default-group JSON requests include matching `?v=26.12.150` query parameters to invalidate stale browser caches after deployment. Run `.\scripts\Package-IISD-Configuration.ps1 -Project IISD_Configuration` to increment its patch component and produce `archives\IISD_Configuration\IISD_Configuration_v<version>.zip`. Inspect its side effects before running it. It marks automatic installation as required and enables automatic redeploy.
 
 ## Packaging and deployment
 
@@ -39,7 +39,7 @@ The main ZIP has `plugin.xml`, `pagecataloging/`, `web_root/`, and `MessageKeys/
 ## Validation and extension guidance
 
 - Parse changed JSON and XML and run relevant automated tests.
-- Open `tests/config-transfer.test.html` in a browser to exercise configuration JSON transfers.
+- Open `tests/config-transfer.test.html` in a browser to exercise configuration JSON transfers and feedback styling against the supplied `tests/powerschool_screen.css` copy. PowerSchool image assets are not included in this local test.
 - Verify page cataloging, permissions, markup, form submission, and persisted values in the target PowerSchool version and district configuration.
 - Keep schema declarations, settings catalogs, validation, and rendered controls consistent.
 - Treat hidden or client-side read-only controls as presentation behavior, not security restrictions.

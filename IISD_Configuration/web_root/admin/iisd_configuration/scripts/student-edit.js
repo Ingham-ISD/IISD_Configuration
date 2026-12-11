@@ -34,7 +34,7 @@ require(["jquery"], function ($j) {
       var config;
       var hasSavedConfiguration = configValue.trim().length > 0;
       try {
-        config = JSON.parse(configValue || "{}");
+        config = JSON.parse(configValue.trim() || "{}");
         if (!config || typeof config !== "object" || Array.isArray(config)) {
           throw new Error("Configuration must be an object.");
         }
@@ -120,6 +120,9 @@ require(["jquery"], function ($j) {
           var memberRowIds = {};
           defaultGroup.members.forEach(function (member) {
             if (!member || typeof member.fieldKey !== "string" ||
+              (member.fieldKey.indexOf("mapping:") === 0 && !config.additionalFields.some(function (mapping) {
+                return mapping && "mapping:" + mapping.orderId === member.fieldKey;
+              })) ||
               groups.some(function (group) {
                 return group && Array.isArray(group.members) && group.members.indexOf(member.fieldKey) !== -1;
               }) ||
@@ -135,6 +138,9 @@ require(["jquery"], function ($j) {
             if (Array.isArray(member.rowIds)) memberRowIds[member.fieldKey] = member.rowIds;
             else if (typeof member.rowId === "string") memberRowIds[member.fieldKey] = [member.rowId];
           });
+          if (!members.length && defaultGroup.members.some(function (member) {
+            return member && typeof member.fieldKey === "string" && member.fieldKey.indexOf("mapping:") === 0;
+          })) return;
           var group = {
             groupId: defaultGroup.groupId,
             label: defaultGroup.label,
@@ -948,23 +954,39 @@ require(["jquery"], function ($j) {
         });
       }
 
-      // Load deployment defaults before resolving order keys so newly merged groups are visible.
-      // Always apply the page changes: if the defaults request fails, saved configuration still works.
-      var defaultsRequest = transferDefinition || emergencyDefinition
-        ? $j.Deferred().resolve({ groups: [] }).promise()
-        : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.144");
-      defaultsRequest
-        .done(function (defaultsConfig) {
-          if (!hasSavedConfiguration) applyDeployedColumnGroups(defaultsConfig);
-        })
-        .fail(function () {
-          console.warn("IISD Student Edit: default column-group configuration could not be loaded.");
-        })
-        .always(function () {
-          applyStudentPageChanges();
-          initializeStudentAutocomplete();
-          next();
+      function loadDefaultsAndApply() {
+        var defaultsRequest = transferDefinition || emergencyDefinition
+          ? $j.Deferred().resolve({ groups: [] }).promise()
+          : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.150");
+        defaultsRequest
+          .done(function (defaultsConfig) {
+            if (!hasSavedConfiguration) applyDeployedColumnGroups(defaultsConfig);
+          })
+          .fail(function () {
+            console.warn("IISD Student Edit: default column-group configuration could not be loaded.");
+          })
+          .always(function () {
+            applyStudentPageChanges();
+            initializeStudentAutocomplete();
+            next();
+          });
+      }
+
+      if (hasSavedConfiguration || !demographicsDefinition) {
+        loadDefaultsAndApply();
+      } else if (!window.IISDRegistrations) {
+        console.error("IISD Student Edit: registration loader could not be loaded.");
+        $j("#iisd-student-edit-config").after($j("<p>").text(
+          "Student registrations could not be loaded; plugin defaults may be unavailable. Contact an administrator."));
+        loadDefaultsAndApply();
+      } else {
+        window.IISDRegistrations.load($j, "student-demographics", demographicsDefinition, [], function (errors) {
+          if (errors.length) $j("#iisd-student-edit-config").after($j("<p>").text(
+            "Student registration warnings: " + errors.join(" ") + " Plugin defaults may be unavailable."));
+          config = demographicsDefinition.makeDefaultConfig();
+          loadDefaultsAndApply();
         });
+      }
     });
   });
 });

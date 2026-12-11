@@ -11,13 +11,9 @@ window.IISDEmergencyDefinition = (function () {
     ["MedicalAlertText", "Medical Alert Text", "#emergencyPageTRMedicalAlertText"],
     ["MedicalAlertExpires", "Medical Alert Expires", "#emergencyPageTRMedicalAlertExpires"]
   ];
-  var concussion = {
-    label: "Concussion Awareness", field: "Concussion_Awareness", source: "student",
-    table: "", coreTable: "Students", alternateCoreTable: ""
-  };
   return {
     fields: fields,
-    studentFields: [concussion],
+    studentFields: [],
     extensionFields: [],
     makeDefaultConfig: function () {
       return {

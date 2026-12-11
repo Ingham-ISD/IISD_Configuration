@@ -1,5 +1,28 @@
 /* Import and export the settings-page preference without changing its storage format. */
 window.IISDConfigurationTransfer = {
+  setStatus: function ($status, message, severity) {
+    var level = severity || "info";
+    var label = level === "error" ? "Error: " : level === "warning" ? "Warning: " : "Status: ";
+    var $form = $status.closest("form");
+    var text = message ? label + message : "";
+    var feedbackClass = level === "error" ? "feedback-error" :
+      level === "warning" ? "feedback-caution" : "feedback-confirm";
+    function render($element, value) {
+      $element.removeClass("feedback-confirm feedback-caution feedback-error");
+      if (value) $element.addClass(feedbackClass);
+      $element.text(value);
+    }
+    if ($status.attr("id") === "config-status") {
+      render($form.find("#config-info"), level === "info" ? text : "");
+      $status.attr("data-severity", level);
+      render($status, level === "info" ? "" : text);
+    } else {
+      $status.attr("data-severity", level);
+      render($status, text);
+    }
+    $form.find("#status-messages").prop("hidden",
+      !$form.find("#config-status").text() && !$form.find("#registration-status").text());
+  },
   validateConfig: function (value, type, validMapping, validColumnGroup) {
     function stringArray(items) {
       return Array.isArray(items) && items.every(function (item) { return typeof item === "string"; });
@@ -44,10 +67,10 @@ window.IISDConfigurationTransfer = {
         link.click();
         document.body.removeChild(link);
         setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-        $status.text("Configuration exported, including any unsaved changes.");
+        window.IISDConfigurationTransfer.setStatus($status, "Configuration exported, including any unsaved changes.");
       } catch (error) {
         console.error("Configuration export failed:", error);
-        $status.text("Configuration export failed. See the browser console for details.");
+        window.IISDConfigurationTransfer.setStatus($status, "Configuration export failed. See the browser console for details.", "error");
       }
     });
 
@@ -58,7 +81,7 @@ window.IISDConfigurationTransfer = {
       if (!file) return;
       var reader = new FileReader();
       reader.onerror = function () {
-        $status.text("The selected configuration file could not be read.");
+        window.IISDConfigurationTransfer.setStatus($status, "The selected configuration file could not be read.", "error");
       };
       reader.onload = function () {
         var imported;
@@ -80,7 +103,7 @@ window.IISDConfigurationTransfer = {
             legalName: options.type === "student" && metadata.legalNameEnabled
           };
         } catch (error) {
-          $status.text("Import failed: " + error.message);
+          window.IISDConfigurationTransfer.setStatus($status, "Import failed: " + error.message, "error");
           return;
         }
         if (!window.confirm("Importing will replace the current " + options.type +
@@ -89,7 +112,7 @@ window.IISDConfigurationTransfer = {
           options.applyConfig(imported.config, imported.legalName);
         } catch (error) {
           console.error("Configuration import failed:", error);
-          $status.text("Import could not be submitted. See the browser console for details.");
+          window.IISDConfigurationTransfer.setStatus($status, "Import could not be submitted. See the browser console for details.", "error");
         }
       };
       reader.readAsText(file, "UTF-8");

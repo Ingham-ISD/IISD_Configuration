@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "order": [
+    "Last_Name", "preferredname", "email_addr", "title", "gender", "group:group-ethnicity",
+    "teachernumber", "sif_stateprid", "homeroom", "homeschool", "lunch_id",
+    "group:group-phone-numbers", "group:group-address", "ssn", "dob", "StaffStatus", "status",
+    "submit:submit-1796998765859-1"
+  ],
+  "columnGroups": [
+    {
+      "groupId": "group-ethnicity",
+      "label": "Federal Ethnicity and Race",
+      "headerMode": "existing",
+      "members": ["Ethnicity"],
+      "memberRowIds": { "Ethnicity": ["TRFedEthnicity", "TRRace", "TREthnicity"] },
+      "memberOrder": [
+        { "fieldKey": "Ethnicity", "rowId": "TRFedEthnicity" },
+        { "fieldKey": "Ethnicity", "rowId": "TRRace" },
+        { "fieldKey": "Ethnicity", "rowId": "TREthnicity" }
+      ],
+      "headerRowId": ""
+    },
+    {
+      "groupId": "group-address",
+      "label": "Address",
+      "headerMode": "new",
+      "members": ["street", "city"],
+      "memberRowIds": {},
+      "memberOrder": [{ "fieldKey": "street" }, { "fieldKey": "city" }],
+      "headerRowId": ""
+    },
+    {
+      "groupId": "group-phone-numbers",
+      "label": "Phone Numbers",
+      "headerMode": "new",
+      "members": ["home_phone", "school_phone"],
+      "memberRowIds": {},
+      "memberOrder": [{ "fieldKey": "home_phone" }, { "fieldKey": "school_phone" }],
+      "headerRowId": ""
+    }
+  ],
+  "disabledDefaultGroups": [],
+  "readOnlyFields": [],
+  "hiddenFields": [],
+  "additionalFields": [],
+  "autocompleteSettings": {}
+}

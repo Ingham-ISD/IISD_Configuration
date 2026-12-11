@@ -75,6 +75,10 @@
     .config-status {
       margin-top: 0.75em;
     }
+
+    .config-status[data-severity="error"] { color: #b00020; }
+    .config-status[data-severity="warning"] { color: #806000; }
+    #status-messages[hidden] { display: none; }
   </style>
 </head>
 
@@ -95,8 +99,12 @@
       </p>
       <p class="notice">Export includes unsaved changes. Import replaces the current configuration after confirmation.
       </p>
-      <p id="config-status" class="config-status" role="status" aria-live="polite"></p>
-      <p id="registration-status" class="config-status" role="status" aria-live="polite"></p>
+      <p id="config-info" class="config-status" role="status" aria-live="polite"></p>
+      <section id="status-messages" hidden>
+        <h3>Errors and warnings</h3>
+        <p id="config-status" class="config-status" role="status" aria-label="Configuration status" aria-live="polite"></p>
+        <p id="registration-status" class="config-status" role="status" aria-label="Registration status" aria-live="polite"></p>
+      </section>
       <p class="notice">Configure the emergency page only. Hidden rows remain enabled and their values are submitted;
         hiding and read-only access are not security restrictions.</p>
       <h3>Column groups</h3>
@@ -153,10 +161,10 @@
       [/if#MISCACCESS]
     </form>
   </div>
-  <script src="/admin/iisd_configuration/scripts/settings-import-export.js?v=26.12.144"></script>
-  <script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.144"></script>
-  <script src="/admin/iisd_configuration/scripts/student-emergency-definition.js?v=26.12.144"></script>
-  <script src="/admin/iisd_configuration/scripts/student-settings.js?v=26.12.144"></script>
+  <script src="/admin/iisd_configuration/scripts/settings-import-export.js?v=26.12.150"></script>
+  <script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.150"></script>
+  <script src="/admin/iisd_configuration/scripts/student-emergency-definition.js?v=26.12.150"></script>
+  <script src="/admin/iisd_configuration/scripts/student-settings.js?v=26.12.150"></script>
   ~[wc:admin_footer_css]
 </body>
 

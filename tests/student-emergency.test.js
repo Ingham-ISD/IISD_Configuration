@@ -78,6 +78,7 @@ assert(emergencyDefinition.makeDefaultConfig().order[0] === "EmergContact1" &&
 var defaults = emergencyDefinition.fields.map(function (field) { return [field[0], field[1]]; });
 var extensionFields = emergencyDefinition.extensionFields;
 eval(loadFunction(settings, "getMappingOrderKey"));
+eval(loadFunction(settings, "normalizeRegisteredMappings"));
 eval(loadFunction(settings, "getGroupOrderKey"));
 eval(loadFunction(settings, "parseGroupRowOrderKey"));
 eval(loadFunction(settings, "normalizeGroupMemberOrder"));
@@ -100,6 +101,7 @@ saved.hiddenFields = ["Doctor"];
 var JSON = { parse: function () { return saved; } };
 var $configField = { val: function () { return "saved"; } };
 var $status = { text: function (message) { throw new Error(message); } };
+function setStatus(message) { $status.text(message); }
 var restored = readConfig(true);
 assert(restored.order.join(",") === saved.order.join(",") && restored.hiddenFields[0] === "Doctor" &&
   restored.additionalFields[0].field === "Concussion_Awareness",
