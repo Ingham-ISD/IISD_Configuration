@@ -509,9 +509,8 @@ require(["jquery"], function ($j) {
   }
 
   function getCodesetKey(mapping) {
-    return mapping && mapping.source === "extension" &&
-      mapping.table.toLowerCase() === "s_mi_stu_gc_x" &&
-      mapping.field.toLowerCase() === "immcountryofbirth" ? "immcountryofbirth" : "";
+    var entry = window.IISDRegistrations && window.IISDRegistrations.findCodeSet(definition, mapping);
+    return entry ? entry.key : "";
   }
 
   function createFreeFormCell(item) {
@@ -529,7 +528,11 @@ require(["jquery"], function ($j) {
         renderOrder();
         renderColumnGroups();
       });
-    return $cell.append($checkbox);
+    var entry = (definition.codeSets || []).filter(function (candidate) {
+      return candidate.key === item.codesetKey;
+    })[0];
+    var source = entry.optionsKind === "datalist" ? " List: " + entry.listLabel : " CodeSet: " + entry.codeType;
+    return $cell.append($checkbox, $j("<span>").text(source));
   }
 
   /** Build display/access metadata for standard fields and configured additional mappings. */
@@ -1401,7 +1404,7 @@ require(["jquery"], function ($j) {
   function loadReleaseDefaults() {
     var defaultsRequest = !isDemographics
       ? $j.Deferred().resolve({ groups: [] }).promise()
-      : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.150");
+      : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.152");
     defaultsRequest
       .done(function (defaultsConfig) {
         // Validate the fetched defaults independently; a malformed optional file should not

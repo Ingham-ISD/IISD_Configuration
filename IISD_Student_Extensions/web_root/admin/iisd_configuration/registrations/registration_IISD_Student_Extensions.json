@@ -6,6 +6,10 @@
     "student-transfer": "/admin/students/edittransfer1.iisd_student_extensions.content.footer.txt",
     "student-emergency": "/admin/students/emergency.iisd_student_extensions.content.footer.txt"
   },
+  "codeSets": [
+    { "page": "student-demographics", "key": "immcountryofbirth", "source": "extension", "table": "S_MI_STU_GC_X", "field": "immCountryOfBirth", "optionsId": "iisd-student-code-sets-country", "optionsKind": "codeset", "codeType": "Country" },
+    { "page": "student-demographics", "key": "home_room", "source": "student", "field": "home_room", "optionsId": "iisd-student-home-room-options", "optionsKind": "datalist", "listLabel": "current student's teachers (CC / Teachers)" }
+  ],
   "fields": [
     { "id": "iisd.student.home_room", "label": "Home Room", "source": "student", "field": "home_room", "coreTable": "Students", "rows": { "student-demographics": "iisdStudent_home_room" } },
     { "id": "iisd.student.state_studentnumber", "label": "State Student Number", "source": "student", "field": "state_studentnumber", "coreTable": "Students", "rows": { "student-demographics": "iisdStudent_state_studentnumber" } },

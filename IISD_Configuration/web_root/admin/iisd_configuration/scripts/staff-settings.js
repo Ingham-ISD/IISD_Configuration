@@ -458,6 +458,9 @@ require(["jquery"], function ($j) {
   function createFreeFormCell(item) {
     var $cell = $j("<td>");
     if (!item.codesetKey) return $cell;
+    var codeSet = (definition.codeSets || []).filter(function (entry) {
+      return entry.key === item.codesetKey;
+    })[0];
     var $checkbox = $j("<input>").attr("type", "checkbox")
       .addClass("allow-freeform-checkbox")
       .attr("data-codeset-key", item.codesetKey)
@@ -469,7 +472,10 @@ require(["jquery"], function ($j) {
         renderOrder();
         renderColumnGroups();
       });
-    return $cell.append($checkbox);
+    var codeType = codeSet && codeSet.codeType;
+    return $cell.append($checkbox, $j("<span>").text(codeType
+      ? " CodeSet: " + codeType
+      : " CodeSet: not specified by provider"));
   }
 
   /** Build display/access metadata for standard fields and configured additional mappings. */
@@ -1244,7 +1250,7 @@ require(["jquery"], function ($j) {
         errors.length ? "Registration: " + errors.join(" ") : "", "warning");
     });
   }
-  $j.getJSON("/admin/iisd_configuration/" + definition.defaultColumnGroupsFile + "?v=26.12.150")
+  $j.getJSON("/admin/iisd_configuration/" + definition.defaultColumnGroupsFile + "?v=26.12.152")
     .done(function (defaultsConfig) {
       // Validate the fetched defaults independently; a malformed optional file should not
       // invalidate the administrator's saved field order or mappings.

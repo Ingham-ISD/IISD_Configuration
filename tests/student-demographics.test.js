@@ -99,18 +99,18 @@ eval(loadFunction(settings, "getFieldAccess"));
 eval(loadFunction(settings, "getCodesetKey"));
 eval(loadFunction(settings, "getOrderableFields"));
 eval(loadFunction(runtime, "applyDeployedColumnGroups"));
-eval(loadFunction(runtime, "markCountryControl"));
+eval(loadFunction(runtime, "markStudentOptions"));
 
 var markedAttributes = {};
-var existingCountry = { attr: function (name, value) { markedAttributes[name] = value; return this; } };
-markCountryControl(existingCountry, { table: "s_mi_stu_gc_x", field: "IMMCountryOfBirth" });
-assert(markedAttributes.hasOwnProperty("data-iisd-student-country") &&
+var existingCountry = { length: 1, attr: function (name, value) { markedAttributes[name] = value; return this; } };
+markStudentOptions(existingCountry, { source: "extension", table: "s_mi_stu_gc_x", field: "IMMCountryOfBirth" });
+assert(markedAttributes["data-iisd-student-options-key"] === "immcountryofbirth" &&
   markedAttributes.hasOwnProperty("data-iisd-autocomplete"),
-  "Existing and template Country controls must be marked for autocomplete regardless of casing");
+  "Registered Country controls must be marked for autocomplete regardless of casing");
 markedAttributes = {};
-markCountryControl(existingCountry, { table: "U_IISD_Students", field: "Nickname" });
-assert(!markedAttributes.hasOwnProperty("data-iisd-student-country"),
-  "Unrelated extension fields must not receive Country autocomplete");
+markStudentOptions(existingCountry, { source: "extension", table: "U_IISD_Students", field: "Nickname" });
+assert(!markedAttributes.hasOwnProperty("data-iisd-student-options-key"),
+  "Unregistered extension fields must not receive autocomplete");
 
 var config = makeDefaultConfig();
 var otherDefaults = makeDefaultConfig();
@@ -547,7 +547,7 @@ function mappingSelection(nodes) {
     0: nodes[0], length: nodes.length,
     find: function (selector) {
       if (!nodes.length) return mappingSelection([]);
-      if (selector === "input, select, textarea") return mappingSelection(studentControls);
+      if (selector === "input, select, textarea") return mappingSelection(nodes[0].control ? [nodes[0].control] : studentControls);
       if (selector === "label") return mappingSelection(nodes[0].label ? [nodes[0].label] : []);
       return mappingSelection([]);
     },
@@ -578,11 +578,14 @@ var $studentTableBody = {
     studentControls.push(selection[0].control);
   }
 };
-var homeRoom = { field: "HOME_ROOM", label: "Home Room (K-6 Only)", orderId: "mapping-home" };
+var homeRoom = { source: "student", field: "HOME_ROOM", label: "Home Room (K-6 Only)", orderId: "mapping-home" };
 var existingRow = { id: "native-home", cells: [{}] };
 studentControls = [{ name: "home_room", row: existingRow }];
 assert(getStudentMappingRow(homeRoom)[0] === existingRow && appendedRows.length === 0,
   "Existing student controls must be reused without adding duplicate fields");
+assert(studentControls[0]["data-iisd-student-options-key"] === "home_room" &&
+  studentControls[0].list === "iisd-student-home-room-options",
+  "A reused Home Room control must receive the teacher list and validation marker");
 assert(existingRow.cells[0].title === "[Students]home_room",
   "Existing field rows must receive the template's field-name tooltip");
 studentControls = [{ name: "generated", "data-validation": '{"key":"students.home_room"}', row: existingRow }];
@@ -592,7 +595,8 @@ assert(getStudentMappingRow(homeRoom)[0] === existingRow && appendedRows.length 
 studentControls = [];
 var homeRow = getStudentMappingRow(homeRoom);
 assert(homeRow[0] === templateRow && templateRow.id === "iisd-field-mapping-home" &&
-  templateLabel.text === "Home Room (K-6 Only)" && appendedRows.length === 1,
+  templateLabel.text === "Home Room (K-6 Only)" && templateInput["data-iisd-student-options-key"] === "home_room" &&
+  appendedRows.length === 1,
   "Home Room must render the configured label and add its server-rendered row");
 assert(getStudentMappingRow(homeRoom)[0] === templateRow && appendedRows.length === 1,
   "Repeated mappings must not add another Home Room control");

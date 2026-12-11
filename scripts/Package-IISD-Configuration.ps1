@@ -277,7 +277,7 @@ try {
     Write-Output "Updated ${Project} plugin version: $currentVersion -> $nextVersion"
     Write-Output "Created install package: $archivePath"
     if ($Project -eq "IISD_Configuration") {
-        Write-Output "Repackage and redeploy both extension plugins for their updated script URLs."
+        Write-Output "Deploy with compatible extension plugins; shared script URLs are managed by IISD_Configuration."
     }
     Write-Output "Retained the 10 most recent ZIP files in $archivesDirectory"
 }

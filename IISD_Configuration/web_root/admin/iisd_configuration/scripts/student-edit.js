@@ -300,11 +300,13 @@ require(["jquery"], function ($j) {
             .filter("tr").first();
         }
 
-        function markCountryControl($input, mapping) {
-          if (mapping.table.toLowerCase() === "s_mi_stu_gc_x" &&
-            mapping.field.toLowerCase() === "immcountryofbirth") {
-            $input.attr("data-iisd-student-country", "").attr("data-iisd-autocomplete", "");
-          }
+        function markStudentOptions($input, mapping) {
+          var entry = demographicsDefinition && window.IISDRegistrations &&
+            window.IISDRegistrations.findCodeSet(demographicsDefinition, mapping);
+          if (!entry || !$input.length) return;
+          $input.attr("data-iisd-student-options-key", entry.key);
+          if (entry.optionsKind === "datalist") $input.attr("list", entry.optionsId);
+          else $input.attr("data-iisd-autocomplete", "");
         }
 
         function applyTemplateTitle($row, $template) {
@@ -343,6 +345,7 @@ require(["jquery"], function ($j) {
           if ($existing.length) {
             var $existingRow = $existing.closest("tr");
             applyTemplateTitle($existingRow, $template);
+            markStudentOptions($existing, mapping);
             return $existingRow;
           }
 
@@ -351,6 +354,7 @@ require(["jquery"], function ($j) {
             return $j();
           }
           $template.find("label").first().text(mapping.label);
+          markStudentOptions($template.find("input, select, textarea").first(), mapping);
           if (emergencyDefinition) $template.find("input, select, textarea").prop("disabled", false);
           $template.detach().attr("id", getMappingRowId(mapping));
           $studentTableBody.append($template);
@@ -381,7 +385,7 @@ require(["jquery"], function ($j) {
                 continue;
               }
               var $input = $template.find("input, select, textarea").first();
-              markCountryControl($input, mapping);
+              markStudentOptions($input, mapping);
               var inputName = $input.attr("name");
               if (!inputName || inputName.indexOf("[") !== -1) {
                 console.warn("IISD Student Edit: PowerSchool did not resolve the extension field name in its fragment:", mapping.table, mapping.field);
@@ -394,7 +398,7 @@ require(["jquery"], function ($j) {
                 // Reuse a control already rendered by PowerSchool rather than submitting duplicates.
                 var $existingExtensionRow = $existingInput.closest("tr");
                 applyTemplateTitle($existingExtensionRow, $template);
-                markCountryControl($existingInput, mapping);
+                markStudentOptions($existingInput, mapping);
                 mappingRows[mapping.orderId] = $existingExtensionRow;
                 continue;
               }
@@ -845,8 +849,20 @@ require(["jquery"], function ($j) {
       }
 
       function initializeStudentAutocomplete() {
-        $j("[data-iisd-student-country]").each(function () {
+        $j("[data-iisd-student-options-key]").each(function () {
           var $input = $j(this);
+          var settingKey = $input.attr("data-iisd-student-options-key");
+          var entry = (demographicsDefinition.codeSets || []).filter(function (candidate) {
+            return candidate.key === settingKey;
+          })[0];
+          if (!entry) {
+            console.error("IISD Student Edit: option registration is missing for " + settingKey + ".");
+            $input.after($j("<span>").text(" Option validation is unavailable; contact an administrator."));
+            return;
+          }
+          var isList = entry.optionsKind === "datalist";
+          var fieldLabel = entry.field;
+          var sourceLabel = isList ? entry.listLabel + " list" : entry.codeType + " CodeSet";
           if ($input.prop("tagName").toLowerCase() !== "input") {
             var $replacement = $j("<input>").attr("type", "text");
             var attributes = $input[0].attributes;
@@ -862,18 +878,18 @@ require(["jquery"], function ($j) {
             $input = $replacement;
           }
           var options = [];
-          var $textarea = $j("#iisd-student-code-sets-country");
-          if ($textarea.length) {
-            $j("<div>").html($textarea.val()).find("option").each(function () {
-              var value = $j(this).val();
-              if (value) options.push(value);
-            });
-          }
+          var $source = $j("#" + entry.optionsId);
+          var $options = isList ? $source.find("option") :
+            ($source.length ? $j("<div>").html($source.val()).find("option") : $j());
+          $options.each(function () {
+            var value = $j(this).val();
+            if (value) options.push(value);
+          });
           if (!options.length) {
-            console.error("IISD Student Edit: the Country CodeSet has no available values.");
-            $input.after($j("<span>").text(" Country CodeSet has no available values; contact an administrator."));
+            console.error("IISD Student Edit: the " + sourceLabel + " has no available values.");
+            $input.after($j("<span>").text(" " + sourceLabel + " has no available values; contact an administrator."));
           }
-          var setting = (config.autocompleteSettings || {}).immcountryofbirth;
+          var setting = (config.autocompleteSettings || {})[settingKey];
           var allowFreeForm = !!setting && setting.allowFreeForm === true;
           var originalValue = $input.val() || "";
 
@@ -883,8 +899,8 @@ require(["jquery"], function ($j) {
               !value || value === originalValue || options.indexOf(value) !== -1;
             if ($input[0].setCustomValidity) {
               $input[0].setCustomValidity(valid ? "" :
-                (options.length ? "Choose a value from the Country CodeSet." :
-                  "The Country CodeSet has no available values; contact an administrator."));
+                (options.length ? "Choose a value from the " + sourceLabel + "." :
+                  "The " + sourceLabel + " has no available values; contact an administrator."));
             }
             return valid;
           }
@@ -895,8 +911,8 @@ require(["jquery"], function ($j) {
           });
           var $form = $input.closest("form");
           if (!$form.length) {
-            console.error("IISD Student Edit: Country of Birth is not inside a form; CodeSet submission validation is unavailable.");
-            $input.after($j("<span>").text(" Country validation is unavailable; contact an administrator."));
+            console.error("IISD Student Edit: " + fieldLabel + " is not inside a form; submission validation is unavailable.");
+            $input.after($j("<span>").text(" " + fieldLabel + " validation is unavailable; contact an administrator."));
             return;
           }
           $form.on("submit", function (event) {
@@ -931,12 +947,14 @@ require(["jquery"], function ($j) {
               !target || (target.tagName || "").toLowerCase() !== "input") return;
             var type = (target.type || "text").toLowerCase();
             if (["button", "submit", "reset", "checkbox", "radio", "image", "file"].indexOf(type) !== -1) return;
+            // Let the browser accept a native datalist suggestion before validating submission.
+            if (isList && target === $input[0]) return;
             var widget = $j(target).data("ui-autocomplete") || $j(target).data("autocomplete");
             if (widget && widget.menu && widget.menu.active && widget.menu.active.length &&
               widget.menu.element.is(":visible")) return;
             blockInvalidSubmission(event);
           }, true);
-          if (typeof $input.autocomplete === "function" && !$input[0].disabled && !$input[0].readOnly) {
+          if (!isList && typeof $input.autocomplete === "function" && !$input[0].disabled && !$input[0].readOnly) {
             $input.autocomplete({
               source: function (request, response) {
                 var term = request.term.toLowerCase();
@@ -948,8 +966,8 @@ require(["jquery"], function ($j) {
             $input.on("focus", function () {
               if ($input.val() === "") $input.autocomplete("search", "");
             });
-          } else if (typeof $input.autocomplete !== "function") {
-            console.warn("IISD Student Edit: jQuery UI autocomplete is unavailable; Country CodeSet validation remains active.");
+          } else if (!isList && typeof $input.autocomplete !== "function") {
+            console.warn("IISD Student Edit: jQuery UI autocomplete is unavailable; " + sourceLabel + " validation remains active.");
           }
         });
       }
@@ -957,7 +975,7 @@ require(["jquery"], function ($j) {
       function loadDefaultsAndApply() {
         var defaultsRequest = transferDefinition || emergencyDefinition
           ? $j.Deferred().resolve({ groups: [] }).promise()
-          : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.150");
+          : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.152");
         defaultsRequest
           .done(function (defaultsConfig) {
             if (!hasSavedConfiguration) applyDeployedColumnGroups(defaultsConfig);
@@ -972,18 +990,32 @@ require(["jquery"], function ($j) {
           });
       }
 
-      if (hasSavedConfiguration || !demographicsDefinition) {
+      if (!demographicsDefinition) {
         loadDefaultsAndApply();
       } else if (!window.IISDRegistrations) {
         console.error("IISD Student Edit: registration loader could not be loaded.");
         $j("#iisd-student-edit-config").after($j("<p>").text(
-          "Student registrations could not be loaded; plugin defaults may be unavailable. Contact an administrator."));
+          "Student registrations could not be loaded; plugin defaults and option validation may be unavailable. Contact an administrator."));
         loadDefaultsAndApply();
       } else {
-        window.IISDRegistrations.load($j, "student-demographics", demographicsDefinition, [], function (errors) {
+        window.IISDRegistrations.load($j, "student-demographics", demographicsDefinition, config.additionalFields, function (errors) {
+          if (hasSavedConfiguration && config.additionalFields.some(function (mapping) {
+            if (!mapping || (mapping.source !== "student" && mapping.source !== "extension") ||
+              typeof mapping.field !== "string") return false;
+            var fields = mapping.source === "student" ? demographicsDefinition.studentFields : demographicsDefinition.extensionFields;
+            return !fields.some(function (field) {
+              return field.field.toLowerCase() === mapping.field.toLowerCase() &&
+                (mapping.source !== "extension" || (typeof mapping.table === "string" &&
+                  (field.table.toLowerCase() === mapping.table.toLowerCase() ||
+                    field.dbTableName.toLowerCase() === mapping.table.toLowerCase())));
+            });
+          })) {
+            errors.push("One or more saved fields are missing their registrations.");
+            console.warn("IISD Student Edit: one or more saved fields are missing their registrations.");
+          }
           if (errors.length) $j("#iisd-student-edit-config").after($j("<p>").text(
-            "Student registration warnings: " + errors.join(" ") + " Plugin defaults may be unavailable."));
-          config = demographicsDefinition.makeDefaultConfig();
+            "Student registration warnings: " + errors.join(" ") + " Plugin defaults or option validation may be unavailable."));
+          if (!hasSavedConfiguration) config = demographicsDefinition.makeDefaultConfig();
           loadDefaultsAndApply();
         });
       }

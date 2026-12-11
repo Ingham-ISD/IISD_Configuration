@@ -32,7 +32,8 @@ for (var i = 0; i < target.codeSets.length; i++) {
   for (var p = 0; p < 2; p++) {
     var page = p ? "edit" : "new";
     var fragment = read("IISD_Staff_Extensions\\web_root\\admin\\faculty\\" + page + ".iisd_staff_extensions.content.footer.txt");
-    assert(fragment.indexOf('id="' + entry.optionsId + '"') !== -1, "Missing registered options in " + page);
+    assert(fragment.indexOf('id="' + entry.optionsId + '" hidden>~[x:codesetoptions;codetype=' +
+      entry.codeType + ';') !== -1, "Registered CodeType must match its options in " + page);
   }
 }
 var original = manifest.codeSets;
@@ -48,6 +49,10 @@ manifest.codeSets = [{ key: "special", legacyLabel: "Special", source: "standard
 target = definition();
 assert(!merge(manifest, target).length && target.codeSets[0].key === "special",
   "A provider must be able to register a different CodeSet without shared-code changes");
+manifest.codeSets[0].codeType = " ";
+assert(merge(manifest, definition()).length, "An empty CodeType must be rejected");
+manifest.codeSets[0].codeType = 123;
+assert(merge(manifest, definition()).length, "A non-string CodeType must be rejected");
 manifest.codeSets = original;
 target = definition();
 assert(!window.IISDRegistrations.merge([], "staff-edit", target, []).length && !target.codeSets,

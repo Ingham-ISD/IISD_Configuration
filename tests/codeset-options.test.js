@@ -35,7 +35,7 @@ for (var pageIndex = 0; pageIndex < pages.length; pageIndex++) {
 var student = fso.OpenTextFile(fso.BuildPath(root,
   "IISD_Student_Extensions\\web_root\\admin\\students\\generaldemographics.iisd_student_extensions.content.footer.txt"), 1).ReadAll();
 var country = /<textarea id="iisd-student-code-sets-country"\s+hidden>\s*~\[x:codesetoptions;codetype=Country;includeblank;value=~\(\[Students\.S_MI_STU_GC_X\]immCountryOfBirth\)\]\s*<\/textarea>/;
-if (!country.test(student) || student.indexOf("data-iisd-student-country data-iisd-autocomplete") < 0) {
+if (!country.test(student) || student.indexOf('name="[Students.S_MI_STU_GC_X]immCountryOfBirth"') < 0) {
   throw new Error("Student Country CodeSet options or target control are missing");
 }
 var studentMain = fso.OpenTextFile(fso.BuildPath(root,

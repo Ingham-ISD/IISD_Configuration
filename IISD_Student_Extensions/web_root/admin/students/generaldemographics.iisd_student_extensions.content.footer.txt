@@ -113,7 +113,7 @@
       <td class="bold" title="[Students.S_MI_STU_GC_X]immCountryOfBirth"><label
           for="iisd-student-country-of-birth">~[text:iisd_student_extensions.html.admin_students.generaldemographics.country_of_birth]</label></td>
       <td><input id="iisd-student-country-of-birth" type="text" name="[Students.S_MI_STU_GC_X]immCountryOfBirth"
-          value="~([Students.S_MI_STU_GC_X]immCountryOfBirth)" data-iisd-student-country data-iisd-autocomplete></td>
+          value="~([Students.S_MI_STU_GC_X]immCountryOfBirth)"></td>
     </tr>
     <tr id="iisdExtension_s_mi_stu_gc_x_residentcounty">
       <td class="bold" title="[Students.S_MI_STU_GC_X]residentCounty"><label

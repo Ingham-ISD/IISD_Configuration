@@ -25,17 +25,34 @@ window.IISDRegistrations = (function () {
       throw new Error("Invalid CodeSet registrations.");
     }
     (manifest.codeSets || []).forEach(function (entry) {
+      var isStudent = entry && typeof entry.page === "string" && entry.page.indexOf("student-") === 0;
       if (!entry || typeof entry.key !== "string" || !identifierPattern.test(entry.key) ||
-        typeof entry.legacyLabel !== "string" || !entry.legacyLabel.trim() || entry.legacyLabel.length > 200 ||
+        (!isStudent && (typeof entry.legacyLabel !== "string" || !entry.legacyLabel.trim() || entry.legacyLabel.length > 200)) ||
         typeof entry.field !== "string" || !identifierPattern.test(entry.field) ||
         typeof entry.optionsId !== "string" || !rowPattern.test(entry.optionsId) ||
-        (entry.source !== "standard" && entry.source !== "extension") ||
+        (typeof entry.codeType !== "undefined" &&
+          (typeof entry.codeType !== "string" || !entry.codeType.trim() || entry.codeType.length > 200)) ||
+        (isStudent && (entry.page !== "student-demographics" ||
+          (entry.optionsKind !== "codeset" && entry.optionsKind !== "datalist") ||
+          (entry.optionsKind === "codeset" && !entry.codeType) ||
+          (entry.optionsKind === "datalist" && (typeof entry.listLabel !== "string" ||
+            !entry.listLabel.trim() || entry.listLabel.length > 200)))) ||
+        (isStudent ? (entry.source !== "student" && entry.source !== "extension") :
+          (typeof entry.page !== "undefined" || (entry.source !== "standard" && entry.source !== "extension"))) ||
         (entry.source === "extension" && (typeof entry.table !== "string" || !identifierPattern.test(entry.table))) ||
         (entry.source === "standard" && (typeof entry.rowId !== "string" || !rowPattern.test(entry.rowId) ||
           typeof entry.validationKey !== "string" || !fieldIdPattern.test(entry.validationKey)))) {
         throw new Error("Invalid CodeSet registration.");
       }
-      if (!manifest.pages["staff-new"] || !manifest.pages["staff-edit"] ||
+      if (isStudent) {
+        if (!manifest.pages[entry.page] || !manifest.fields.some(function (field) {
+          return field && field.source === entry.source && typeof field.field === "string" &&
+            field.field.toLowerCase() === entry.field.toLowerCase() &&
+            (entry.source !== "extension" || (typeof field.table === "string" &&
+              field.table.toLowerCase() === entry.table.toLowerCase())) &&
+            field.rows && field.rows[entry.page];
+        })) throw new Error("Student option registration requires a matching field and fragment.");
+      } else if (!manifest.pages["staff-new"] || !manifest.pages["staff-edit"] ||
         (entry.source === "extension" && !manifest.fields.some(function (field) {
           return field && field.source === "extension" && typeof field.table === "string" &&
             typeof field.field === "string" && field.table.toLowerCase() === entry.table.toLowerCase() &&
@@ -185,11 +202,12 @@ window.IISDRegistrations = (function () {
         known[fieldKey] = catalogField;
         acceptedFields[fieldKey] = true;
       });
-      if (page.indexOf("staff-") !== 0 || !manifest.pages[page]) return;
+      if (!manifest.pages[page]) return;
       if (!definition.codeSets) definition.codeSets = [];
       (manifest.codeSets || []).forEach(function (entry) {
+        if (entry.page ? entry.page !== page : page.indexOf("staff-") !== 0) return;
         if ((entry.source === "standard" && !standard[entry.field.toLowerCase()]) ||
-          (entry.source === "extension" && !acceptedFields[key(entry)])) {
+          (entry.source !== "standard" && !acceptedFields[key(entry)])) {
           errors.push(entry.key + ": CodeSet field is unavailable or conflicts with another registration.");
           return;
         }
@@ -197,7 +215,7 @@ window.IISDRegistrations = (function () {
           return existing.key.toLowerCase() === entry.key.toLowerCase() ||
             existing.optionsId.toLowerCase() === entry.optionsId.toLowerCase() ||
             (existing.source === entry.source && existing.field.toLowerCase() === entry.field.toLowerCase() &&
-              (entry.source === "standard" || existing.table.toLowerCase() === entry.table.toLowerCase()));
+              (entry.source !== "extension" || existing.table.toLowerCase() === entry.table.toLowerCase()));
         });
         if (duplicate) {
           errors.push(entry.key + ": duplicate CodeSet registration.");
@@ -256,5 +274,20 @@ window.IISDRegistrations = (function () {
       });
   }
 
-  return { load: load, merge: merge };
+  function findCodeSet(definition, mapping) {
+    if (!mapping || typeof mapping.field !== "string") return null;
+    return (definition.codeSets || []).filter(function (entry) {
+      if (entry.source !== mapping.source || entry.field.toLowerCase() !== mapping.field.toLowerCase()) return false;
+      if (entry.source !== "extension") return true;
+      if (typeof mapping.table !== "string") return false;
+      if (entry.table.toLowerCase() === mapping.table.toLowerCase()) return true;
+      return (definition.extensionFields || []).some(function (field) {
+        return field.field.toLowerCase() === entry.field.toLowerCase() &&
+          field.table.toLowerCase() === entry.table.toLowerCase() &&
+          field.dbTableName.toLowerCase() === mapping.table.toLowerCase();
+      });
+    })[0] || null;
+  }
+
+  return { load: load, merge: merge, findCodeSet: findCodeSet };
 }());

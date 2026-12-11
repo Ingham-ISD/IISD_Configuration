@@ -94,7 +94,9 @@ function $j(value) {
   if (typeof value !== "string") return new Wrap([value]);
   if (value === "#editPageTRTitle") return new Wrap([titleRow]);
   if (value === "[data-iisd-codeset-key]") return new Wrap(controls.filter(function (n) { return typeof n.attrs["data-iisd-codeset-key"] !== "undefined"; }));
-  if (value === "[data-iisd-student-country]") return new Wrap(controls.filter(function (n) { return typeof n.attrs["data-iisd-student-country"] !== "undefined"; }));
+  if (value === "[data-iisd-student-options-key]") return new Wrap(controls.filter(function (n) {
+    return typeof n.attrs["data-iisd-student-options-key"] !== "undefined";
+  }));
   if (value === "input, select, textarea") return new Wrap(controls);
   if (value.charAt(0) === "#") return new Wrap(textareas[value] ? [textareas[value]] : []);
   if (value.charAt(0) === "<") return new Wrap([node(value.substring(1, value.length - 1), "", "")]);
@@ -200,13 +202,16 @@ assert(controls[0] === unregisteredTitle && !unregisteredTitle.widget && !form.h
   "Without a provider, the native title control must remain untouched");
 definition.codeSets = registration.codeSets;
 source = fso.OpenTextFile(fso.BuildPath(root, "IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\student-edit.js"), 1).ReadAll();
+var studentRegistration = eval("(" + fso.OpenTextFile(fso.BuildPath(root,
+  "IISD_Student_Extensions\\web_root\\admin\\iisd_configuration\\registrations\\registration_IISD_Student_Extensions.json"), 1).ReadAll() + ")");
+var demographicsDefinition = { codeSets: studentRegistration.codeSets };
 eval(load("initializeStudentAutocomplete"));
 function runStudent(allowFreeForm, hasOptions, enableWidget, readOnly) {
   widgetEnabled = enableWidget;
   errors = [];
   var country = node("input", "resolved-country", "Legacy country");
   country.readOnly = !!readOnly;
-  country.attrs["data-iisd-student-country"] = "";
+  country.attrs["data-iisd-student-options-key"] = "immcountryofbirth";
   controls = [country];
   form = { handlers: {}, capture: {}, addEventListener: function (name, handler, capture) {
     assert(capture, "Student submission protection must run in the capture phase");
@@ -258,6 +263,104 @@ runStudent(true, true, true);
 runStudent(false, true, false);
 runStudent(false, false, true);
 runStudent(false, true, true, true);
+function runHomeRoom(allowFreeForm, hasOptions, readOnly) {
+  widgetEnabled = true;
+  errors = [];
+  var home = node("input", "home_room", "Former Teacher");
+  home.readOnly = !!readOnly;
+  home.attrs["data-iisd-student-options-key"] = "home_room";
+  controls = [home];
+  form = { handlers: {}, capture: {}, addEventListener: function (name, handler) { this.capture[name] = handler; } };
+  var list = node("datalist", "", "");
+  list.options = hasOptions ? [node("option", "", "Teacher")] : [];
+  textareas = { "#iisd-student-home-room-options": list };
+  config = { autocompleteSettings: allowFreeForm ? { home_room: { allowFreeForm: true } } : {} };
+  initializeStudentAutocomplete();
+  function submit() {
+    var event = { blocked: false, preventDefault: function () { this.blocked = true; } };
+    form.handlers.submit[0](event);
+    return event.blocked;
+  }
+  assert(!submit(), "Unchanged Home Room values must remain valid");
+  home.value = "";
+  assert(!submit(), "Blank Home Room must remain valid");
+  home.value = "Custom";
+  assert(submit() === (!allowFreeForm && !readOnly), "Home Room must honor its free-form setting");
+  if (!allowFreeForm && !readOnly) {
+    var event = { target: { tagName: "BUTTON", type: "submit" }, blocked: false,
+      preventDefault: function () { this.blocked = true; },
+      stopImmediatePropagation: function () { this.stopped = true; } };
+    form.capture.click(event);
+    assert(event.blocked && event.stopped, "Invalid Home Room must block submission before other handlers");
+    event = { target: home, key: "Enter", blocked: false,
+      preventDefault: function () { this.blocked = true; },
+      stopImmediatePropagation: function () { this.stopped = true; } };
+    form.capture.keydown(event);
+    assert(!event.blocked, "Home Room Enter must allow native datalist selection");
+    event = { blocked: false, preventDefault: function () { this.blocked = true; },
+      stopImmediatePropagation: function () { this.stopped = true; } };
+    form.capture.submit(event);
+    assert(event.blocked && event.stopped, "Invalid Home Room must still block form submission");
+  }
+  if (hasOptions) {
+    home.value = "Teacher";
+    assert(!submit(), "A current teacher must be accepted");
+  } else {
+    assert(errors.length === 1 && home.notice.indexOf("list has no available values") !== -1,
+      "An empty Home Room list must be reported");
+  }
+  assert(!home.widget, "Home Room must retain its native datalist instead of a jQuery widget");
+}
+runHomeRoom(false, true, false);
+runHomeRoom(true, true, false);
+runHomeRoom(false, false, false);
+runHomeRoom(false, true, true);
+demographicsDefinition = { codeSets: [{ key: "vendor_choice", field: "Favorite",
+  optionsId: "vendor-options", optionsKind: "codeset", codeType: "Vendor Choices" }] };
+var vendorInput = node("input", "vendor", "");
+vendorInput.attrs["data-iisd-student-options-key"] = "vendor_choice";
+controls = [vendorInput];
+textareas = { "#vendor-options": node("textarea", "", '<option value="Allowed">Allowed</option>') };
+form = { handlers: {}, capture: {}, addEventListener: function (name, handler) { this.capture[name] = handler; } };
+config = { autocompleteSettings: {} };
+initializeStudentAutocomplete();
+vendorInput.value = "Custom";
+var vendorEvent = { blocked: false, preventDefault: function () { this.blocked = true; } };
+form.handlers.submit[0](vendorEvent);
+assert(vendorEvent.blocked && vendorInput.validity.indexOf("Vendor Choices") !== -1,
+  "A provider-defined option key, source and CodeType must drive runtime validation");
+vendorInput.value = "Allowed";
+vendorEvent.blocked = false;
+form.handlers.submit[0](vendorEvent);
+assert(!vendorEvent.blocked, "Values from a provider-defined options source must be accepted");
+var registrationStart = source.indexOf("      if (!demographicsDefinition) {");
+var registrationEnd = source.lastIndexOf("\n    });");
+assert(registrationStart >= 0 && registrationEnd > registrationStart, "Student runtime registration flow must exist");
+var registrationFlow = new Function("window", "$j", "demographicsDefinition", "config", "hasSavedConfiguration",
+  "loadDefaultsAndApply", source.substring(registrationStart, registrationEnd) + "\nreturn config;");
+var loadCalls = 0, defaultsCalls = 0, savedConfig = { additionalFields: [{ field: "Favorite" }] };
+var provider = { load: function (jquery, page, def, mappings, done) {
+  loadCalls++;
+  assert(page === "student-demographics" && mappings === savedConfig.additionalFields,
+    "Saved mappings must be supplied to the registration loader");
+  done([]);
+} };
+var result = registrationFlow({ IISDRegistrations: provider }, $j,
+  { studentFields: [], extensionFields: [], makeDefaultConfig: function () {
+    throw new Error("Saved configurations must not be reset");
+  } },
+  savedConfig, true, function () { defaultsCalls++; });
+assert(result === savedConfig && loadCalls === 1 && defaultsCalls === 1,
+  "Student runtime must load registrations for saved configurations before applying the page");
+var warning = "";
+var missingProviderConfig = { additionalFields: [{ source: "student", field: "Missing" }] };
+registrationFlow({ IISDRegistrations: { load: function (jquery, page, def, mappings, done) { done([]); } } },
+  function (selector) {
+    if (selector === "<p>") return { text: function (message) { warning = message; return this; } };
+    return { after: function () {} };
+  }, { studentFields: [], extensionFields: [] }, missingProviderConfig, true, function () {});
+assert(warning.indexOf("missing their registrations") !== -1 && warning.indexOf("option validation") !== -1,
+  "Missing saved-field registrations must visibly warn that validation may be unavailable");
 config = { additionalFields: [], order: ["home_phone", "school_phone"],
   columnGroups: [], disabledDefaultGroups: [] };
 var defaultGroupsPath = fso.BuildPath(root,

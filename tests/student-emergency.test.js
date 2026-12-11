@@ -137,6 +137,8 @@ rows[expectedIds[0]] = { count: 1, body: {} };
 assert(getInvalidEmergencyFields()[0][0] === "EmergContact1", "Rows in another table must fail preflight");
 
 var templateName = "generated-concussion-name", nativeControl = null, nativeRow = {}, moved = false;
+var demographicsDefinition = null;
+eval(loadFunction(runtime, "markStudentOptions"));
 var templateControl = { first: function () { return this; }, attr: function () { return templateName; },
   prop: function (name, value) { this[name] = value; return this; } };
 var template = {

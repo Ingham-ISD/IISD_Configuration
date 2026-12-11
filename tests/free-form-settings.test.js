@@ -74,7 +74,9 @@ function getGroupMemberLabel(m) { return getOrderableField(m.fieldKey).label; }
 function createAccessSelect() { return new Element("select"); }
 renderOrder(); renderColumnGroups();
 assert($orderBody.children.length === 3 && $orderBody.children[0].children.length === 5, "Order rows need five cells");
-assert($orderBody.children[0].children[3].children.length === 1, "Title needs checkbox");
+assert($orderBody.children[0].children[3].children.length === 2 &&
+  $orderBody.children[0].children[3].children[1].label === " CodeSet: IISD Faculty Title",
+  "Title needs a checkbox and its CodeSet name");
 assert($orderBody.children[1].children[3].children.length === 0, "Other fields need an empty cell");
 assert($orderBody.children[2].children[3].children.length === 0, "Groups must not have a checkbox");
 var groupTable = $groupsContainer.children[0].children[3], body = groupTable.children[1];
@@ -83,8 +85,20 @@ assert(groupTable.children[0].indexOf("<th scope='col'>Action</th>") !== -1,
   "Faculty group tables must label their action column");
 assert(body.children[0].children.length === 5 && body.children[0].children[3].children[0].props.checked,
   "Renamed Department needs a checked checkbox from legacy settings");
+assert(body.children[0].children[3].children[1].label === " CodeSet: IISD Faculty Dept" &&
+  body.children[1].children[3].children[1].label === " CodeSet: IISD Faculty Program",
+  "Grouped extension fields must display their registered CodeSet names");
 assert(!body.children[1].children[3].children[0].props.checked && body.children[2].children[3].children.length === 0,
   "Program defaults false and a misleading label must not create a checkbox");
+var supervisorCell = createFreeFormCell({ codesetKey: "supervised_by", label: "Supervised By" });
+assert(supervisorCell.children[1].label === " CodeSet: IISD Faculty Sprvsr",
+  "Supervised By must display its registered CodeSet name");
+var originalCodeType = definition.codeSets[0].codeType;
+delete definition.codeSets[0].codeType;
+var legacyCell = createFreeFormCell({ codesetKey: "title", label: "Title" });
+assert(legacyCell.children[1].label === " CodeSet: not specified by provider",
+  "An older registration without a CodeType must not claim a source");
+definition.codeSets[0].codeType = originalCodeType;
 var check = body.children[1].children[3].children[0];
 check.props.checked = true; check.handlers.change.call(check);
 assert(savedField === "serialized" && persisted.program.allowFreeForm === true && !persisted.title && persisted.Department.allowFreeForm,
@@ -252,6 +266,11 @@ assert(config.columnGroups.map(function (group) { return group.groupId; }).join(
   "Faculty default groups must match the supplied PowerSchool configuration");
 
 source = fso.OpenTextFile(fso.BuildPath(root, "IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\student-settings.js"), 1).ReadAll();
+eval(fso.OpenTextFile(fso.BuildPath(root,
+  "IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\registrations.js"), 1).ReadAll());
+var studentRegistration = eval("(" + fso.OpenTextFile(fso.BuildPath(root,
+  "IISD_Student_Extensions\\web_root\\admin\\iisd_configuration\\registrations\\registration_IISD_Student_Extensions.json"), 1).ReadAll() + ")");
+definition = { codeSets: studentRegistration.codeSets, extensionFields: [] };
 eval(load("getCodesetKey"));
 eval(load("createFreeFormCell"));
 eval(load("isHomeAddressAreaGroup"));
@@ -277,9 +296,10 @@ function getGroupRowOrderKey(fieldKey, rowId) { return "field-row:" + fieldKey +
 function removeEmptyMichiganGeneralGroup() {}
 renderOrder();
 assert($orderBody.children.length === 1 &&
-  $orderBody.children[0].children[3].children.length === 1 &&
-  !$orderBody.children[0].children[3].children[0].props.checked,
-  "Student Country must offer a disabled-by-default free-form setting in the field order");
+  $orderBody.children[0].children[3].children.length === 2 &&
+  !$orderBody.children[0].children[3].children[0].props.checked &&
+  $orderBody.children[0].children[3].children[1].label === " CodeSet: Country",
+  "Student Country must show its CodeSet and disabled-by-default free-form setting");
 var countryCheck = $orderBody.children[0].children[3].children[0];
 countryCheck.props.checked = true;
 countryCheck.handlers.change.call(countryCheck);
@@ -292,7 +312,8 @@ config.columnGroups = [{ groupId: "group-1", label: "Student", headerMode: "new"
 renderColumnGroups();
 var studentGroup = $groupsContainer.children[0].children[3];
 assert(studentGroup.children[0].indexOf("Allow Free-Form") !== -1 &&
-  studentGroup.children[1].children[0].children[3].children[0].props.checked,
+  studentGroup.children[1].children[0].children[3].children[0].props.checked &&
+  studentGroup.children[1].children[0].children[3].children[1].label === " CodeSet: Country",
   "Grouped student Country fields must expose the same saved free-form setting");
 assert(studentGroup.children[0].indexOf("<th scope='col'>Action</th>") !== -1,
   "Student group tables must label their action column");
@@ -302,6 +323,37 @@ countryCheck.handlers.change.call(countryCheck);
 assert(!persisted.immcountryofbirth.allowFreeForm &&
   !$groupsContainer.children[0].children[3].children[1].children[0].children[3].children[0].props.checked,
   "Changing grouped student Country free-form must persist and rerender");
+var homeKey = "mapping:mapping-home";
+config.additionalFields.push({ source: "student", field: "HOME_ROOM", label: "Home Room", orderId: "mapping-home" });
+config.order = [homeKey];
+config.columnGroups = [];
+renderOrder();
+var homeCell = $orderBody.children[0].children[3];
+assert(!homeCell.children[0].props.checked &&
+  homeCell.children[1].label === " List: current student's teachers (CC / Teachers)",
+  "Home Room must show its teacher-list source and default to restricted values");
+homeCell.children[0].props.checked = true;
+homeCell.children[0].handlers.change.call(homeCell.children[0]);
+assert(persisted.home_room.allowFreeForm && $orderBody.children[0].children[3].children[0].props.checked,
+  "Home Room free-form setting must persist and survive rerender");
+config.order = ["group:group-home"];
+config.columnGroups = [{ groupId: "group-home", label: "Student", headerMode: "new",
+  members: [homeKey], memberOrder: [{ fieldKey: homeKey }] }];
+renderColumnGroups();
+homeCell = $groupsContainer.children[0].children[3].children[1].children[0].children[3];
+assert(homeCell.children[0].props.checked &&
+  homeCell.children[1].label === " List: current student's teachers (CC / Teachers)",
+  "Grouped Home Room must retain its setting and list source");
+var registeredStudentCodeSets = definition.codeSets;
+definition.codeSets = [];
+assert(!getCodesetKey(config.additionalFields[0]) && !getCodesetKey(config.additionalFields[1]),
+  "Without student option registrations neither field may expose a free-form setting");
+definition.codeSets = registeredStudentCodeSets;
+var originalCountryType = definition.codeSets[0].codeType;
+definition.codeSets[0].codeType = "Provider Choice";
+assert(createFreeFormCell({ codesetKey: definition.codeSets[0].key, label: "Choice" }).children[1].label ===
+  " CodeSet: Provider Choice", "Student settings must display the provider's CodeType");
+definition.codeSets[0].codeType = originalCountryType;
 
 ["staff", "student"].forEach(function (page) {
   source = fso.OpenTextFile(fso.BuildPath(root,
