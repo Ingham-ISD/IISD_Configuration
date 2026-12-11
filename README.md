@@ -1,27 +1,46 @@
 # IISD Configuration
 
-PowerSchool SIS plugin package for configurable field ordering on faculty create/edit, student general demographics, student transfer edit, and student emergency pages.
+PowerSchool SIS plugins for configurable field ordering on faculty create/edit, student general demographics, student transfer edit, and student emergency pages.
+
+The repository is split into three package roots:
+
+- `IISD_Configuration/`: settings, preferences, field catalogs, and shared movement scripts.
+- `IISD_Staff_Extensions/`: faculty schema, labels, and page fragments.
+- `IISD_Student_Extensions/`: student schema, labels, and page fragments, including the independent district-home layout.
+
+The extension fragments load the main plugin's scripts, so install the main plugin and the relevant extension plugin together. The catalogs are still static in the main plugin; third-party registration and discovery have not been implemented. All three packages retain the original MessageKeys filename with disjoint keys; verify that PowerSchool merges them correctly on the target version.
+
+**Upgrade caution:** moving existing schemas between plugins may affect ownership or data. Do not uninstall or upgrade the existing installation until the migration and preservation of existing data, preferences, fragments, and labels have been verified in a non-production SIS.
 
 ## Package layout
 
-- `plugin.xml` is the PowerSchool plugin manifest.
-- `pagecataloging/iisdConfiguration.json` adds the district settings page under System Management customizations.
-- `web_root/admin/iisd_configuration/settings_staff_demographics.html` and `staff-settings.js` provide the district preference-backed configuration page.
-- `web_root/admin/iisd_configuration/staff-demographics-default-column-groups.json` seeds default field groups by faculty header text/row ID and member field/row IDs (including multiple row-ID suffixes for a field); it is loaded automatically on settings and faculty pages.
-- `web_root/admin/faculty/new.iisd_configuration.content.footer.txt` and `edit.iisd_configuration.content.footer.txt` are the faculty page fragments.
-- `web_root/admin/iisd_configuration/settings_student_demographics.html`, `student-settings.js`, and `student-demographics-default-column-groups.json` configure student demographics.
-- `web_root/admin/students/generaldemographics.iisd_configuration.content.footer.txt` and `web_root/admin/iisd_configuration/scripts/student-edit.js` apply the student settings on the general demographics edit page.
-- `web_root/admin/iisd_configuration/settings_student_edittransfer1.html`, `student-edittransfer1-definition.js`, and `web_root/admin/students/edittransfer1.iisd_configuration.content.footer.txt` configure and apply the separate student transfer settings using the shared student scripts.
-- `web_root/admin/iisd_configuration/settings_student_emergency.html`, `student-emergency-definition.js`, and `web_root/admin/students/emergency.iisd_configuration.content.footer.txt` configure the student emergency page using its own preference. The supplied Concussion Awareness field retains its `[01]Concussion_Awareness` binding; the database field must already exist.
-- `web_root/admin/iisd_configuration/scripts/settings-import-export.js` provides configuration import and export for all settings pages; shared staff and student scripts use their module definitions.
+- Each package root has its own `plugin.xml` PowerSchool manifest.
+- `IISD_Configuration/pagecataloging/iisdConfiguration.json` adds the district settings page under System Management customizations.
+- `IISD_Configuration/web_root/admin/iisd_configuration/settings_staff_demographics.html` and `staff-settings.js` provide the district preference-backed configuration page.
+- `IISD_Configuration/web_root/admin/iisd_configuration/staff-demographics-default-column-groups.json` seeds default field groups by faculty header text/row ID and member field/row IDs (including multiple row-ID suffixes for a field); it is loaded automatically on settings and faculty pages.
+- `IISD_Staff_Extensions/web_root/admin/faculty/new.iisd_configuration.content.footer.txt` and `edit.iisd_configuration.content.footer.txt` are the faculty page fragments.
+- `IISD_Configuration/web_root/admin/iisd_configuration/settings_student_demographics.html`, `student-settings.js`, and `student-demographics-default-column-groups.json` configure student demographics.
+- `IISD_Student_Extensions/web_root/admin/students/generaldemographics.iisd_configuration.content.footer.txt` and `IISD_Configuration/web_root/admin/iisd_configuration/scripts/student-edit.js` apply the student settings on the general demographics edit page.
+- `IISD_Configuration/web_root/admin/iisd_configuration/settings_student_edittransfer1.html`, `student-edittransfer1-definition.js`, and `IISD_Student_Extensions/web_root/admin/students/edittransfer1.iisd_configuration.content.footer.txt` configure and apply the separate student transfer settings using the shared student scripts.
+- `IISD_Configuration/web_root/admin/iisd_configuration/settings_student_emergency.html`, `student-emergency-definition.js`, and `IISD_Student_Extensions/web_root/admin/students/emergency.iisd_configuration.content.footer.txt` configure the student emergency page using its own preference. The supplied Concussion Awareness field retains its `[01]Concussion_Awareness` binding; the database field must already exist.
+- `IISD_Configuration/web_root/admin/iisd_configuration/scripts/settings-import-export.js` provides configuration import and export for all settings pages; shared staff and student scripts use their module definitions.
 - Each configurable module has a `*-definition.js` containing its field catalog and release defaults, loaded by its settings and runtime scripts.
-- `web_root/admin/students/district/home.iisd_configuration.content.footer.txt` applies the fixed ACT layout on the student district home page, independently of demographic settings.
-- `MessageKeys/iisd_configuration.US_en.properties` supplies default English labels. Page-catalog titles in `pagecataloging/iisdConfiguration.json` use the MessageKey alone; extension fields in faculty fragments use PowerSchool `~[text:key]` tokens. Add translated locale files alongside it as needed.
-- `user_schema_root/U_IISD_Teachers.xml` defines the IISD extension fields listed in the settings page catalog.
-- `user_schema_root/U_IISD_Students.xml` declares the student School Email and Personal Email extension fields.
+- `IISD_Student_Extensions/web_root/admin/students/district/home.iisd_configuration.content.footer.txt` applies the fixed ACT layout on the student district home page, independently of demographic settings.
+- Each package's `MessageKeys/iisd_configuration.US_en.properties` supplies its own default English labels. Page-catalog titles use the MessageKey alone; fragments use PowerSchool `~[text:key]` tokens. Add translated locale files alongside the relevant package as needed.
+- `IISD_Staff_Extensions/user_schema_root/U_IISD_Teachers.xml` defines the IISD extension fields listed in the settings page catalog.
+- `IISD_Student_Extensions/user_schema_root/U_IISD_Students.xml` declares the student School Email and Personal Email extension fields.
 - `scripts/Package-IISD-Configuration.ps1` increments the plugin patch version and creates a version-named install ZIP.
 
-Edit `web_root/admin/iisd_configuration/staff-demographics-default-column-groups.json` to configure groups that should be added automatically when the plugin is deployed. Each group names an existing header row by ID and lists field keys with their row IDs. Run `.\scripts\Package-IISD-Configuration.ps1` in PowerShell to increment the patch component of the plugin version, update all script cache-busting query versions, and build `archives\IISD_Configuration_v<version>.zip`. The script validates the packaged files, moves prior root-level IISD Configuration ZIPs into `archives\`, and retains only the 10 most recently modified ZIPs there. Install the generated ZIP through Plugin Management.
+Edit `IISD_Configuration/web_root/admin/iisd_configuration/staff-demographics-default-column-groups.json` to configure deployment defaults. Run `.\scripts\Package-IISD-Configuration.ps1` in PowerShell to increment the main plugin version and build `archives\IISD_Configuration_v<version>.zip`. It also updates script URLs in both extension packages, which must then be repackaged and redeployed. It moves prior root-level IISD Configuration ZIPs into `archives\` and retains the 10 most recent ZIPs there; inspect its side effects first.
+
+Create separate extension ZIPs with their package contents at the archive root:
+
+```powershell
+Compress-Archive -Path .\IISD_Staff_Extensions\* -DestinationPath .\IISD_Staff_Extensions.zip
+Compress-Archive -Path .\IISD_Student_Extensions\* -DestinationPath .\IISD_Student_Extensions.zip
+```
+
+Manage each extension manifest's version when releasing that plugin. Install the ZIPs through Plugin Management only after verifying the upgrade path.
 
 ## Architecture and recreation docs
 

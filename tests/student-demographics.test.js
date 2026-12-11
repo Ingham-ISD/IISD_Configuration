@@ -58,10 +58,10 @@ function loadFunction(code, name) {
   return code.substring(start, index);
 }
 
-var settings = source("web_root\\admin\\iisd_configuration\\scripts\\student-settings.js");
-var runtime = source("web_root\\admin\\iisd_configuration\\scripts\\student-edit.js");
+var settings = source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\student-settings.js");
+var runtime = source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\student-edit.js");
 var window = {};
-eval(source("web_root\\admin\\iisd_configuration\\scripts\\student-demographics-definition.js"));
+eval(source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\student-demographics-definition.js"));
 var definition = window.IISDStudentDemographicsDefinition;
 var demographicsDefinition = definition;
 var defaults = definition.fields, studentFields = definition.studentFields;
@@ -113,8 +113,8 @@ assert(otherDefaults.additionalFields[0].label === "School Email" &&
   "Student definition must create independent default mappings");
 config = makeDefaultConfig();
 [
-  ["web_root\\admin\\iisd_configuration\\settings_student_demographics.html", "student-settings.js"],
-  ["web_root\\admin\\students\\generaldemographics.iisd_configuration.content.footer.txt", "student-edit.js"]
+  ["IISD_Configuration\\web_root\\admin\\iisd_configuration\\settings_student_demographics.html", "student-settings.js"],
+  ["IISD_Student_Extensions\\web_root\\admin\\students\\generaldemographics.iisd_configuration.content.footer.txt", "student-edit.js"]
 ].forEach(function (entry) {
   var markup = source(entry[0]);
   var definitionIndex = markup.indexOf("student-demographics-definition.js");
@@ -122,7 +122,7 @@ config = makeDefaultConfig();
     "Student demographics pages must load their definition before the settings or runtime script");
 });
 var originalContactTypesDisabled = false;
-var footer = source("web_root\\admin\\students\\generaldemographics.iisd_configuration.content.footer.txt");
+var footer = source("IISD_Student_Extensions\\web_root\\admin\\students\\generaldemographics.iisd_configuration.content.footer.txt");
 [
   ["U_IISD_Students", "LearningSetting", "iisdExtension_u_iisd_students_learningsetting"],
   ["U_IISD_Students", "Pupil_Code", "iisdExtension_u_iisd_students_pupil_code"],
@@ -218,7 +218,7 @@ assert(restored.order[0] === "submit:submit-1" && restored.order[1] === "dob" &&
   restored.order.indexOf("submit:bad id") === -1,
   "Student reload and import normalization must preserve unique Submit buttons and their positions");
 ["student", "staff"].forEach(function (page) {
-  var markup = source("web_root\\admin\\iisd_configuration\\settings_" + page + "_demographics.html");
+  var markup = source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\settings_" + page + "_demographics.html");
   assert(markup.indexOf('id="add-field"') === -1 && markup.indexOf("Add a field mapping") === -1 &&
     markup.indexOf('id="additional-fields"') === -1 && markup.indexOf('id="extension-field-catalog"') !== -1,
     "Settings must omit the additional mappings table while retaining the catalog: " + page);
@@ -272,8 +272,8 @@ assert(restored.order.join(",") === "group:group-homeaddress" &&
   !getOrderableFields().some(function (field) { return field.key === "Neighborhood"; }),
   "Saved configs must not show Area/Neighborhood separately when Home Address already contains its row");
 saved = null;
-assert(source("web_root\\admin\\iisd_configuration\\settings_student_demographics.html").indexOf('id="reset-config"') !== -1 &&
-  source("web_root\\admin\\iisd_configuration\\settings_staff_demographics.html").indexOf('id="reset-config"') !== -1,
+assert(source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\settings_student_demographics.html").indexOf('id="reset-config"') !== -1 &&
+  source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\settings_staff_demographics.html").indexOf('id="reset-config"') !== -1,
   "Both settings pages must offer an explicit release-default reset");
 assert(settings.indexOf("if (!hasSavedConfiguration) mergeDeployedColumnGroups(config)") !== -1 &&
   runtime.indexOf("if (!hasSavedConfiguration) applyDeployedColumnGroups(defaultsConfig)") !== -1 &&
@@ -289,7 +289,7 @@ saved = null;
 readConfig();
 assert(status.indexOf("could not be read") !== -1, "Invalid preferences must be reported");
 
-var groupsText = source("web_root\\admin\\iisd_configuration\\student-demographics-default-column-groups.json");
+var groupsText = source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\student-demographics-default-column-groups.json");
 var groups = eval("(" + groupsText + ")");
 eval(loadFunction(settings, "getGroupRowLabel"));
 function getFieldLabel(key) { return key; }
@@ -425,7 +425,7 @@ applyFieldAccess(["field-row:PhoneNumbers:generalDemoPageTRHomePhone"], true);
 assert(hiddenRow.hidden && !hiddenRow.disabled,
   "Hiding a student group member must not disable its submitted control");
 
-var fragment = source("web_root\\admin\\students\\generaldemographics.iisd_configuration.content.footer.txt");
+var fragment = source("IISD_Student_Extensions\\web_root\\admin\\students\\generaldemographics.iisd_configuration.content.footer.txt");
 var homeRoomInput = /<input\b[^>]*id="iisd-student-home-room"[^>]*>/.exec(fragment);
 assert(homeRoomInput &&
   homeRoomInput[0].indexOf('name="home_room"') !== -1 &&

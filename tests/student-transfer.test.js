@@ -52,9 +52,9 @@ function loadFunction(code, name) {
 }
 
 var window = {};
-var definitionSource = source("web_root\\admin\\iisd_configuration\\scripts\\student-edittransfer1-definition.js");
-var settings = source("web_root\\admin\\iisd_configuration\\scripts\\student-settings.js");
-var runtime = source("web_root\\admin\\iisd_configuration\\scripts\\student-edit.js");
+var definitionSource = source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\student-edittransfer1-definition.js");
+var settings = source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\student-settings.js");
+var runtime = source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\student-edit.js");
 new Function(definitionSource);
 new Function(settings);
 new Function(runtime);
@@ -195,10 +195,10 @@ assert(!getRowsForColumnGroup(districtGroup).length && errors.length === 1,
 $j = function () { return { length: 0 }; };
 assert(!getRowsForColumnGroup(districtGroup).length && errors.length === 1,
   "A district group with no available members must be skipped without a header error");
-var footer = source("web_root\\admin\\students\\edittransfer1.iisd_configuration.content.footer.txt");
-var catalog = source("pagecataloging\\iisdConfiguration.json");
+var footer = source("IISD_Student_Extensions\\web_root\\admin\\students\\edittransfer1.iisd_configuration.content.footer.txt");
+var catalog = source("IISD_Configuration\\pagecataloging\\iisdConfiguration.json");
 assert(catalog.indexOf('"/admin/iisd_configuration/settings_student_edittransfer1.html"') !== -1 &&
-  fso.FileExists(fso.BuildPath(root, "web_root\\admin\\iisd_configuration\\settings_student_edittransfer1.html")),
+  fso.FileExists(fso.BuildPath(root, "IISD_Configuration\\web_root\\admin\\iisd_configuration\\settings_student_edittransfer1.html")),
   "Transfer navigation must point to the existing settings page");
 assert(footer.indexOf("~[pref:iisd_student_transfer_config]") !== -1 &&
   footer.indexOf("[Students.U_IISD_Students]Graduation_Date") !== -1 &&

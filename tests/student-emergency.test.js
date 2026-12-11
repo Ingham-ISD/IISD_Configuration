@@ -50,9 +50,9 @@ function loadFunction(code, name) {
   return code.substring(start, index);
 }
 var window = {};
-var definitionSource = source("web_root\\admin\\iisd_configuration\\scripts\\student-emergency-definition.js");
-var runtime = source("web_root\\admin\\iisd_configuration\\scripts\\student-edit.js");
-var settings = source("web_root\\admin\\iisd_configuration\\scripts\\student-settings.js");
+var definitionSource = source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\student-emergency-definition.js");
+var runtime = source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\student-edit.js");
+var settings = source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\student-settings.js");
 new Function(definitionSource);
 new Function(runtime);
 new Function(settings);
@@ -168,10 +168,10 @@ moved = false;
 assert(!getStudentMappingRow(mapping).length && !moved && errors === 1,
   "An unresolved PowerSchool binding must not be inserted");
 
-var footer = source("web_root\\admin\\students\\emergency.iisd_configuration.content.footer.txt");
-var page = source("web_root\\admin\\iisd_configuration\\settings_student_emergency.html");
-var catalog = source("pagecataloging\\iisdConfiguration.json");
-var transfer = source("web_root\\admin\\iisd_configuration\\scripts\\settings-import-export.js");
+var footer = source("IISD_Student_Extensions\\web_root\\admin\\students\\emergency.iisd_configuration.content.footer.txt");
+var page = source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\settings_student_emergency.html");
+var catalog = source("IISD_Configuration\\pagecataloging\\iisdConfiguration.json");
+var transfer = source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\settings-import-export.js");
 assert(footer.indexOf("~[pref:iisd_student_emergency_config]") !== -1 &&
   footer.indexOf('name="[01]Concussion_Awareness" disabled') !== -1 &&
   footer.indexOf('id="iisdStudent_concussion_awareness"') !== -1 &&

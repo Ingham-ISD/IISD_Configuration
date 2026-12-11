@@ -9,15 +9,15 @@ In addition to the global package components, the faculty demographics module ad
 
 | Path | Responsibility |
 |---|---|
-| `web_root/admin/iisd_configuration/settings_staff_demographics.html` | Settings UI, PowerSchool preference form, permissions gate, and references to its client script. |
-| `web_root/admin/iisd_configuration/scripts/staff-demographics-definition.js` | Faculty fields, mapping catalog, page row selectors, and release defaults shared by settings and runtime. |
-| `web_root/admin/iisd_configuration/scripts/staff-settings.js` | Configuration validation/normalization, field-order controls, and form serialization. |
-| `web_root/admin/iisd_configuration/staff-demographics-default-column-groups.json` | Deployment-managed default groups referencing faculty header-row IDs and member field/row IDs. |
-| `web_root/admin/faculty/new.iisd_configuration.content.footer.txt` | Reads the saved preference, provides a hidden table of ID-addressable server-rendered extension rows and CodeSet options, and loads the shared field-ordering script on faculty creation. |
-| `web_root/admin/faculty/edit.iisd_configuration.content.footer.txt` | Reads the saved preference, provides a hidden table of ID-addressable server-rendered extension rows and CodeSet options, and loads the shared field-ordering script on faculty editing. |
-| `MessageKeys/iisd_configuration.US_en.properties` | Provides default English translations for page-catalog labels and extension-field labels. |
-| `web_root/admin/iisd_configuration/scripts/staff-edit.js` | Locates supported faculty form rows by ID, moves complete server-resolved extension rows, enforces CodeSet/free-form settings, and orders rows with jQuery `.after()`. |
-| `user_schema_root/U_IISD_Teachers.xml` | Declares the IISD extension tables and fields available in the settings-page catalog. |
+| `IISD_Configuration/web_root/admin/iisd_configuration/settings_staff_demographics.html` | Settings UI, PowerSchool preference form, permissions gate, and references to its client script. |
+| `IISD_Configuration/web_root/admin/iisd_configuration/scripts/staff-demographics-definition.js` | Faculty fields, mapping catalog, page row selectors, and release defaults shared by settings and runtime. |
+| `IISD_Configuration/web_root/admin/iisd_configuration/scripts/staff-settings.js` | Configuration validation/normalization, field-order controls, and form serialization. |
+| `IISD_Configuration/web_root/admin/iisd_configuration/staff-demographics-default-column-groups.json` | Deployment-managed default groups referencing faculty header-row IDs and member field/row IDs. |
+| `IISD_Staff_Extensions/web_root/admin/faculty/new.iisd_configuration.content.footer.txt` | Reads the saved preference, provides a hidden table of ID-addressable server-rendered extension rows and CodeSet options, and loads the shared field-ordering script on faculty creation. |
+| `IISD_Staff_Extensions/web_root/admin/faculty/edit.iisd_configuration.content.footer.txt` | Reads the saved preference, provides a hidden table of ID-addressable server-rendered extension rows and CodeSet options, and loads the shared field-ordering script on faculty editing. |
+| `IISD_Staff_Extensions/MessageKeys/iisd_configuration.US_en.properties` | Provides faculty extension labels. Settings navigation labels are in the main plugin. |
+| `IISD_Configuration/web_root/admin/iisd_configuration/scripts/staff-edit.js` | Locates supported faculty form rows by ID, moves complete server-resolved extension rows, enforces CodeSet/free-form settings, and orders rows with jQuery `.after()`. |
+| `IISD_Staff_Extensions/user_schema_root/U_IISD_Teachers.xml` | Declares the IISD extension tables and fields available in the settings-page catalog. |
 
 ## Runtime and configuration flow
 
@@ -27,7 +27,7 @@ In addition to the global package components, the faculty demographics module ad
 4. The faculty create/edit footer exposes the preference in a hidden textarea and loads `staff-demographics-definition.js` before `staff-edit.js`.
 5. The shared script waits 250 ms after DOM ready, reads the preference, uses release-default groups only when no preference has been saved, finds the faculty form table, moves explicitly configured ID-addressable extension rows out of the hidden template table, resolves each configured order entry (including groups) to one or more page rows, then uses the previous row's ID with jQuery `.after()` to position each next row.
 
-The page catalog defines a versioned IISD Customizations submenu (`navIISDConfigSettings`) under `navSystemManagementCustomizations`, with Faculty Edit Settings (`iisd-config-settings-staff-demographics`) nested in its `children` list. Both catalog labels use MessageKeys from `MessageKeys/iisd_configuration.US_en.properties`. In `pagecataloging/iisdConfiguration.json`, each `title` contains the key alone (for example, `iisd_configuration.pagecataloging.settings`), without the `~[text:]` wrapper used to render MessageKeys in faculty-page fragments. The settings child points to `/admin/iisd_configuration/settings_staff_demographics.html`, with sort order `10` and district-level context `0`. The settings form stores its preference through `[pref]iisd_staff_demographics_config`, submits `ac=prim`, and uses the PowerSchool submit button. The two faculty footer fragments also perform small page-specific table styling adjustments before/after loading the shared script.
+The page catalog defines a versioned IISD Customizations submenu (`navIISDConfigSettings`) under `navSystemManagementCustomizations`, with Faculty Edit Settings (`iisd-config-settings-staff-demographics`) nested in its `children` list. Both catalog labels use MessageKeys from `IISD_Configuration/MessageKeys/iisd_configuration.US_en.properties`. In `IISD_Configuration/pagecataloging/iisdConfiguration.json`, each `title` contains the key alone (for example, `iisd_configuration.pagecataloging.settings`), without the `~[text:]` wrapper used to render MessageKeys in faculty-page fragments. The settings child points to `/admin/iisd_configuration/settings_staff_demographics.html`, with sort order `10` and district-level context `0`. The settings form stores its preference through `[pref]iisd_staff_demographics_config`, submits `ac=prim`, and uses the PowerSchool submit button. The two faculty footer fragments also perform small page-specific table styling adjustments before/after loading the shared script.
 
 The top-of-page export downloads a JSON file with the current editor configuration, including unsaved edits. An `iisdExport` metadata property identifies it as a faculty export. Import accepts only supported faculty exports, validates them, and asks for confirmation before submitting the existing PowerSchool preference form; the metadata is not stored in the configuration preference. Import replaces unsaved changes; verify the saved preference after the changes-recorded page. Student exports cannot be imported here.
 
@@ -75,7 +75,7 @@ Grouped headers and visible member rows share a light-gray box with 2px outer bo
 
 ### Deployment-managed default groups
 
-Edit `web_root/admin/iisd_configuration/staff-demographics-default-column-groups.json` before packaging to seed groups automatically on the settings page and faculty pages. Each group requires a stable `groupId`, visible `label`, and ordered members. A group can target a header by `headerRowId` (`headerMode: "existingId"`) or match an existing header by exact visible text (`headerMode: "existing"`). Each member references a field already known to the order UI by `fieldKey`; include `rowId` when the field needs an explicit target row:
+Edit `IISD_Configuration/web_root/admin/iisd_configuration/staff-demographics-default-column-groups.json` before packaging to seed groups automatically on the settings page and faculty pages. Each group requires a stable `groupId`, visible `label`, and ordered members. A group can target a header by `headerRowId` (`headerMode: "existingId"`) or match an existing header by exact visible text (`headerMode: "existing"`). Each member references a field already known to the order UI by `fieldKey`; include `rowId` when the field needs an explicit target row:
 
 ```json
 {
@@ -99,7 +99,7 @@ Use the exact field keys in the standard fields table or `mapping:<orderId>` for
 
 ## Extension schema
 
-`user_schema_root/U_IISD_Teachers.xml` declares:
+`IISD_Staff_Extensions/user_schema_root/U_IISD_Teachers.xml` declares:
 
 | Schema extension name | `dbTableName` | Core table | Alternate core table | Fields |
 |---|---|---|---|---|
@@ -114,7 +114,7 @@ The schema's extension name is `U_IISD_Teachers`, matching the filename `U_IISD_
 
 There is no automated test/build configuration in the project tree. At minimum, before release:
 
-- Parse `pagecataloging/iisdConfiguration.json` and the extension XML.
+- Parse `IISD_Configuration/pagecataloging/iisdConfiguration.json` and the extension XML.
 - Check both faculty footer fragments load the same preference and script.
 - Exercise settings defaults, invalid/legacy JSON normalization, mapping add/remove, reordering, and save behavior.
 - In a non-production SIS, confirm standard row order on both create and edit pages, including the complete ethnicity/race group.

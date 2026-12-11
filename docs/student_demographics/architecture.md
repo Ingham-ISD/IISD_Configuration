@@ -9,15 +9,15 @@ In addition to the global package components, the student demographics module ad
 
 | Path | Responsibility |
 |---|---|
-| `MessageKeys/iisd_configuration.US_en.properties` | Provides default English translations for page-catalog labels and extension-field labels. |
-| `web_root/admin/iisd_configuration/settings_student_demographics.html` | Settings UI, PowerSchool preference form, permissions gate, and references to its client script. |
-| `web_root/admin/iisd_configuration/scripts/student-demographics-definition.js` | Student demographics fields, mapping catalog, page row selectors, and release defaults shared by settings and runtime. |
-| `web_root/admin/iisd_configuration/scripts/student-settings.js` | Configuration validation/normalization, field-order controls, and form serialization. |
-| `web_root/admin/iisd_configuration/student-demographics-default-column-groups.json` | Deployment-managed default groups referencing student header-row IDs and member field/row IDs. |
-| `web_root/admin/students/generaldemographics.iisd_configuration.content.footer.txt` | Reads the saved preference, provides a hidden table of ID-addressable server-rendered student and extension rows, and loads the shared field-ordering script on student demographic editing. |
-| `web_root/admin/students/district/home.iisd_configuration.content.footer.txt` | Applies a fixed ACT layout on the student district home page, independently of the general demographics preference and shared runtime. |
-| `web_root/admin/iisd_configuration/scripts/student-edit.js` | Locates supported student form rows by ID, moves complete server-rendered template rows, and orders rows with jQuery `.after()`. |
-| `user_schema_root/U_IISD_Students.xml` | Declares the School Email, Personal Email, Nickname, Learning Setting, Pupil Code, Bus Number AM/PM, Graduation Date, and Final Class Rank extension fields; only the email fields from this schema are automatically included in the settings and runtime. |
+| `IISD_Student_Extensions/MessageKeys/iisd_configuration.US_en.properties` | Provides student field labels. Settings navigation labels are in the main plugin. |
+| `IISD_Configuration/web_root/admin/iisd_configuration/settings_student_demographics.html` | Settings UI, PowerSchool preference form, permissions gate, and references to its client script. |
+| `IISD_Configuration/web_root/admin/iisd_configuration/scripts/student-demographics-definition.js` | Student demographics fields, mapping catalog, page row selectors, and release defaults shared by settings and runtime. |
+| `IISD_Configuration/web_root/admin/iisd_configuration/scripts/student-settings.js` | Configuration validation/normalization, field-order controls, and form serialization. |
+| `IISD_Configuration/web_root/admin/iisd_configuration/student-demographics-default-column-groups.json` | Deployment-managed default groups referencing student header-row IDs and member field/row IDs. |
+| `IISD_Student_Extensions/web_root/admin/students/generaldemographics.iisd_configuration.content.footer.txt` | Reads the saved preference, provides a hidden table of ID-addressable server-rendered student and extension rows, and loads the shared field-ordering script on student demographic editing. |
+| `IISD_Student_Extensions/web_root/admin/students/district/home.iisd_configuration.content.footer.txt` | Applies a fixed ACT layout on the student district home page, independently of the general demographics preference and shared runtime. |
+| `IISD_Configuration/web_root/admin/iisd_configuration/scripts/student-edit.js` | Locates supported student form rows by ID, moves complete server-rendered template rows, and orders rows with jQuery `.after()`. |
+| `IISD_Student_Extensions/user_schema_root/U_IISD_Students.xml` | Declares the School Email, Personal Email, Nickname, Learning Setting, Pupil Code, Bus Number AM/PM, Graduation Date, and Final Class Rank extension fields; only the email fields from this schema are automatically included in the settings and runtime. |
 
 ## Runtime and configuration flow
 
@@ -26,7 +26,7 @@ In addition to the global package components, the student demographics module ad
 3. The student generaldemographics footer exposes the preference in a hidden textarea and loads `student-demographics-definition.js` before `student-edit.js`.
 4. The shared script waits 250 ms after DOM ready, reads the preference, finds the studentdemographics form table, moves supported ID-addressable student and extension rows out of the hidden template table, resolves each configured order entry (including groups) to one or more page rows, then uses the previous row's ID with jQuery `.after()` to position each next row.
 
-The page catalog defines a versioned IISD Customizations submenu (`navIISDConfigSettings`) under `navSystemManagementCustomizations`, with Student Edit Settings (`iisd-config-settings-student-demographics`) nested in its `children` list. Both catalog labels use MessageKeys from `MessageKeys/iisd_configuration.US_en.properties`. In `pagecataloging/iisdConfiguration.json`, each `title` contains the key alone (for example, `iisd_configuration.pagecataloging.settings`), without the `~[text:]` wrapper used to render MessageKeys in studentdemographics-page fragments. The settings child points to `/admin/iisd_configuration/settings_student_demographics.html`, with sort order `20` and district-level context `0`. The settings form stores its preference through `[pref]iisd_student_demographics_config`, submits `ac=prim`, and uses the PowerSchool submit button.
+The page catalog defines a versioned IISD Customizations submenu (`navIISDConfigSettings`) under `navSystemManagementCustomizations`, with Student Edit Settings (`iisd-config-settings-student-demographics`) nested in its `children` list. Both catalog labels use MessageKeys from `IISD_Configuration/MessageKeys/iisd_configuration.US_en.properties`. In `IISD_Configuration/pagecataloging/iisdConfiguration.json`, each `title` contains the key alone (for example, `iisd_configuration.pagecataloging.settings`), without the `~[text:]` wrapper used to render MessageKeys in studentdemographics-page fragments. The settings child points to `/admin/iisd_configuration/settings_student_demographics.html`, with sort order `20` and district-level context `0`. The settings form stores its preference through `[pref]iisd_student_demographics_config`, submits `ac=prim`, and uses the PowerSchool submit button.
 
 The settings form also includes PowerSchool's student legal-name checkbox, bound separately to `[pref]PSSR_StuCoreFields_LegalNameEnabled`. The default configuration includes Legal Name in its field order but starts with this checkbox unchecked, matching the supplied PowerSchool configuration. Legal Name is offered in the field-order and group editors only while this preference is checked; its saved order is retained when hidden. Verify enabling and disabling it, including its saved state after reopening the page, in a non-production SIS.
 
@@ -117,7 +117,7 @@ The settings script's `getGroupRowLabel` function maps default student row IDs t
 
 ### Deployment-managed default groups
 
-Edit `web_root/admin/iisd_configuration/student-demographics-default-column-groups.json` before packaging to seed groups automatically on the settings page and student demographics page. Each group requires a stable `groupId`, visible `label`, and ordered members. A group can target a header by `headerRowId` (`headerMode: "existingId"`) or match an existing header by exact visible text (`headerMode: "existing"`). Each member references a field already known to the order UI by `fieldKey`; include `rowId` when the field needs an explicit target row:
+Edit `IISD_Configuration/web_root/admin/iisd_configuration/student-demographics-default-column-groups.json` before packaging to seed groups automatically on the settings page and student demographics page. Each group requires a stable `groupId`, visible `label`, and ordered members. A group can target a header by `headerRowId` (`headerMode: "existingId"`) or match an existing header by exact visible text (`headerMode: "existing"`). Each member references a field already known to the order UI by `fieldKey`; include `rowId` when the field needs an explicit target row:
 
 ```json
 {
@@ -139,7 +139,7 @@ Use the exact field keys in the standard fields table or `mapping:<orderId>` for
 
 ## Extension schema
 
-`user_schema_root/U_IISD_Students.xml` declares:
+`IISD_Student_Extensions/user_schema_root/U_IISD_Students.xml` declares:
 
 | Schema extension name | `dbTableName` | Core table | Alternate core table | Fields |
 |---|---|---|---|---|
@@ -153,7 +153,7 @@ The schema's extension name is `U_IISD_Students`, matching the filename `U_IISD_
 
 Before release, run the relevant scripts in `tests/`. Also:
 
-- Parse `pagecataloging/iisdConfiguration.json` and the extension XML.
+- Parse `IISD_Configuration/pagecataloging/iisdConfiguration.json` and the extension XML.
 - Exercise settings defaults, invalid/legacy JSON normalization, mapping add/remove, reordering, and save behavior.
 - In a non-production SIS, confirm standard row order on edit pages, including the complete ethnicity/race group.
 - Confirm each mapped student field and extension field is accepted and actually persists as intended. Do not treat an input appearing on the page as proof of persistence.

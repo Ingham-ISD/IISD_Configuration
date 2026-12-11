@@ -10,7 +10,7 @@ var cases = [
 var pages = ["new", "edit"];
 for (var pageIndex = 0; pageIndex < pages.length; pageIndex++) {
   var page = pages[pageIndex];
-  var path = fso.BuildPath(root, "web_root\\admin\\faculty\\" + page + ".iisd_configuration.content.footer.txt");
+  var path = fso.BuildPath(root, "IISD_Staff_Extensions\\web_root\\admin\\faculty\\" + page + ".iisd_configuration.content.footer.txt");
   var content = fso.OpenTextFile(path, 1).ReadAll();
   if (content.indexOf("~[wc:iisd_configuration_styles]") < 0 ||
       content.indexOf("iisd-configuration.css") !== -1) {
@@ -31,7 +31,7 @@ for (var pageIndex = 0; pageIndex < pages.length; pageIndex++) {
   }
 }
 var student = fso.OpenTextFile(fso.BuildPath(root,
-  "web_root\\admin\\students\\generaldemographics.iisd_configuration.content.footer.txt"), 1).ReadAll();
+  "IISD_Student_Extensions\\web_root\\admin\\students\\generaldemographics.iisd_configuration.content.footer.txt"), 1).ReadAll();
 var country = /<textarea id="iisd-student-code-sets-country"\s+hidden>\s*~\[x:codesetoptions;codetype=Country;includeblank;value=~\(\[Students\.S_MI_STU_GC_X\]immCountryOfBirth\)\]\s*<\/textarea>/;
 if (!country.test(student) || student.indexOf("data-iisd-student-country data-iisd-autocomplete") < 0) {
   throw new Error("Student Country CodeSet options or target control are missing");

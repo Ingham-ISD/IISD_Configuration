@@ -1,7 +1,8 @@
 $ErrorActionPreference = "Stop"
 
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$manifestPath = Join-Path $projectRoot "plugin.xml"
+$pluginRoot = Join-Path $projectRoot "IISD_Configuration"
+$manifestPath = Join-Path $pluginRoot "plugin.xml"
 $manifest = [System.IO.File]::ReadAllText($manifestPath)
 $versionMatches = [regex]::Matches($manifest, 'version="(\d+)\.(\d+)\.(\d+)"')
 if ($versionMatches.Count -ne 1) {
@@ -20,19 +21,19 @@ if (Test-Path -LiteralPath $archivePath) {
 }
 
 $cacheVersionFiles = @(
-    @{ Path = "web_root\admin\iisd_configuration\settings_staff_demographics.html"; Count = 3 },
-    @{ Path = "web_root\admin\iisd_configuration\scripts\staff-settings.js"; Count = 1 },
-    @{ Path = "web_root\admin\iisd_configuration\scripts\staff-edit.js"; Count = 1 },
-    @{ Path = "web_root\admin\iisd_configuration\settings_student_demographics.html"; Count = 3 },
-    @{ Path = "web_root\admin\iisd_configuration\settings_student_edittransfer1.html"; Count = 3 },
-    @{ Path = "web_root\admin\iisd_configuration\settings_student_emergency.html"; Count = 3 },
-    @{ Path = "web_root\admin\iisd_configuration\scripts\student-settings.js"; Count = 1 },
-    @{ Path = "web_root\admin\iisd_configuration\scripts\student-edit.js"; Count = 1 },
-    @{ Path = "web_root\admin\students\generaldemographics.iisd_configuration.content.footer.txt"; Count = 2 },
-    @{ Path = "web_root\admin\students\edittransfer1.iisd_configuration.content.footer.txt"; Count = 2 },
-    @{ Path = "web_root\admin\students\emergency.iisd_configuration.content.footer.txt"; Count = 2 },
-    @{ Path = "web_root\admin\faculty\edit.iisd_configuration.content.footer.txt"; Count = 2 },
-    @{ Path = "web_root\admin\faculty\new.iisd_configuration.content.footer.txt"; Count = 2 }
+    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\settings_staff_demographics.html"; Count = 3; Packaged = $true },
+    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\scripts\staff-settings.js"; Count = 1; Packaged = $true },
+    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\scripts\staff-edit.js"; Count = 1; Packaged = $true },
+    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\settings_student_demographics.html"; Count = 3; Packaged = $true },
+    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\settings_student_edittransfer1.html"; Count = 3; Packaged = $true },
+    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\settings_student_emergency.html"; Count = 3; Packaged = $true },
+    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\scripts\student-settings.js"; Count = 1; Packaged = $true },
+    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\scripts\student-edit.js"; Count = 1; Packaged = $true },
+    @{ Path = "IISD_Student_Extensions\web_root\admin\students\generaldemographics.iisd_configuration.content.footer.txt"; Count = 2; Packaged = $false },
+    @{ Path = "IISD_Student_Extensions\web_root\admin\students\edittransfer1.iisd_configuration.content.footer.txt"; Count = 2; Packaged = $false },
+    @{ Path = "IISD_Student_Extensions\web_root\admin\students\emergency.iisd_configuration.content.footer.txt"; Count = 2; Packaged = $false },
+    @{ Path = "IISD_Staff_Extensions\web_root\admin\faculty\edit.iisd_configuration.content.footer.txt"; Count = 2; Packaged = $false },
+    @{ Path = "IISD_Staff_Extensions\web_root\admin\faculty\new.iisd_configuration.content.footer.txt"; Count = 2; Packaged = $false }
 )
 $documentationFiles = @(
     "docs\architecture.md",
@@ -41,7 +42,7 @@ $documentationFiles = @(
     "docs\faculty_demographics\field-mappings-and-runtime.md"
 )
 $updatedFiles = @{}
-$updatedFiles["plugin.xml"] = $manifest -replace [regex]::Escape($versionMatch.Value), "version=`"$nextVersion`""
+$updatedFiles["IISD_Configuration\plugin.xml"] = $manifest -replace [regex]::Escape($versionMatch.Value), "version=`"$nextVersion`""
 
 foreach ($cacheFile in $cacheVersionFiles) {
     $relativePath = $cacheFile.Path
@@ -83,10 +84,10 @@ try {
         )
     }
 
-    Push-Location $projectRoot
+    Push-Location $pluginRoot
     try {
         Compress-Archive `
-            -Path ".\plugin.xml", ".\pagecataloging", ".\user_schema_root", ".\web_root", ".\MessageKeys" `
+            -Path ".\plugin.xml", ".\pagecataloging", ".\web_root", ".\MessageKeys" `
             -DestinationPath $temporaryArchivePath `
             -CompressionLevel Optimal
     }
@@ -103,8 +104,6 @@ try {
             "plugin.xml",
             "MessageKeys/iisd_configuration.US_en.properties",
             "pagecataloging/iisdConfiguration.json",
-            "user_schema_root/U_IISD_Teachers.xml",
-            "user_schema_root/U_IISD_Students.xml",
             "web_root/admin/iisd_configuration/settings_staff_demographics.html",
             "web_root/admin/iisd_configuration/scripts/settings-import-export.js",
             "web_root/admin/iisd_configuration/staff-demographics-default-column-groups.json",
@@ -120,13 +119,7 @@ try {
             "web_root/admin/iisd_configuration/scripts/student-emergency-definition.js",
             "web_root/admin/iisd_configuration/scripts/student-settings.js",
             "web_root/admin/iisd_configuration/scripts/student-edit.js",
-            "web_root/admin/iisd_configuration/student-demographics-default-column-groups.json",
-            "web_root/admin/students/generaldemographics.iisd_configuration.content.footer.txt",
-            "web_root/admin/students/edittransfer1.iisd_configuration.content.footer.txt",
-            "web_root/admin/students/emergency.iisd_configuration.content.footer.txt",
-            "web_root/admin/students/district/home.iisd_configuration.content.footer.txt",
-            "web_root/admin/faculty/edit.iisd_configuration.content.footer.txt",
-            "web_root/admin/faculty/new.iisd_configuration.content.footer.txt"
+            "web_root/admin/iisd_configuration/student-demographics-default-column-groups.json"
         )
         foreach ($requiredEntry in $requiredEntries) {
             if ($entryNames -notcontains $requiredEntry) {
@@ -164,8 +157,9 @@ try {
         }
 
         foreach ($cacheFile in $cacheVersionFiles) {
+            if (-not $cacheFile.Packaged) { continue }
             $relativePath = $cacheFile.Path
-            $entryName = $relativePath.Replace("\", "/")
+            $entryName = $relativePath.Substring("IISD_Configuration\".Length).Replace("\", "/")
             $entry = $archive.GetEntry($entryName)
             $reader = [System.IO.StreamReader]::new($entry.Open())
             try {
@@ -202,6 +196,7 @@ try {
 
     Write-Output "Updated plugin version: $currentVersion -> $nextVersion"
     Write-Output "Created install package: $archivePath"
+    Write-Output "Repackage and redeploy both extension plugins for their updated script URLs."
     Write-Output "Retained the 10 most recent ZIP files in $archivesDirectory"
 }
 catch {

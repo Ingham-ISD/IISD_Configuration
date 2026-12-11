@@ -36,10 +36,10 @@ var root = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullNam
 function source(path) {
   return fso.OpenTextFile(fso.BuildPath(root, path), 1).ReadAll();
 }
-var settings = source("web_root\\admin\\iisd_configuration\\scripts\\staff-settings.js");
-var runtime = source("web_root\\admin\\iisd_configuration\\scripts\\staff-edit.js");
+var settings = source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\staff-settings.js");
+var runtime = source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\staff-edit.js");
 var window = {};
-eval(source("web_root\\admin\\iisd_configuration\\scripts\\staff-demographics-definition.js"));
+eval(source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\staff-demographics-definition.js"));
 var definition = window.IISDStaffPageDefinition;
 new Function(settings);
 new Function(runtime);

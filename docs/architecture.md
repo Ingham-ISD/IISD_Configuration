@@ -2,7 +2,7 @@
 
 ## Purpose and scope
 
-IISD Configuration is a PowerSchool SIS plugin package for configurable form field ordering. See the [faculty demographics architecture](./faculty_demographics/architecture.md), [student demographics architecture](./student_demographics/architecture.md), and [student transfer architecture](./student_edittransfer1/architecture.md) for their separate page, data, and persistence contracts.
+IISD Configuration is a set of PowerSchool SIS plugins for configurable form field ordering. See the [faculty demographics architecture](./faculty_demographics/architecture.md), [student demographics architecture](./student_demographics/architecture.md), and [student transfer architecture](./student_edittransfer1/architecture.md) for their separate page, data, and persistence contracts.
 
 The plugin does not create database columns or CodeSets through the settings page, query arbitrary PowerSchool tables, or provide a generic write-back binding for related tables. Extension fields use PowerSchool's `[coreTable.extensionName]fieldname` form notation, taking `coreTable` from `<extendedTable>` and `extensionName` from `<extensionname>`; they are treated as read/write by default, with extension mappings defaulting to `DCID` as the join key. The extension schema declares a fixed set of IISD fields; verify its compatibility with the target SIS.
 
@@ -10,11 +10,10 @@ The plugin does not create database columns or CodeSets through the settings pag
 
 | Path | Responsibility |
 |---|---|
-| `plugin.xml` | Plugin manifest, publisher, and automatic install/redeploy declaration. |
-| `pagecataloging/iisdConfiguration.json` | Adds the IISD settings navigation under System Management customizations. Page titles use MessageKeys without the `~[text:]` wrapper. |
-| `MessageKeys/` | Locale-specific labels. Render labels in page fragments with PowerSchool `~[text:key]` tokens. |
-| `web_root/` | PowerSchool settings pages, page fragments, JavaScript, and other web assets. |
-| `user_schema_root/` | PowerSchool extension schema declarations. |
+| `IISD_Configuration/` | Main plugin manifest, settings, catalogs, and shared runtime scripts. |
+| `IISD_Staff_Extensions/` | Faculty plugin manifest, schema, MessageKeys, and page fragments. |
+| `IISD_Student_Extensions/` | Student plugin manifest, schema, MessageKeys, and page fragments. |
+| `IISD_Configuration/pagecataloging/iisdConfiguration.json` | Adds the IISD settings navigation under System Management customizations. Page titles use MessageKeys without the `~[text:]` wrapper. |
 | `scripts/Package-IISD-Configuration.ps1` | Increments the plugin patch version, synchronizes configured cache and documentation version references, validates package contents, and manages versioned ZIPs. |
 
 Use PowerSchool's RequireJS `jquery` module and its `$j` alias for DOM selection, updates, values, and event handlers wherever possible. Native JavaScript remains appropriate for data processing and browser APIs without an equivalent jQuery purpose.
@@ -25,7 +24,7 @@ Within `web_root/admin/iisd_configuration`, settings pages retain the `settings_
 
 Staff pages load their module definition as `window.IISDStaffPageDefinition` before the shared staff script. It supplies the field catalog, default configuration, default-group JSON filename, row selectors, and form-table lookup; an optional normalization function handles legacy mappings. The existing staff logic also contains demographics-specific behavior such as ethnicity rows and CodeSet controls, so verify and adapt those behaviors when adding a different staff page.
 
-All page fragments render extension labels with PowerSchool `~[text:iisd_configuration.extension.*]` MessageKeys. The `MessageKeys/iisd_configuration.US_en.properties` file provides the current English labels as defaults. Add a locale-specific properties file with the same keys to translate these labels for other PowerSchool languages.
+Page fragments render extension labels using PowerSchool MessageKeys. Each package has its own `MessageKeys/iisd_configuration.US_en.properties` with disjoint English keys. Verify same-named MessageKeys files merge correctly on the target SIS. Add locale-specific properties files to the corresponding packages.
 
 All plugin JavaScript should use PowerSchool's provided RequireJS `jquery` module and its `$j` alias wherever possible, rather than global jQuery/`$` or native DOM APIs. Both the settings script and studentdemographics-page script now load the module with `require(["jquery"], function ($j) { ... })` and use `$j` for selection, DOM updates, values, and event handlers. Native JavaScript remains appropriate for non-DOM operations such as JSON parsing and array/object processing.
 
@@ -35,7 +34,7 @@ The manifest name is `IISD Configuration`, its description is `Configurable form
 
 Run `.\scripts\Package-IISD-Configuration.ps1` to increment the patch version and create `archives\IISD_Configuration_v<version>.zip`. The script synchronizes configured cache-busting and documentation references, moves prior root-level IISD Configuration ZIPs into `archives\`, and retains the 10 most recently modified ZIPs there. Inspect its side effects before running it.
 
-The install ZIP has `plugin.xml`, `pagecataloging/`, `user_schema_root/`, `web_root/`, and `MessageKeys/` at its root, without an extra project directory. Install it through PowerSchool Plugin Management. Validate changes in a non-production PowerSchool instance before deployment.
+The main ZIP has `plugin.xml`, `pagecataloging/`, `web_root/`, and `MessageKeys/` at its root. The staff and student ZIPs each have `plugin.xml`, `user_schema_root/`, `web_root/`, and `MessageKeys/` at their root. See the [README](../README.md) for packaging and migration precautions. Extension fragments load the main runtime; the main catalogs remain static and do not yet support third-party registration.
 
 ## Validation and extension guidance
 

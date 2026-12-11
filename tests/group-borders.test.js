@@ -4,7 +4,7 @@ if (!Array.prototype.forEach) Array.prototype.forEach = function (f) { for (var 
 if (!Array.prototype.some) Array.prototype.some = function (f) { for (var i = 0; i < this.length; i++) if (f(this[i], i)) return true; return false; };
 var fso = new ActiveXObject("Scripting.FileSystemObject");
 var root = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullName));
-var source = fso.OpenTextFile(fso.BuildPath(root, "web_root\\admin\\iisd_configuration\\scripts\\staff-edit.js"), 1).ReadAll();
+var source = fso.OpenTextFile(fso.BuildPath(root, "IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\staff-edit.js"), 1).ReadAll();
 var start = source.indexOf("function styleFacultyGroup("), open = source.indexOf("{", start), depth = 1, end = open + 1;
 if (start < 0) throw new Error("Missing group styling function");
 while (depth) { if (source.charAt(end) === "{") depth++; if (source.charAt(end) === "}") depth--; end++; }

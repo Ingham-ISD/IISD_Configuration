@@ -126,9 +126,9 @@ var window = { MutationObserver: function (callback) {
 } };
 
 function runPage(kind) {
-  var settings = source("web_root\\admin\\iisd_configuration\\scripts\\" +
+  var settings = source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\" +
     (kind === "student" ? "student-settings.js" : "staff-settings.js"));
-  var runtime = source("web_root\\admin\\iisd_configuration\\scripts\\" +
+  var runtime = source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\" +
     (kind === "student" ? "student-edit.js" : "staff-edit.js")).replace(/\r\n/g, "\n");
   eval(load(settings, "isSubmitButtonKey"));
   eval(load(settings, "getOrderableField"));

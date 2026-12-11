@@ -11,7 +11,7 @@ if (!Array.prototype.find) Array.prototype.find = function (f) { for (var i = 0;
 if (!String.prototype.trim) String.prototype.trim = function () { return this.replace(/^\s+|\s+$/g, ""); };
 var fso = new ActiveXObject("Scripting.FileSystemObject");
 var root = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullName));
-var source = fso.OpenTextFile(fso.BuildPath(root, "web_root\\admin\\iisd_configuration\\scripts\\staff-settings.js"), 1).ReadAll();
+var source = fso.OpenTextFile(fso.BuildPath(root, "IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\staff-settings.js"), 1).ReadAll();
 function load(name) {
   var start = source.indexOf("function " + name + "("), open = source.indexOf("{", start), depth = 1, i = open + 1;
   if (start < 0) throw new Error("Missing " + name);
@@ -145,12 +145,12 @@ assert(!$catalogBody.children[0].children[4].children[0].props.disabled,
 
 var window = {};
 eval(fso.OpenTextFile(fso.BuildPath(root,
-  "web_root\\admin\\iisd_configuration\\scripts\\staff-demographics-definition.js"), 1).ReadAll());
+  "IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\staff-demographics-definition.js"), 1).ReadAll());
 var definition = window.IISDStaffPageDefinition;
 defaults = definition.fields;
 var sharedStaffSettings = source;
 var sharedStaffRuntime = fso.OpenTextFile(fso.BuildPath(root,
-  "web_root\\admin\\iisd_configuration\\scripts\\staff-edit.js"), 1).ReadAll();
+  "IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\staff-edit.js"), 1).ReadAll();
 var otherDefinition = { defaultColumnGroupsFile: "staff-example-default-column-groups.json" };
 [sharedStaffSettings, sharedStaffRuntime].forEach(function (script) {
   var request = script.match(/\$j\.getJSON\(([^)]*)\)/);
@@ -188,9 +188,9 @@ firstDefaults.order.pop();
 assert(secondDefaults.order.length === definition.fields.length,
   "Faculty definition must create independent default configurations");
 [
-  "web_root\\admin\\iisd_configuration\\settings_staff_demographics.html",
-  "web_root\\admin\\faculty\\edit.iisd_configuration.content.footer.txt",
-  "web_root\\admin\\faculty\\new.iisd_configuration.content.footer.txt"
+  "IISD_Configuration\\web_root\\admin\\iisd_configuration\\settings_staff_demographics.html",
+  "IISD_Staff_Extensions\\web_root\\admin\\faculty\\edit.iisd_configuration.content.footer.txt",
+  "IISD_Staff_Extensions\\web_root\\admin\\faculty\\new.iisd_configuration.content.footer.txt"
 ].forEach(function (path) {
   var markup = fso.OpenTextFile(fso.BuildPath(root, path), 1).ReadAll();
   var definitionIndex = markup.indexOf("staff-demographics-definition.js");
@@ -204,7 +204,7 @@ eval(load("getGroupById"));
 eval(load("getGroupedFieldKeys"));
 eval(load("mergeDeployedColumnGroups"));
 var groupDefaultsPath = fso.BuildPath(root,
-  "web_root\\admin\\iisd_configuration\\staff-demographics-default-column-groups.json");
+  "IISD_Configuration\\web_root\\admin\\iisd_configuration\\staff-demographics-default-column-groups.json");
 var deployedColumnGroups = eval("(" + fso.OpenTextFile(groupDefaultsPath, 1).ReadAll() + ")").groups;
 config = makeDefaultConfig();
 mergeDeployedColumnGroups(config);
@@ -226,7 +226,7 @@ assert(config.columnGroups.map(function (group) { return group.groupId; }).join(
   config.columnGroups.every(function (group) { return group.headerRowId === ""; }),
   "Faculty default groups must match the supplied PowerSchool configuration");
 
-source = fso.OpenTextFile(fso.BuildPath(root, "web_root\\admin\\iisd_configuration\\scripts\\student-settings.js"), 1).ReadAll();
+source = fso.OpenTextFile(fso.BuildPath(root, "IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\student-settings.js"), 1).ReadAll();
 eval(load("getCodesetKey"));
 eval(load("createFreeFormCell"));
 eval(load("isHomeAddressAreaGroup"));
@@ -280,7 +280,7 @@ assert(!persisted.immcountryofbirth.allowFreeForm &&
 
 ["staff", "student"].forEach(function (page) {
   source = fso.OpenTextFile(fso.BuildPath(root,
-    "web_root\\admin\\iisd_configuration\\scripts\\" +
+    "IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\" +
     (page === "staff" ? "staff-settings.js" : "student-settings.js")), 1).ReadAll();
   eval(load("getCodesetKey"));
   eval(load("getOrderableFields"));
