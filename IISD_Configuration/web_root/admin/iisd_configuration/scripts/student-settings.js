@@ -22,6 +22,7 @@ require(["jquery"], function ($j) {
   }
   var defaults = definition.fields.map(function (field) { return [field[0], field[1]]; });
   var studentFields = definition.studentFields || [];
+  definition.studentFields = studentFields;
   var extensionFields = definition.extensionFields;
   var defaultExtensionMappings = isDemographics ? definition.defaultExtensionMappings : [];
 
@@ -1248,7 +1249,8 @@ require(["jquery"], function ($j) {
       function isAdded() {
         return config.additionalFields.some(function (mapping) {
           return mapping.source === source && mapping.field.toLowerCase() === field.field.toLowerCase() &&
-            (source === "student" || mapping.table.toLowerCase() === field.table.toLowerCase());
+            (source === "student" || mapping.table.toLowerCase() === field.table.toLowerCase() ||
+              mapping.table.toLowerCase() === field.dbTableName.toLowerCase());
         });
       }
       var $row = $j("<tr>");
@@ -1370,6 +1372,17 @@ require(["jquery"], function ($j) {
 
   // Only an empty preference receives defaults automatically; saved preferences change on explicit reset.
   config = readConfig();
+  if (!window.IISDRegistrations) {
+    $j("#registration-status").text("Registration loader is unavailable; only built-in fields are shown.");
+    console.error("IISD Student: registration loader could not be loaded.");
+  } else {
+    var registrationPage = transferDefinition ? "student-transfer" :
+      (emergencyDefinition ? "student-emergency" : "student-demographics");
+    window.IISDRegistrations.load($j, registrationPage, definition, config.additionalFields, function (errors) {
+      renderExtensionCatalog();
+      $j("#registration-status").text(errors.length ? "Registration warnings: " + errors.join(" ") : "");
+    });
+  }
   var defaultsRequest = !isDemographics
     ? $j.Deferred().resolve({ groups: [] }).promise()
     : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.141");

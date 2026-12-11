@@ -34,7 +34,7 @@ The manifest name is `IISD Configuration`, its description is `Configurable form
 
 Run `.\scripts\Package-IISD-Configuration.ps1` to increment the patch version and create `archives\IISD_Configuration_v<version>.zip`. The script synchronizes configured cache-busting and documentation references, moves prior root-level IISD Configuration ZIPs into `archives\`, and retains the 10 most recently modified ZIPs there. Inspect its side effects before running it.
 
-The main ZIP has `plugin.xml`, `pagecataloging/`, `web_root/`, and `MessageKeys/` at its root. The staff and student ZIPs each have `plugin.xml`, `user_schema_root/`, `web_root/`, and `MessageKeys/` at their root. See the [README](../README.md) for packaging and migration precautions. Extension fragments load the main runtime; the main catalogs remain static and do not yet support third-party registration.
+The main ZIP has `plugin.xml`, `pagecataloging/`, `web_root/`, and `MessageKeys/` at its root. The staff and student ZIPs each have `plugin.xml`, `user_schema_root/`, `web_root/`, and `MessageKeys/` at their root. See the [README](../README.md) for packaging, indexed registration, fragment requirements, and migration precautions. Extension fragments load the main runtime; registration files extend the settings catalogs but do not load fragments or create controls.
 
 ## Validation and extension guidance
 

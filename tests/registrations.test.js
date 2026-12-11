@@ -56,5 +56,26 @@ assertCatalog(registrations.IISD_Student_Extensions,
   context.window.IISDTransferDefinition.extensionFields, "student-transfer");
 assertCatalog(registrations.IISD_Student_Extensions,
   context.window.IISDEmergencyDefinition.studentFields, "student-emergency");
-assert(fs.existsSync(path.join(main, "registrations/.gitkeep")));
+const index = JSON.parse(fs.readFileSync(path.join(main, "registrations/index.json"), "utf8"));
+assert.deepStrictEqual(index.files, [
+  "registration_IISD_Staff_Extensions.json", "registration_IISD_Student_Extensions.json"
+]);
+vm.runInNewContext(fs.readFileSync(path.join(main, "scripts/registrations.js"), "utf8"), context);
+const manifests = index.files.map(filename => {
+  const plugin = filename.slice("registration_".length, -".json".length);
+  return { filename, data: registrations[plugin] };
+});
+for (const [page, definition] of [
+  ["staff-edit", context.window.IISDStaffPageDefinition],
+  ["student-demographics", context.window.IISDStudentDemographicsDefinition],
+  ["student-transfer", context.window.IISDTransferDefinition],
+  ["student-emergency", context.window.IISDEmergencyDefinition]
+]) {
+  definition.studentFields = definition.studentFields || [];
+  const count = definition.studentFields.length + definition.extensionFields.length;
+  const errors = context.window.IISDRegistrations.merge(manifests, page, definition, []);
+  assert.strictEqual(errors.length, 0, `${page}: ${errors.join(" ")}`);
+  assert.strictEqual(definition.studentFields.length + definition.extensionFields.length, count,
+    `${page}: built-in fields should not be duplicated`);
+}
 console.log("Registration manifest checks passed.");

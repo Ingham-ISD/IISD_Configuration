@@ -1224,6 +1224,15 @@ require(["jquery"], function ($j) {
 
   // Only an empty preference receives defaults automatically; saved preferences change on explicit reset.
   config = readConfig();
+  if (!window.IISDRegistrations) {
+    $j("#registration-status").text("Registration loader is unavailable; only built-in fields are shown.");
+    console.error("IISD Faculty: registration loader could not be loaded.");
+  } else {
+    window.IISDRegistrations.load($j, "staff-edit", definition, config.additionalFields, function (errors) {
+      renderExtensionCatalog();
+      $j("#registration-status").text(errors.length ? "Registration warnings: " + errors.join(" ") : "");
+    });
+  }
   $j.getJSON("/admin/iisd_configuration/" + definition.defaultColumnGroupsFile + "?v=26.12.141")
     .done(function (defaultsConfig) {
       // Validate the fetched defaults independently; a malformed optional file should not

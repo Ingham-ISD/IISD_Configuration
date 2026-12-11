@@ -21,12 +21,12 @@ if (Test-Path -LiteralPath $archivePath) {
 }
 
 $cacheVersionFiles = @(
-    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\settings_staff_demographics.html"; Count = 3; Packaged = $true },
+    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\settings_staff_demographics.html"; Count = 4; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\scripts\staff-settings.js"; Count = 1; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\scripts\staff-edit.js"; Count = 1; Packaged = $true },
-    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\settings_student_demographics.html"; Count = 3; Packaged = $true },
-    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\settings_student_edittransfer1.html"; Count = 3; Packaged = $true },
-    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\settings_student_emergency.html"; Count = 3; Packaged = $true },
+    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\settings_student_demographics.html"; Count = 4; Packaged = $true },
+    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\settings_student_edittransfer1.html"; Count = 4; Packaged = $true },
+    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\settings_student_emergency.html"; Count = 4; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\scripts\student-settings.js"; Count = 1; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\scripts\student-edit.js"; Count = 1; Packaged = $true },
     @{ Path = "IISD_Student_Extensions\web_root\admin\students\generaldemographics.iisd_configuration.content.footer.txt"; Count = 2; Packaged = $false },
@@ -106,6 +106,8 @@ try {
             "pagecataloging/iisdConfiguration.json",
             "web_root/admin/iisd_configuration/settings_staff_demographics.html",
             "web_root/admin/iisd_configuration/scripts/settings-import-export.js",
+            "web_root/admin/iisd_configuration/scripts/registrations.js",
+            "web_root/admin/iisd_configuration/registrations/index.json",
             "web_root/admin/iisd_configuration/staff-demographics-default-column-groups.json",
             "web_root/admin/iisd_configuration/scripts/staff-demographics-definition.js",
             "web_root/admin/iisd_configuration/scripts/staff-settings.js",

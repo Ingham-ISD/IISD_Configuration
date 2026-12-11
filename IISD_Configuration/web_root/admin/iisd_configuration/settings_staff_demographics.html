@@ -101,6 +101,7 @@
       </p>
       <p class="notice">Export includes unsaved changes. Import replaces the current configuration after confirmation.</p>
       <p id="config-status" class="config-status" role="status" aria-live="polite"></p>
+      <p id="registration-status" class="config-status" role="status" aria-live="polite"></p>
       <p class="notice">Choose the order of the standard faculty fields and configure supported additional fields. This page
         stores configuration only; it does not create database columns or extension tables.</p>
       <p class="notice">Title, Department, Program, and Supervised By dropdowns use the CodeTypes
@@ -152,10 +153,9 @@
         </thead>
         <tbody></tbody>
       </table>
-      <h3>IISD custom faculty fields</h3>
-      <p class="notice">These fields are defined in the plugin's <code>user_schema_root</code> extension schema.
-        Department, Program, and Supervised By are always included as required faculty fields; the remaining extension
-        fields can be added to the mappings above. Fields already in the configuration cannot be added again.</p>
+      <h3>Available faculty extension fields</h3>
+      <p class="notice">Add installed extension fields from the built-in catalog and indexed plugin registrations.
+        Fields already in the configuration cannot be added again.</p>
       <table class="grid" id="extension-field-catalog">
         <thead>
           <tr>
@@ -170,8 +170,7 @@
       </table>
       <p class="notice">Extension fields must have a complete server-rendered row template in both faculty page fragments so
         PowerSchool can resolve their [coreTable.extensionName]fieldname references (for example
-        [Users.U_IISD_Teachers]Department). The three required dropdown fields are included
-        automatically; other schema fields have templates and can be added here. Extension tables default to joining by
+        [Users.U_IISD_Teachers]Department). Extension tables default to joining by
         DCID. Related-table mappings are saved as configuration metadata only and require a district-specific data
         binding before they can be used on faculty forms; the fragments do not issue arbitrary SQL.</p>
       <textarea id="iisd-config" name="[pref]iisd_staff_demographics_config" hidden></textarea>
@@ -183,6 +182,7 @@
     </form>
   </div>
   <script src="/admin/iisd_configuration/scripts/settings-import-export.js?v=26.12.141"></script>
+  <script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.141"></script>
   <script src="/admin/iisd_configuration/scripts/staff-demographics-definition.js?v=26.12.141"></script>
   <script src="/admin/iisd_configuration/scripts/staff-settings.js?v=26.12.141"></script>
   ~[wc:admin_footer_css]

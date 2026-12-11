@@ -1,0 +1,125 @@
+// Run with: node tests/registration-loader.test.js
+const assert = require("assert");
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+const root = path.join(__dirname, "..");
+const scripts = path.join(root, "IISD_Configuration/web_root/admin/iisd_configuration/scripts");
+const context = { window: {}, console: { warn() {} } };
+vm.runInNewContext(fs.readFileSync(path.join(scripts, "registrations.js"), "utf8"), context);
+const loader = context.window.IISDRegistrations;
+
+function field(name, overrides) {
+  return Object.assign({
+    id: `vendor.${name}`, label: name, source: "extension", field: name,
+    table: "U_VENDOR_Students", dbTableName: "U_VENDOR_Students", coreTable: "Students",
+    rows: { "student-demographics": `iisdExtension_u_vendor_students_${name.toLowerCase()}` }
+  }, overrides);
+}
+function manifest(fields, plugin = "Vendor") {
+  return { filename: `registration_${plugin}.json`, data: {
+    version: 1, plugin,
+    pages: { "student-demographics": "/admin/students/generaldemographics.vendor.content.footer.txt" },
+    fields
+  } };
+}
+function definition() { return { fields: [["dob", "DOB"]], studentFields: [], extensionFields: [] }; }
+
+const target = definition();
+let errors = loader.merge([manifest([field("Extra")])], "student-demographics", target, []);
+assert.strictEqual(errors.length, 0);
+assert.strictEqual(target.extensionFields.length, 1);
+assert.strictEqual(target.extensionFields[0].field, "Extra");
+errors = loader.merge([manifest([field("Extra")])], "student-demographics", target, []);
+assert.strictEqual(errors.length, 0, "Known identical catalog fields must not be added twice");
+assert.strictEqual(target.extensionFields.length, 1);
+errors = loader.merge([manifest([field("Extra"), field("Extra", { id: "vendor.other" })])],
+  "student-demographics", definition(), []);
+assert(errors.some(error => error.includes("duplicate registration")));
+errors = loader.merge([manifest([field("Extra")]), manifest([field("Extra", { id: "vendor.other" })], "Vendor2")],
+  "student-demographics", definition(), []);
+assert(errors.some(error => error.includes("duplicate registration")));
+errors = loader.merge([manifest([field("Extra", { coreTable: "Other" })])],
+  "student-demographics", target, []);
+assert(errors.some(error => error.includes("existing catalog field")));
+const invalidTarget = definition();
+errors = loader.merge([manifest([field("Bad", { rows: { "student-demographics": "unexpected" } })])],
+  "student-demographics", invalidTarget, []);
+assert(errors.some(error => error.includes("runtime template convention")));
+assert.strictEqual(invalidTarget.extensionFields.length, 0);
+errors = loader.merge([manifest([field("dob", {
+  source: "student", rows: { "student-demographics": "iisdStudent_dob" }
+})])], "student-demographics", definition(), []);
+assert(errors.some(error => error.includes("standard field")));
+errors = loader.merge([manifest([field("Extra")])], "student-demographics", definition(), [
+  { source: "extension", table: "U_VENDOR_Students", field: "Extra", coreTable: "Other" }
+]);
+assert(errors.some(error => error.includes("saved mapping")));
+errors = loader.merge([manifest([field("Good"), field("Bad", { field: "../bad" })])],
+  "student-demographics", definition(), []);
+assert(errors.some(error => error.includes("Invalid field registration")));
+
+const responses = {
+  "index.json": { version: 1, files: ["registration_Vendor.json", "registration_Vendor.json", "registration_Missing.json"] },
+  "registration_Vendor.json": manifest([field("Extra")]).data
+};
+const requests = [];
+const $j = {
+  ajax(options) {
+    const name = options.url.split("/").pop();
+    requests.push(name);
+    const api = {
+      done(callback) { if (responses[name]) callback(responses[name]); return api; },
+      fail(callback) { if (!responses[name]) callback(); return api; },
+      always(callback) { callback(); return api; }
+    };
+    return api;
+  }
+};
+const loaded = definition();
+let completed = 0;
+loader.load($j, "student-demographics", loaded, [], result => {
+  completed++;
+  assert(result.some(error => error.includes("Duplicate filename")));
+  assert(result.some(error => error.includes("registration_Missing.json")));
+});
+assert.strictEqual(completed, 1);
+assert.strictEqual(loaded.extensionFields.length, 1);
+assert.deepStrictEqual(requests, ["index.json", "registration_Vendor.json", "registration_Missing.json"]);
+
+for (const script of ["student-settings.js", "staff-settings.js"]) {
+  const source = fs.readFileSync(path.join(scripts, script), "utf8");
+  function extract(name, nextName) {
+    const start = source.indexOf(`function ${name}(`);
+    const end = source.indexOf(`function ${nextName}(`, start);
+    assert(start >= 0 && end > start);
+    return source.slice(start, end);
+  }
+  const fields = definition();
+  loader.merge([manifest([field("Extra")])], "student-demographics", fields, []);
+  const buttons = [];
+  function element(tag) {
+    return {
+      append() { return this; }, empty() { return this; }, text() { return this; },
+      attr() { return this; }, prop(name, value) { this[name] = value; return this; },
+      on(name, callback) { this[name] = callback; return this; }
+    };
+  }
+  const scope = {
+    config: { additionalFields: [], order: [] },
+    extensionFields: fields.extensionFields, studentFields: fields.studentFields,
+    $catalogBody: element("tbody"), $status: element("status"),
+    $j(tag) { const result = element(tag); if (tag === "<button>") buttons.push(result); return result; },
+    getMappingOrderKey(mapping) { return "mapping:" + mapping.orderId; },
+    renderOrder() {}, renderColumnGroups() {}, persistToField() {}, addMichiganGeneralMappingsToGroup() {}
+  };
+  vm.runInNewContext(extract("addMapping", "addColumnGroup") +
+    extract("renderExtensionCatalog", "addSubmitButton") +
+    "renderExtensionCatalog();", scope);
+  assert.strictEqual(buttons.length, 1, `${script}: registered field must be available to add`);
+  buttons[0].click();
+  assert.strictEqual(scope.config.additionalFields[0].field, "Extra");
+  assert.strictEqual(scope.config.order.length, 1);
+  assert.strictEqual(buttons[0].disabled, true);
+}
+console.log("Registration loader checks passed.");
