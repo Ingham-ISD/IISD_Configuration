@@ -79,7 +79,10 @@ assert($orderBody.children[0].children[3].children.length === 2 &&
   "Title needs a checkbox and its CodeSet name");
 assert($orderBody.children[1].children[3].children.length === 0, "Other fields need an empty cell");
 assert($orderBody.children[2].children[3].children.length === 0, "Groups must not have a checkbox");
-var groupTable = $groupsContainer.children[0].children[3], body = groupTable.children[1];
+var layoutSelect = $groupsContainer.children[0].children[2].children[0].children[0];
+assert(layoutSelect.value === "vertical" && layoutSelect.children[1].value === "horizontal",
+  "Existing groups must default to vertical and offer horizontal layout");
+var groupTable = $groupsContainer.children[0].children[4], body = groupTable.children[1];
 assert(groupTable.children[0].indexOf("Allow Free-Form") !== -1, "Group table needs the header");
 assert(groupTable.children[0].indexOf("<th scope='col'>Action</th>") !== -1,
   "Faculty group tables must label their action column");
@@ -103,7 +106,7 @@ var check = body.children[1].children[3].children[0];
 check.props.checked = true; check.handlers.change.call(check);
 assert(savedField === "serialized" && persisted.program.allowFreeForm === true && !persisted.title && persisted.Department.allowFreeForm,
   "A checkbox must persist only its own stable key");
-assert($groupsContainer.children[0].children[3].children[1].children[1].children[3].children[0].props.checked,
+assert($groupsContainer.children[0].children[4].children[1].children[1].children[3].children[0].props.checked,
   "Persisted checkbox must survive rerender");
 var registeredCodeSets = definition.codeSets;
 definition.codeSets = [];
@@ -117,11 +120,12 @@ var extensionFields = [{ table: "U_IISD_Teachers", dbTableName: "U_IISD_Users",
 saved = { additionalFields: [{ source: "extension", table: "U_IISD_Users", field: "Department",
   label: "Renamed Dept", orderId: "mapping-old", joinKey: "DCID", writeBack: "" }],
   order: ["group:group-1"], readOnlyFields: ["mapping:mapping-old"],
-  columnGroups: [{ groupId: "group-1", label: "Staff", headerMode: "new", members: ["mapping:mapping-old"] }],
+  columnGroups: [{ groupId: "group-1", label: "Staff", headerMode: "new", layout: "horizontal", members: ["mapping:mapping-old"] }],
   autocompleteSettings: { Department: { allowFreeForm: true } } };
 var normalized = readConfig();
 assert(normalized.additionalFields[0].orderId === "mapping-old" &&
   normalized.columnGroups[0].members[0] === "mapping:mapping-old" &&
+  normalized.columnGroups[0].layout === "horizontal" &&
   normalized.readOnlyFields[0] === "mapping:mapping-old" &&
   normalized.autocompleteSettings.Department.allowFreeForm, "Legacy mapping IDs, group references and settings must survive loading");
 extensionFields = [];
@@ -310,7 +314,7 @@ config.order = ["group:group-1"];
 config.columnGroups = [{ groupId: "group-1", label: "Student", headerMode: "new",
   members: [countryKey], memberOrder: [{ fieldKey: countryKey }] }];
 renderColumnGroups();
-var studentGroup = $groupsContainer.children[0].children[3];
+var studentGroup = $groupsContainer.children[0].children[4];
 assert(studentGroup.children[0].indexOf("Allow Free-Form") !== -1 &&
   studentGroup.children[1].children[0].children[3].children[0].props.checked &&
   studentGroup.children[1].children[0].children[3].children[1].label === " CodeSet: Country",
@@ -321,7 +325,7 @@ countryCheck = studentGroup.children[1].children[0].children[3].children[0];
 countryCheck.props.checked = false;
 countryCheck.handlers.change.call(countryCheck);
 assert(!persisted.immcountryofbirth.allowFreeForm &&
-  !$groupsContainer.children[0].children[3].children[1].children[0].children[3].children[0].props.checked,
+  !$groupsContainer.children[0].children[4].children[1].children[0].children[3].children[0].props.checked,
   "Changing grouped student Country free-form must persist and rerender");
 var homeKey = "mapping:mapping-home";
 config.additionalFields.push({ source: "student", field: "HOME_ROOM", label: "Home Room", orderId: "mapping-home" });
@@ -340,7 +344,7 @@ config.order = ["group:group-home"];
 config.columnGroups = [{ groupId: "group-home", label: "Student", headerMode: "new",
   members: [homeKey], memberOrder: [{ fieldKey: homeKey }] }];
 renderColumnGroups();
-homeCell = $groupsContainer.children[0].children[3].children[1].children[0].children[3];
+homeCell = $groupsContainer.children[0].children[4].children[1].children[0].children[3];
 assert(homeCell.children[0].props.checked &&
   homeCell.children[1].label === " List: current student's teachers (CC / Teachers)",
   "Grouped Home Room must retain its setting and list source");

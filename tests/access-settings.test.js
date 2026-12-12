@@ -191,6 +191,7 @@ applyFieldAccess([federal], false);
 assert(locked.length === 1 && !rows.TRFedEthnicity.hidden, "Read-only must not hide the row");
 
 var groupHeaderStates = [];
+var horizontalHeaders = [];
 function makeHeader(id) {
   var header = { 0: {}, length: 1, hidden: false,
     filter: function () { return this; },
@@ -226,6 +227,22 @@ assert(hiddenHeader.hidden, "A header must be hidden when all its member rows ar
 assert(!partialHeader.hidden, "A visible member must keep its header visible");
 assert(!emptyHeader.hidden, "A group with no resolved members must keep its header");
 assert(!sharedHeader.hidden, "A visible group must keep a shared header visible");
+var horizontalHeader = makeHeader("horizontalHeader");
+var sharedHorizontalHeader = makeHeader("sharedHorizontalHeader");
+var horizontalRow = { 0: {}, length: 1 };
+var $facultyTableBody = {};
+window.IISDGroupLayout = { horizontal: function () { return horizontalRow; } };
+var horizontal = group("horizontal", "horizontalHeader", ["visible"]);
+horizontal.layout = "horizontal";
+assert(getRowsForColumnGroup(horizontal)[0] === horizontalRow,
+  "Horizontal groups must return their wrapper as the ordered row");
+var sharedHorizontal = group("shared-horizontal", "sharedHorizontalHeader", ["visible"]);
+sharedHorizontal.layout = "horizontal";
+getRowsForColumnGroup(sharedHorizontal);
+getRowsForColumnGroup(group("shared-vertical", "sharedHorizontalHeader", ["visible"]));
+hideFullyHiddenGroupHeaders();
+assert(horizontalHeader.hidden && !sharedHorizontalHeader.hidden,
+  "Horizontal groups must hide only headers not used by a vertical group");
 (function () {
   var rowIds = definition.rowIds, validationKeys = definition.validationKeys;
   eval(loadFunction(runtime, "getRowsByFieldName"));
