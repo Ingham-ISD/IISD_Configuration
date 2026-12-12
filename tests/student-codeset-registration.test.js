@@ -58,7 +58,7 @@ vendor.codeSets[0].optionsKind = "codeset";
 vendor.codeSets[0].field = "Missing";
 assert(merge(vendor, definition()).length, "An option source without a matching registered field must be rejected");
 vendor.codeSets[0].field = "Favorite";
-vendor.codeSets[0].page = "student-transfer";
+vendor.codeSets[0].page = "student-edittransfer1";
 assert(merge(vendor, definition()).length, "Unsupported runtime pages must reject option registrations");
 vendor.codeSets[0].page = "student-demographics";
 vendor.codeSets.push(vendor.codeSets[0]);

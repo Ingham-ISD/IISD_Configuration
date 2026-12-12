@@ -1,4 +1,4 @@
-<table id="iisd-student-extension-templates" style="display:none">
+<table class="iisd-extension-templates" style="display:none">
     <tr id="iisdStudent_concussion_awareness">
         <td class="bold">~[text:iisd_student_extensions.html.admin_students.emergency.concussion_awareness]</td>
         <td>

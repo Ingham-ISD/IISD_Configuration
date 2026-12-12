@@ -2,7 +2,7 @@
 <html>
 
 <head>
-  <title>IISD Student Emergency Settings</title>
+  <title>IISD Student Medical Contacts Settings</title>
   ~[wc:commonscripts]
   <link href="/images/css/screen.css" rel="stylesheet" media="screen">
   <link href="/images/css/print.css" rel="stylesheet" media="print">
@@ -84,13 +84,13 @@
 
 <body>
   ~[wc:admin_header_css]
-  <a href="/admin/home.html" target="_top">Start Page</a> &gt; Student Emergency Settings
+  <a href="/admin/home.html" target="_top">Start Page</a> &gt; Student Medical Contacts Settings
   ~[wc:admin_navigation_css]
   <div class="box-round">
     <form action="/admin/changesrecorded.white.html" method="POST" id="student-config-form"
       data-iisd-module="emergency">
       ~[if#MISCACCESS.security.pagemod=/admin/district/misc-district.html]
-      <h2>Student emergency fields</h2>
+      <h2>Student medical contacts fields</h2>
       <p>
         <button type="button" id="export-config" disabled>Export configuration</button>
         <button type="button" id="import-config" disabled>Import configuration</button>
@@ -105,11 +105,12 @@
         <p id="config-status" class="config-status" role="status" aria-label="Configuration status" aria-live="polite"></p>
         <p id="registration-status" class="config-status" role="status" aria-label="Registration status" aria-live="polite"></p>
       </section>
-      <p class="notice">Configure the emergency page only. Hidden rows remain enabled and their values are submitted;
+      <p class="notice">Configure the Medical Contacts page only. Hidden rows remain enabled and their values are submitted;
         hiding and read-only access are not security restrictions.</p>
       <h3>Column groups</h3>
       <p class="notice">Groups replace their fields in the main order. Match an existing header by text or ID, or create
-        a header. Remove a field from a group to return it to the main order.</p>
+        a header. Remove a field from a regular group to return it to the main order; removing a provider-group field
+        removes its mapping.</p>
       <div class="group-editor">
         <label>Group header text<input id="new-group-label" type="text" maxlength="80"></label>
         <label>Header behavior
@@ -124,7 +125,7 @@
       </div>
       <p><button type="button" id="add-column-group">Add column group</button></p>
       <div id="column-groups"></div>
-      <h3>Student emergency field order</h3>
+      <h3>Student medical contacts field order</h3>
       <p>Drag a grabber or use the Up and Down arrow keys to reorder. Remove additional mappings in the Action column.
       </p>
       <p><button type="button" id="add-submit-button">Add Submit button</button>
@@ -141,7 +142,7 @@
         </thead>
         <tbody></tbody>
       </table>
-      <h3>Available additional student emergency fields</h3>
+      <h3>Available additional student medical contacts fields</h3>
       <p class="notice">Fields already in the configuration cannot be added again.</p>
       <table class="grid" id="extension-field-catalog">
         <thead>
@@ -161,10 +162,10 @@
       [/if#MISCACCESS]
     </form>
   </div>
-  <script src="/admin/iisd_configuration/scripts/settings-import-export.js?v=26.12.152"></script>
-  <script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.152"></script>
-  <script src="/admin/iisd_configuration/scripts/student-emergency-definition.js?v=26.12.152"></script>
-  <script src="/admin/iisd_configuration/scripts/student-settings.js?v=26.12.152"></script>
+  <script src="/admin/iisd_configuration/scripts/settings-import-export.js?v=26.12.154"></script>
+  <script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.154"></script>
+  <script src="/admin/iisd_configuration/scripts/student-emergency-definition.js?v=26.12.154"></script>
+  <script src="/admin/iisd_configuration/scripts/student-settings.js?v=26.12.154"></script>
   ~[wc:admin_footer_css]
 </body>
 

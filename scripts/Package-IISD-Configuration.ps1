@@ -51,8 +51,8 @@ $cacheVersionFiles = @(
     @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\scripts\student-settings.js"; Count = 1; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\scripts\student-edit.js"; Count = 1; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\students\generaldemographics.iisd_configuration.content.footer.txt"; Count = 4; Packaged = $true },
-    @{ Path = "IISD_Configuration\web_root\admin\students\edittransfer1.iisd_configuration.content.footer.txt"; Count = 3; Packaged = $true },
-    @{ Path = "IISD_Configuration\web_root\admin\students\emergency.iisd_configuration.content.footer.txt"; Count = 3; Packaged = $true },
+    @{ Path = "IISD_Configuration\web_root\admin\students\edittransfer1.iisd_configuration.content.footer.txt"; Count = 4; Packaged = $true },
+    @{ Path = "IISD_Configuration\web_root\admin\students\emergency.iisd_configuration.content.footer.txt"; Count = 4; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\faculty\edit.iisd_configuration.content.footer.txt"; Count = 4; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\faculty\new.iisd_configuration.content.footer.txt"; Count = 4; Packaged = $true }
 )

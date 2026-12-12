@@ -1,4 +1,4 @@
-<table id="iisd-student-extension-templates" style="display:none">
+<table class="iisd-extension-templates" style="display:none">
   <tbody>
     <tr id="iisdExtension_u_iisd_students_graduation_date">
       <td title="[Students.U_IISD_Students]Graduation_Date" class="bold">~[text:iisd_student_extensions.html.admin_students.edittransfer1.graduation_date]</td>

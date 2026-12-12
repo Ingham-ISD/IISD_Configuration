@@ -333,13 +333,14 @@ vendorInput.value = "Allowed";
 vendorEvent.blocked = false;
 form.handlers.submit[0](vendorEvent);
 assert(!vendorEvent.blocked, "Values from a provider-defined options source must be accepted");
-var registrationStart = source.indexOf("      if (!demographicsDefinition) {");
+var registrationStart = source.indexOf("      if (!window.IISDRegistrations) {");
 var registrationEnd = source.lastIndexOf("\n    });");
 assert(registrationStart >= 0 && registrationEnd > registrationStart, "Student runtime registration flow must exist");
 var registrationFlow = new Function("window", "$j", "demographicsDefinition", "config", "hasSavedConfiguration",
-  "loadDefaultsAndApply", source.substring(registrationStart, registrationEnd) + "\nreturn config;");
+  "loadDefaultsAndApply", "var transferDefinition = null, emergencyDefinition = null;\n" +
+    source.substring(registrationStart, registrationEnd) + "\nreturn config;");
 var loadCalls = 0, defaultsCalls = 0, savedConfig = { additionalFields: [{ field: "Favorite" }] };
-var provider = { load: function (jquery, page, def, mappings, done) {
+var provider = { applyProviderGroupLayouts: function () {}, load: function (jquery, page, def, mappings, done) {
   loadCalls++;
   assert(page === "student-demographics" && mappings === savedConfig.additionalFields,
     "Saved mappings must be supplied to the registration loader");
@@ -354,7 +355,8 @@ assert(result === savedConfig && loadCalls === 1 && defaultsCalls === 1,
   "Student runtime must load registrations for saved configurations before applying the page");
 var warning = "";
 var missingProviderConfig = { additionalFields: [{ source: "student", field: "Missing" }] };
-registrationFlow({ IISDRegistrations: { load: function (jquery, page, def, mappings, done) { done([]); } } },
+registrationFlow({ IISDRegistrations: { applyProviderGroupLayouts: function () {},
+  load: function (jquery, page, def, mappings, done) { done([]); } } },
   function (selector) {
     if (selector === "<p>") return { text: function (message) { warning = message; return this; } };
     return { after: function () {} };

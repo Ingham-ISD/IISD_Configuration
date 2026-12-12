@@ -24,7 +24,7 @@
           "version": "26.12.0"
         },
         {
-          "htmlID": "iisd-config-settings-student-transfer",
+          "htmlID": "iisd-config-settings-student-edittransfer1",
           "title": "iisd_configuration.pagecataloging.student_edittransfer1",
           "sortOrder": 30,
           "pageURL": "/admin/iisd_configuration/settings_student_edittransfer1.html",

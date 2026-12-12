@@ -312,7 +312,7 @@ require(["jquery"], function ($j) {
           console.warn("IISD Faculty Edit: could not find a faculty form table for configured mappings.");
         }
         // Remove unused source rows after configured rows have been moved into the form.
-        $j("#iisd-faculty-extension-templates").remove();
+        $j(".iisd-extension-templates").remove();
 
         function isHeaderRow() {
           return /(?:^|\s)headerrow(?:\s|$)/i.test($j(this).attr("class") || "");
@@ -928,7 +928,7 @@ require(["jquery"], function ($j) {
       // Load deployment defaults before resolving order keys so newly merged groups are visible.
       // Always apply the page changes: if the defaults request fails, saved configuration still works.
       function loadDefaultsAndApply() {
-        $j.getJSON("/admin/iisd_configuration/" + definition.defaultColumnGroupsFile + "?v=26.12.152")
+        $j.getJSON("/admin/iisd_configuration/" + definition.defaultColumnGroupsFile + "?v=26.12.154")
           .done(function (defaultsConfig) {
             if (!hasSavedConfiguration) applyDeployedColumnGroups(defaultsConfig);
           })

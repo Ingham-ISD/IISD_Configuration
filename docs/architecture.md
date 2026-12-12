@@ -2,7 +2,7 @@
 
 ## Purpose and scope
 
-IISD Configuration is a set of PowerSchool SIS plugins for configurable form field ordering. See the [faculty demographics architecture](./faculty_demographics/architecture.md), [student demographics architecture](./student_demographics/architecture.md), and [student transfer architecture](./student_edittransfer1/architecture.md) for their separate page, data, and persistence contracts.
+IISD Configuration is a set of PowerSchool SIS plugins for configurable form field ordering. See the [faculty demographics architecture](./faculty_demographics/architecture.md), [student demographics architecture](./student_demographics/architecture.md), and [student current enrollment architecture](./student_edittransfer1/architecture.md) for their separate page, data, and persistence contracts.
 
 The plugin does not create database columns or CodeSets through the settings page, query arbitrary PowerSchool tables, or provide a generic write-back binding for related tables. Extension fields use PowerSchool's `[coreTable.extensionName]fieldname` form notation, taking `coreTable` from `<extendedTable>` and `extensionName` from `<extensionname>`; they are treated as read/write by default, with extension mappings defaulting to `DCID` as the join key. The extension schema declares a fixed set of IISD fields; verify its compatibility with the target SIS.
 
@@ -28,7 +28,7 @@ Main-plugin page fragments expose the saved preferences, load the module definit
 
 All plugin JavaScript should use PowerSchool's provided RequireJS `jquery` module and its `$j` alias wherever possible, rather than global jQuery/`$` or native DOM APIs. Both the settings script and studentdemographics-page script now load the module with `require(["jquery"], function ($j) { ... })` and use `$j` for selection, DOM updates, values, and event handlers. Native JavaScript remains appropriate for non-DOM operations such as JSON parsing and array/object processing.
 
-The manifest name is `IISD Configuration`, its description is `Configurable form field ordering (native and extension).`, and its current version is `26.12.152`. JavaScript, autocomplete CSS, and default-group JSON requests include matching `?v=26.12.152` query parameters to invalidate stale browser caches after deployment. Run `.\scripts\Package-IISD-Configuration.ps1 -Project IISD_Configuration` to increment its patch component and produce `archives\IISD_Configuration\IISD_Configuration_v<version>.zip`. Inspect its side effects before running it. It marks automatic installation as required and enables automatic redeploy.
+The manifest name is `IISD Configuration`, its description is `Configurable form field ordering (native and extension).`, and its current version is `26.12.154`. JavaScript, autocomplete CSS, and default-group JSON requests include matching `?v=26.12.154` query parameters to invalidate stale browser caches after deployment. Run `.\scripts\Package-IISD-Configuration.ps1 -Project IISD_Configuration` to increment its patch component and produce `archives\IISD_Configuration\IISD_Configuration_v<version>.zip`. Inspect its side effects before running it. It marks automatic installation as required and enables automatic redeploy.
 
 ## Packaging and deployment
 

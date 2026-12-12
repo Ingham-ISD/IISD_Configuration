@@ -139,7 +139,7 @@ function finishLoading(instance, installed) {
 
 for (const [module, pageName] of [
   ["demographics", "student-demographics"],
-  ["transfer", "student-transfer"],
+  ["transfer", "student-edittransfer1"],
   ["emergency", "student-emergency"]
 ]) {
   for (const installed of [false, true]) {

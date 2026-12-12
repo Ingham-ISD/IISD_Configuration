@@ -2,7 +2,7 @@
 <textarea id="iisd-faculty-code-sets-dept" hidden>~[x:codesetoptions;codetype=IISD Faculty Dept;includeblank;value=~([Users.U_IISD_Teachers]Department)]</textarea>
 <textarea id="iisd-faculty-code-sets-program" hidden>~[x:codesetoptions;codetype=IISD Faculty Program;includeblank;value=~([Users.U_IISD_Teachers]Program)]</textarea>
 <textarea id="iisd-faculty-code-sets-sprvsr" hidden>~[x:codesetoptions;codetype=IISD Faculty Sprvsr;includeblank;value=~([SchoolStaff.U_IISD_Teachers]Supervised_By)]</textarea>
-<table id="iisd-faculty-extension-templates" style="display:none"><tbody>
+<table class="iisd-extension-templates" style="display:none"><tbody>
     <tr id="iisdExtension_u_iisd_teachers_department">
       <td class="bold" title="[Users.U_IISD_Teachers]Department">~[text:iisd_staff_extensions.html.admin_faculty.edit.department]</td>
       <td><input type="text" name="[Users.U_IISD_Teachers]Department" value="~([Users.U_IISD_Teachers]Department)" data-iisd-code-set="IISD Faculty Dept" data-iisd-autocomplete></td>

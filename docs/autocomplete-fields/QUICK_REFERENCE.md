@@ -140,7 +140,7 @@ Supervised By:[Search or select...  ▼]  (autocomplete text input with filterin
 
 ---
 
-### Configuration Page (Faculty Edit Settings)
+### Configuration Page (Staff Demographics Settings)
 
 **BEFORE:**
 ```

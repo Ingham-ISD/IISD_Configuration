@@ -12,7 +12,7 @@ require(["jquery"], function ($j) {
     });
 
     $j("body").delay(250).queue(function (next) {
-      var $transferConfig = $j("#iisd-student-transfer-config");
+      var $transferConfig = $j("#iisd-student-edittransfer1-config");
       var $emergencyConfig = $j("#iisd-student-emergency-config");
       var transferDefinition = $transferConfig.length ? window.IISDTransferDefinition : null;
       var emergencyDefinition = $emergencyConfig.length ? window.IISDEmergencyDefinition : null;
@@ -192,6 +192,9 @@ require(["jquery"], function ($j) {
 
         var mappings = Array.isArray(config.additionalFields) ? config.additionalFields : [];
         var mappingRows = {};
+        var providerRows = {};
+        var providerErrors = {};
+        var pageDefinition = transferDefinition || emergencyDefinition || demographicsDefinition;
         var $anchorRow = transferDefinition ? $j("#fieldEntryDate").closest("tr") :
           emergencyDefinition ? $j("#emergencyPageTREmergContact1") : $j("#generalDemoPageTRLastFirst");
         var $studentTable = $anchorRow.closest("table");
@@ -228,13 +231,13 @@ require(["jquery"], function ($j) {
           });
         }
         if (transferDefinition && (!$anchorRow.length || !$studentTableBody.length)) {
-          console.error("IISD Student Transfer: the Entry Date row or its table body was not found.");
+          console.error("IISD Student Current Enrollment: the Entry Date row or its table body was not found.");
           return;
         }
         if (transferDefinition) {
           var invalidFields = getInvalidTransferFields();
           if (invalidFields.length) {
-            console.error("IISD Student Transfer: fields were missing, duplicated, or outside the transfer table:",
+            console.error("IISD Student Current Enrollment: fields were missing, duplicated, or outside the enrollment table:",
               invalidFields.map(function (field) { return field[0]; }).join(", "));
             return;
           }
@@ -243,14 +246,14 @@ require(["jquery"], function ($j) {
               !isTransferDistrictGroupUnavailable(group);
           });
           if (districtGroup && getTransferDistrictHeaders().length !== 1) {
-            console.error("IISD Student Transfer: expected one Gaining or Loosing District header; no changes were applied.");
+            console.error("IISD Student Current Enrollment: expected one Gaining or Loosing District header; no changes were applied.");
             return;
           }
         }
         if (emergencyDefinition) {
           var invalidEmergencyFields = getInvalidEmergencyFields();
           if (!$studentTableBody.length || invalidEmergencyFields.length) {
-            console.error("IISD Student Emergency: rows were missing, duplicated, or outside the emergency table:",
+            console.error("IISD Student Medical Contacts: rows were missing, duplicated, or outside the medical contacts table:",
               invalidEmergencyFields.map(function (field) { return field[0]; }).join(", "));
             return;
           }
@@ -261,7 +264,7 @@ require(["jquery"], function ($j) {
           if (typeof orderKey !== "string" || orderKey.indexOf("mapping:") !== 0) return null;
           var orderId = orderKey.substring("mapping:".length);
           for (var index = 0; index < mappings.length; index += 1) {
-            if (mappings[index].orderId === orderId) return mappings[index];
+            if (mappings[index] && mappings[index].orderId === orderId) return mappings[index];
           }
           return null;
         }
@@ -303,6 +306,105 @@ require(["jquery"], function ($j) {
             .filter("tr").first();
         }
 
+        function reportProviderGroupError(groupId, message) {
+          console.error("IISD Student Edit: " + message, groupId);
+          if (providerErrors[groupId]) return;
+          providerErrors[groupId] = true;
+          $j(transferDefinition ? "#iisd-student-edittransfer1-config" :
+            emergencyDefinition ? "#iisd-student-emergency-config" : "#iisd-student-edit-config")
+            .after($j("<p>").addClass("feedback-error").attr("role", "alert").text(
+              "A provider field group could not be displayed (" + groupId +
+              "). Contact an administrator; see the browser console for details."));
+        }
+
+        function prepareProviderGroups() {
+          (pageDefinition.providerGroups || []).forEach(function (provider) {
+            var group = (Array.isArray(config.columnGroups) ? config.columnGroups : []).filter(function (candidate) {
+              return candidate && candidate.groupId === provider.id && candidate.providerGroup === true;
+            })[0];
+            if (!group || !Array.isArray(group.members) || !group.members.length) return;
+            if (!$studentTableBody.length || group.headerMode !== "existingId" ||
+              group.headerRowId !== provider.containerId || group.layout !== "horizontal") {
+              reportProviderGroupError(provider.id, "invalid provider group configuration:");
+              return;
+            }
+            var $row = $j("[id='" + provider.containerId + "']").filter("tr");
+            var $cells = $row.children("td, th");
+            if ($row.length !== 1 || !$row.closest(".iisd-extension-templates").length ||
+              $cells.length !== 2) {
+              reportProviderGroupError(provider.id, "provider group must be one template row with two cells:");
+              return;
+            }
+            var $content = $cells.eq(1);
+            var fields = [];
+            var valid = true;
+            var inputNames = [];
+            provider.members.forEach(function (member) {
+              var $field = $j("[id='" + member.rowId + "']").filter("div");
+              if ($field.length !== 1 || !$field.parent().is($content)) valid = false;
+              var inputName = $field.find("input, select, textarea").first().attr("name");
+              if (!inputName || inputName.indexOf("[") !== -1 ||
+                inputNames.indexOf(inputName.toLowerCase()) !== -1 ||
+                $studentTable.find("[name]").filter(function () {
+                  return ($j(this).attr("name") || "").toLowerCase() === inputName.toLowerCase();
+                }).length) {
+                valid = false;
+              } else {
+                inputNames.push(inputName.toLowerCase());
+              }
+              fields.push({ definition: member, element: $field });
+            });
+            if ($content.children("div").length !== fields.length) valid = false;
+            $content.find("input, select, textarea").each(function () {
+              var control = this;
+              if (!fields.some(function (field) { return field.element.has(control).length; })) valid = false;
+            });
+            var selected = [];
+            group.members.forEach(function (fieldKey) {
+              var mapping = getMappingByOrderKey(fieldKey);
+              if (!mapping || mapping.source !== "extension" || typeof mapping.field !== "string" ||
+                typeof mapping.table !== "string" || typeof mapping.orderId !== "string" ||
+                !/^[A-Za-z][A-Za-z0-9_-]*$/.test(mapping.orderId)) {
+                valid = false;
+                return;
+              }
+              var matched = mapping && fields.filter(function (field) {
+                return field.definition.field.toLowerCase() === mapping.field.toLowerCase() &&
+                  (field.definition.table.toLowerCase() === mapping.table.toLowerCase() ||
+                    field.definition.dbTableName.toLowerCase() === mapping.table.toLowerCase());
+              })[0];
+              if (!matched || selected.some(function (entry) {
+                return entry.mapping.orderId === mapping.orderId || entry.field === matched;
+              })) {
+                valid = false;
+                return;
+              }
+              selected.push({ key: fieldKey, mapping: mapping, field: matched });
+            });
+            var ordered = Array.isArray(group.memberOrder) && group.memberOrder.length
+              ? group.memberOrder : group.members.map(function (fieldKey) { return { fieldKey: fieldKey }; });
+            if (ordered.length !== selected.length || ordered.some(function (entry, index) {
+              return !entry || entry.rowId || !selected.some(function (item) { return item.key === entry.fieldKey; }) ||
+                ordered.some(function (other, otherIndex) {
+                  return otherIndex < index && other && other.fieldKey === entry.fieldKey;
+                });
+            })) valid = false;
+            if (!valid) {
+              reportProviderGroupError(provider.id, "provider group fields, bindings, or order are invalid:");
+              return;
+            }
+            fields.forEach(function (field) { field.element.hide(); });
+            ordered.forEach(function (entry) {
+              var item = selected.filter(function (candidate) { return candidate.key === entry.fieldKey; })[0];
+              item.field.element.css("display", "inline-block");
+              $content.append(item.field.element);
+              mappingRows[item.mapping.orderId] = item.field.element;
+            });
+            $studentTableBody.append($row.detach());
+            providerRows[provider.id] = { row: $row, selected: selected };
+          });
+        }
+
         function markStudentOptions($input, mapping) {
           var entry = demographicsDefinition && window.IISDRegistrations &&
             window.IISDRegistrations.findCodeSet(demographicsDefinition, mapping);
@@ -324,7 +426,7 @@ require(["jquery"], function ($j) {
           var $template = $j("#iisdStudent_" + templateFieldName).filter("tr").first();
           var templateInputName = emergencyDefinition ? $template.find("input, select, textarea").first().attr("name") : "";
           if (emergencyDefinition && (!templateInputName || templateInputName.indexOf("[") !== -1)) {
-            console.error("IISD Student Emergency: PowerSchool did not resolve the student field name:", mapping.field);
+            console.error("IISD Student Medical Contacts: PowerSchool did not resolve the student field name:", mapping.field);
             return $j();
           }
           var $existing = $studentTable.find("input, select, textarea").filter(function () {
@@ -364,6 +466,7 @@ require(["jquery"], function ($j) {
           return $template;
         }
 
+        prepareProviderGroups();
         if ($studentTableBody.length) {
           for (var mappingIndex = 0; mappingIndex < mappings.length; mappingIndex += 1) {
             var mapping = mappings[mappingIndex];
@@ -375,6 +478,14 @@ require(["jquery"], function ($j) {
             if (mapping.source === "extension" &&
               (typeof mapping.table !== "string" || !/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(mapping.table))) {
               console.warn("IISD Student Edit: extension mapping has an invalid extension name:", mapping.field);
+              continue;
+            }
+            var mappingProvider = mapping.source === "extension" && window.IISDRegistrations &&
+              window.IISDRegistrations.findProviderGroup(pageDefinition, mapping);
+            if (mappingProvider) {
+              if (!mappingRows[mapping.orderId]) {
+                reportProviderGroupError(mappingProvider.id, "provider field is not in its configured group: " + mapping.field);
+              }
               continue;
             }
 
@@ -416,18 +527,19 @@ require(["jquery"], function ($j) {
         } else if (mappings.length) {
           console.warn("IISD Student Edit: could not find a student form table for configured mappings.");
         }
+        var templateSelector = ".iisd-extension-templates";
         var configuredGroups = Array.isArray(config.columnGroups) ? config.columnGroups : [];
         configuredGroups.forEach(function (group) {
           if (!group || group.headerMode !== "existingId" ||
             typeof group.headerRowId !== "string" ||
             !/^[A-Za-z][A-Za-z0-9_-]{0,79}$/.test(group.headerRowId)) return;
           var $header = $j("#" + group.headerRowId).filter("tr").first();
-          if ($header.length && $header.closest("#iisd-student-extension-templates").length) {
+          if ($header.length && $header.closest(templateSelector).length) {
             $studentTableBody.append($header.detach());
           }
         });
         // Remove unused source rows after configured rows have been moved into the form.
-        $j("#iisd-student-extension-templates").remove();
+        $j(templateSelector).remove();
 
         function isHeaderRow() {
           return /(?:^|\s)headerrow(?:\s|$)/i.test($j(this).attr("class") || "");
@@ -638,6 +750,17 @@ require(["jquery"], function ($j) {
             return groupRows;
           }
           if (group.groupId === "group-michigan-general" && group.members.length === 0) return groupRows;
+          if (group.providerGroup === true) {
+            var providerRow = providerRows[group.groupId];
+            if (!providerRow) {
+              reportProviderGroupError(group.groupId, "provider group is unavailable:");
+              return [];
+            }
+            if (providerRow.selected.every(function (entry) {
+              return entry.field.element.css("display") === "none";
+            })) providerRow.row.hide();
+            return [providerRow.row];
+          }
 
           if (group.headerMode === "existingId" &&
             typeof group.headerRowId === "string" &&
@@ -650,7 +773,7 @@ require(["jquery"], function ($j) {
             if (isTransferDistrictGroupUnavailable(group)) return [];
             getTransferDistrictHeaders().each(function () { groupRows.push($j(this)); });
             if (groupRows.length !== 1) {
-              console.error("IISD Student Transfer: expected one Gaining or Loosing District header.");
+              console.error("IISD Student Current Enrollment: expected one Gaining or Loosing District header.");
               return [];
             }
           } else if (group.headerMode === "existing") {
@@ -994,7 +1117,7 @@ require(["jquery"], function ($j) {
       function loadDefaultsAndApply() {
         var defaultsRequest = transferDefinition || emergencyDefinition
           ? $j.Deferred().resolve({ groups: [] }).promise()
-          : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.152");
+          : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.154");
         defaultsRequest
           .done(function (defaultsConfig) {
             if (!hasSavedConfiguration) applyDeployedColumnGroups(defaultsConfig);
@@ -1009,19 +1132,23 @@ require(["jquery"], function ($j) {
           });
       }
 
-      if (!demographicsDefinition) {
-        loadDefaultsAndApply();
-      } else if (!window.IISDRegistrations) {
+      if (!window.IISDRegistrations) {
         console.error("IISD Student Edit: registration loader could not be loaded.");
-        $j("#iisd-student-edit-config").after($j("<p>").text(
+        $j(transferDefinition ? "#iisd-student-edittransfer1-config" :
+          emergencyDefinition ? "#iisd-student-emergency-config" : "#iisd-student-edit-config").after($j("<p>").text(
           "Student registrations could not be loaded; plugin defaults and option validation may be unavailable. Contact an administrator."));
         loadDefaultsAndApply();
       } else {
-        window.IISDRegistrations.load($j, "student-demographics", demographicsDefinition, config.additionalFields, function (errors) {
+        var registrationDefinition = transferDefinition || emergencyDefinition || demographicsDefinition;
+        var registrationPage = transferDefinition ? "student-edittransfer1" :
+          emergencyDefinition ? "student-emergency" : "student-demographics";
+        window.IISDRegistrations.load($j, registrationPage, registrationDefinition, config.additionalFields, function (errors) {
+          window.IISDRegistrations.applyProviderGroupLayouts(registrationDefinition, config);
           if (hasSavedConfiguration && config.additionalFields.some(function (mapping) {
             if (!mapping || (mapping.source !== "student" && mapping.source !== "extension") ||
               typeof mapping.field !== "string") return false;
-            var fields = mapping.source === "student" ? demographicsDefinition.studentFields : demographicsDefinition.extensionFields;
+            var fields = mapping.source === "student" ? (registrationDefinition.studentFields || []) :
+              registrationDefinition.extensionFields;
             return !fields.some(function (field) {
               return field.field.toLowerCase() === mapping.field.toLowerCase() &&
                 (mapping.source !== "extension" || (typeof mapping.table === "string" &&
@@ -1032,9 +1159,10 @@ require(["jquery"], function ($j) {
             errors.push("One or more saved fields are missing their registrations.");
             console.warn("IISD Student Edit: one or more saved fields are missing their registrations.");
           }
-          if (errors.length) $j("#iisd-student-edit-config").after($j("<p>").text(
+          if (errors.length) $j(transferDefinition ? "#iisd-student-edittransfer1-config" :
+            emergencyDefinition ? "#iisd-student-emergency-config" : "#iisd-student-edit-config").after($j("<p>").text(
             "Student registration warnings: " + errors.join(" ") + " Plugin defaults or option validation may be unavailable."));
-          if (!hasSavedConfiguration) config = demographicsDefinition.makeDefaultConfig();
+          if (demographicsDefinition && !hasSavedConfiguration) config = demographicsDefinition.makeDefaultConfig();
           loadDefaultsAndApply();
         });
       }

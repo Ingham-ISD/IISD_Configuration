@@ -10,7 +10,7 @@
       ~(TeacherLastNameHtml)</option>
       [/tlist_sql]
 </datalist>
-<table id="iisd-student-extension-templates" style="display:none">
+<table class="iisd-extension-templates" style="display:none">
   <tbody>
     <tr id="iisdStudent_home_room">
       <td class="bold"><label for="iisd-student-home-room">Home Room</label></td>

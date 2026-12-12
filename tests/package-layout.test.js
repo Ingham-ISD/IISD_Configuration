@@ -93,7 +93,7 @@ for (const [file, preference, definition] of [
   ["admin/faculty/edit.iisd_configuration.content.footer.txt", "iisd_staff_demographics_config", "staff-demographics-definition.js"],
   ["admin/faculty/new.iisd_configuration.content.footer.txt", "iisd_staff_demographics_config", "staff-demographics-definition.js"],
   ["admin/students/generaldemographics.iisd_configuration.content.footer.txt", "iisd_student_demographics_config", "student-demographics-definition.js"],
-  ["admin/students/edittransfer1.iisd_configuration.content.footer.txt", "iisd_student_transfer_config", "student-edittransfer1-definition.js"],
+  ["admin/students/edittransfer1.iisd_configuration.content.footer.txt", "iisd_student_edittransfer1_config", "student-edittransfer1-definition.js"],
   ["admin/students/emergency.iisd_configuration.content.footer.txt", "iisd_student_emergency_config", "student-emergency-definition.js"]
 ]) {
   const fragment = read("IISD_Configuration", `web_root/${file}`);

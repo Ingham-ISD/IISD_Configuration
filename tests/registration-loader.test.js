@@ -90,7 +90,7 @@ assert(notices.some(message => message.includes("registration_Missing.json")),
   "Missing optional plugins should remain diagnosable in the console");
 assert.deepStrictEqual(requests, ["index.json", "registration_Vendor.json", "registration_Missing.json"]);
 
-for (const page of ["staff-edit", "student-demographics", "student-transfer", "student-emergency"]) {
+for (const page of ["staff-edit", "student-demographics", "student-edittransfer1", "student-emergency"]) {
   const missingPlugins = {
     ajax(options) {
       const isIndex = options.url.endsWith("/index.json");
@@ -164,6 +164,7 @@ for (const script of ["student-settings.js", "staff-settings.js"]) {
     };
   }
   const scope = {
+    window: {},
     config: { additionalFields: [], order: [] },
     extensionFields: fields.extensionFields, studentFields: fields.studentFields,
     $catalogBody: element("tbody"), $status: element("status"),

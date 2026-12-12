@@ -2,7 +2,7 @@
 <html>
 
 <head>
-  <title>IISD Faculty Edit Settings</title>
+  <title>IISD Staff Demographics Settings</title>
   ~[wc:commonscripts]
   <link href="/images/css/screen.css" rel="stylesheet" media="screen">
   <link href="/images/css/print.css" rel="stylesheet" media="print">
@@ -91,7 +91,7 @@
 
 <body>
   ~[wc:admin_header_css]
-  <a href="/admin/home.html" target="_top">Start Page</a> &gt; Faculty Edit Settings
+  <a href="/admin/home.html" target="_top">Start Page</a> &gt; Staff Demographics Settings
   ~[wc:admin_navigation_css]
   <div class="box-round">
     <form action="/admin/changesrecorded.white.html" method="POST" id="faculty-config-form">
@@ -110,8 +110,9 @@
         <p id="config-status" class="config-status" role="status" aria-label="Configuration status" aria-live="polite"></p>
         <p id="registration-status" class="config-status" role="status" aria-label="Registration status" aria-live="polite"></p>
       </section>
-      <p class="notice">Choose the order of the standard faculty fields and configure supported additional fields. This page
-        stores configuration only; it does not create database columns or extension tables.</p>
+      <p class="notice">Choose the order of the standard faculty fields and configure supported additional fields for the
+        Staff Demographics and New Staff Member pages. This page stores configuration only; it does not create database columns
+        or extension tables.</p>
       <h3>Column groups</h3>
       <p class="notice">A group replaces its member fields in the main order. Existing headers are matched by exact
         visible text in a row with a <code>headerRow</code> class (case-insensitive) or by row ID; a new header can be generated when the group
@@ -175,10 +176,10 @@
       [/if#MISCACCESS]
     </form>
   </div>
-  <script src="/admin/iisd_configuration/scripts/settings-import-export.js?v=26.12.152"></script>
-  <script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.152"></script>
-  <script src="/admin/iisd_configuration/scripts/staff-demographics-definition.js?v=26.12.152"></script>
-  <script src="/admin/iisd_configuration/scripts/staff-settings.js?v=26.12.152"></script>
+  <script src="/admin/iisd_configuration/scripts/settings-import-export.js?v=26.12.154"></script>
+  <script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.154"></script>
+  <script src="/admin/iisd_configuration/scripts/staff-demographics-definition.js?v=26.12.154"></script>
+  <script src="/admin/iisd_configuration/scripts/staff-settings.js?v=26.12.154"></script>
   ~[wc:admin_footer_css]
 </body>
 

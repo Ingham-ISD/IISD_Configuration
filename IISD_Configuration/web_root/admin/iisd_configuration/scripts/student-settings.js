@@ -256,6 +256,7 @@ require(["jquery"], function ($j) {
     return item && typeof item === "object" &&
       typeof item.label === "string" && item.label.trim() &&
       ["existing", "existingId", "new"].indexOf(item.headerMode) !== -1 &&
+      (typeof item.providerGroup === "undefined" || typeof item.providerGroup === "boolean") &&
       (typeof item.layout === "undefined" || ["vertical", "horizontal"].indexOf(item.layout) !== -1) &&
       (typeof item.headerRowId === "undefined" || typeof item.headerRowId === "string") &&
       (typeof item.memberRowIds === "undefined" ||
@@ -613,6 +614,24 @@ require(["jquery"], function ($j) {
     return fieldKey;
   }
 
+  function addProviderMapping(groupDefinition, mapping) {
+    var group = getGroupById(groupDefinition.id);
+    if (!group) {
+      group = {
+        groupId: groupDefinition.id, label: groupDefinition.label, providerGroup: true,
+        headerMode: "existingId", headerRowId: groupDefinition.containerId,
+        layout: groupDefinition.layout, memberRowIds: {}, memberOrder: [], members: []
+      };
+      config.columnGroups.push(group);
+      var index = config.order.indexOf(getMappingOrderKey(mapping));
+      config.order.splice(index < 0 ? config.order.length : index, 0, getGroupOrderKey(group));
+    }
+    var key = getMappingOrderKey(mapping);
+    group.members.push(key);
+    group.memberOrder.push({ fieldKey: key });
+    config.order = config.order.filter(function (entry) { return entry !== key; });
+  }
+
   /** Add a mapping with a unique ID and append its order key. */
   function addMapping(mapping) {
     var id = "mapping-" + new Date().getTime();
@@ -912,6 +931,7 @@ require(["jquery"], function ($j) {
     $groupsContainer.empty();
     config.columnGroups.forEach(function (group) {
       if (originalContactTypesDisabled && group.groupId === "group-oldguardianship") return;
+      var fixedProviderGroup = group.providerGroup === true;
       var $section = $j("<section>")
         .addClass("column-group")
         .attr("data-group-id", group.groupId);
@@ -927,17 +947,24 @@ require(["jquery"], function ($j) {
         .attr("type", "button")
         .addClass("remove-column-group")
         .text("Remove group")
-        .attr("aria-label", "Remove column group " + group.label);
+        .attr("aria-label", "Remove column group " + group.label)
+        .prop("disabled", fixedProviderGroup);
       $section.append($title, $removeGroup);
+      if (fixedProviderGroup) {
+        $section.append($j("<p>").addClass("notice").text(
+          "The provider defines this group's layout. Remove deletes the field mapping; remove all mappings to remove the group."));
+      }
 
       var $layout = $j("<select>").addClass("group-layout")
         .attr("aria-label", "Layout for " + group.label);
       $layout.append($j("<option>").val("vertical").text("Vertical (header row)"));
       $layout.append($j("<option>").val("horizontal").text("Horizontal (header column)"));
-      $layout.val(group.layout || "vertical");
+      $layout.val(group.layout || "vertical").prop("disabled", fixedProviderGroup);
+      if (fixedProviderGroup) $layout.attr("title", "Layout is defined by the provider plugin.");
       $section.append($j("<p>").append($j("<label>").text("Layout: ").append($layout)));
 
       var $memberSelect = $j("<select>").addClass("group-member-select");
+      $memberSelect.prop("disabled", fixedProviderGroup);
       $memberSelect.append($j("<option>").val("").text("Select an ungrouped field"));
       getUnassignedFields().forEach(function (field) {
         $memberSelect.append($j("<option>").val(field.key).text(field.label));
@@ -945,7 +972,8 @@ require(["jquery"], function ($j) {
       var $addMember = $j("<button>")
         .attr("type", "button")
         .addClass("add-group-member")
-        .text("Add column");
+        .text("Add column")
+        .prop("disabled", fixedProviderGroup);
       $section.append($j("<p>").append($memberSelect, $addMember));
 
       var $table = $j("<table>").addClass("grid");
@@ -980,7 +1008,8 @@ require(["jquery"], function ($j) {
           .attr("type", "button")
           .addClass("remove-group-member")
           .text("Remove")
-          .attr("aria-label", "Remove " + memberLabel + " from " + group.label);
+          .attr("aria-label", fixedProviderGroup ? "Remove mapping " + memberLabel :
+            "Remove " + memberLabel + " from " + group.label);
         $row.append($j("<td>").append($removeMember));
         $body.append($row);
       });
@@ -1000,7 +1029,7 @@ require(["jquery"], function ($j) {
   $groupsContainer.on("change", ".group-layout", function () {
     var group = getGroupById($j(this).closest(".column-group").attr("data-group-id"));
     var layout = $j(this).val();
-    if (!group || ["vertical", "horizontal"].indexOf(layout) === -1) return;
+    if (!group || group.providerGroup === true || ["vertical", "horizontal"].indexOf(layout) === -1) return;
     group.layout = layout;
     persistToField();
     setStatus("Layout updated for " + group.label + ".");
@@ -1010,7 +1039,7 @@ require(["jquery"], function ($j) {
     var $section = $j(this).closest(".column-group");
     var group = getGroupById($section.attr("data-group-id"));
     var selectedKey = $section.find(".group-member-select").val();
-    if (!group || !selectedKey) return;
+    if (!group || group.providerGroup === true || !selectedKey) return;
     // Detached child rows are restored with their row ID; whole fields use one member entry.
     var rowEntry = parseGroupRowOrderKey(selectedKey);
     if (rowEntry) {
@@ -1043,6 +1072,10 @@ require(["jquery"], function ($j) {
     var group = getGroupById($section.attr("data-group-id"));
     var fieldKey = $row.attr("data-field-key");
     if (!group) return;
+    if (group.providerGroup === true) {
+      removeMapping(fieldKey);
+      return;
+    }
     var groupIndex = config.order.indexOf(getGroupOrderKey(group));
     var rowId = $row.attr("data-row-id");
     var removedLabel = getGroupMemberLabel({
@@ -1082,7 +1115,7 @@ require(["jquery"], function ($j) {
   // Removing a seeded group records an opt-out so loading defaults does not recreate it.
   $groupsContainer.on("click", ".remove-column-group", function () {
     var group = getGroupById($j(this).closest(".column-group").attr("data-group-id"));
-    if (!group) return;
+    if (!group || group.providerGroup === true) return;
     var isDeployedDefault = deployedColumnGroups.some(function (defaultGroup) {
       return defaultGroup.groupId === group.groupId;
     });
@@ -1259,6 +1292,11 @@ require(["jquery"], function ($j) {
       group.memberOrder = group.memberOrder.filter(function (member) { return member.fieldKey !== mappingKey; });
       delete group.memberRowIds[mappingKey];
     });
+    config.columnGroups = config.columnGroups.filter(function (group) {
+      if (group.providerGroup !== true || group.members.length) return true;
+      config.order = config.order.filter(function (key) { return key !== getGroupOrderKey(group); });
+      return false;
+    });
     removeEmptyMichiganGeneralGroup();
     renderOrder();
     renderColumnGroups();
@@ -1295,7 +1333,16 @@ require(["jquery"], function ($j) {
             return;
           }
 
-          addMapping({
+          var providerGroup = window.IISDRegistrations &&
+            window.IISDRegistrations.findProviderGroup(definition, field);
+          var existingGroup = providerGroup && getGroupById(providerGroup.id);
+          if (existingGroup && (existingGroup.providerGroup !== true ||
+            existingGroup.headerRowId !== providerGroup.containerId ||
+            existingGroup.layout !== "horizontal")) {
+            setStatus("The provider group " + providerGroup.label + " conflicts with an existing group.", "error");
+            return;
+          }
+          var mapping = {
             label: field.label,
             field: field.field,
             source: source,
@@ -1304,7 +1351,9 @@ require(["jquery"], function ($j) {
             alternateCoreTable: field.alternateCoreTable,
             joinKey: source === "extension" ? "DCID" : "",
             writeBack: ""
-          });
+          };
+          addMapping(mapping);
+          if (providerGroup) addProviderMapping(providerGroup, mapping);
           addMichiganGeneralMappingsToGroup();
           renderOrder();
           renderColumnGroups();
@@ -1409,11 +1458,12 @@ require(["jquery"], function ($j) {
     console.error("IISD Student: registration loader could not be loaded.");
     loadReleaseDefaults();
   } else {
-    var registrationPage = transferDefinition ? "student-transfer" :
+    var registrationPage = transferDefinition ? "student-edittransfer1" :
       (emergencyDefinition ? "student-emergency" : "student-demographics");
     window.IISDRegistrations.load($j, registrationPage, definition, config.additionalFields, function (errors) {
       if (!hasSavedConfiguration) config = makeDefaultConfig();
       else normalizeRegisteredMappings(config.additionalFields);
+      window.IISDRegistrations.applyProviderGroupLayouts(definition, config);
       window.IISDConfigurationTransfer.setStatus($j("#registration-status"),
         errors.length ? "Registration: " + errors.join(" ") : "", "warning");
       loadReleaseDefaults();
@@ -1422,7 +1472,7 @@ require(["jquery"], function ($j) {
   function loadReleaseDefaults() {
     var defaultsRequest = !isDemographics
       ? $j.Deferred().resolve({ groups: [] }).promise()
-      : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.152");
+      : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.154");
     defaultsRequest
       .done(function (defaultsConfig) {
         // Validate the fetched defaults independently; a malformed optional file should not
@@ -1488,16 +1538,20 @@ require(["jquery"], function ($j) {
         settingsInitialized = true;
         $initiallyEnabledInputs.prop("disabled", false);
         window.IISDConfigurationTransfer.setup($j, {
-          type: transferDefinition ? "student-transfer" : emergencyDefinition ? "student-emergency" : "student",
+          type: transferDefinition ? "student-edittransfer1" : emergencyDefinition ? "student-emergency" : "student",
           getConfig: function () { return config; },
           validateConfig: function (value) {
             window.IISDConfigurationTransfer.validateConfig(value,
-              transferDefinition ? "student-transfer" : emergencyDefinition ? "student-emergency" : "student",
+              transferDefinition ? "student-edittransfer1" : emergencyDefinition ? "student-emergency" : "student",
               validMapping, validColumnGroup);
             var previous = $configField.val();
             try {
               $configField.val(JSON.stringify(value));
-              return readConfig(true);
+              var imported = readConfig(true);
+              if (window.IISDRegistrations) {
+                window.IISDRegistrations.applyProviderGroupLayouts(definition, imported);
+              }
+              return imported;
             } finally {
               $configField.val(previous);
             }

@@ -2,7 +2,7 @@
 var fso = new ActiveXObject("Scripting.FileSystemObject");
 var root = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullName));
 var footer = fso.OpenTextFile(fso.BuildPath(root,
-  "web_root\\teachers\\studentpages\\demo.iisd_configuration.content.footer.txt"), 1).ReadAll();
+  "IISD_Student_Extensions\\web_root\\teachers\\studentpages\\demo.iisd_configuration.content.footer.txt"), 1).ReadAll();
 var script = footer.substring(footer.indexOf("<script>") + 8, footer.indexOf("</script>"));
 function assert(value, message) { if (!value) throw new Error(message); }
 
@@ -68,7 +68,7 @@ function runLayout(label, duplicate, missingContact, roomLabel, duplicateRoom, m
   var rows = [];
   for (var i = 0; i < ids.length; i++) rows.push(byId(ids[i]));
   if (missingContact) rows[1].parentNode.removeChild(rows[1]);
-  var template = byId("iisd-student-extension-templates");
+  var template = document.selectSingleNode("//table[@class='linkDescList']");
   var webIdRow = byId("iisdStudent_student_web_id");
   var webIdControl = byId("iisd-student-web-id");
   var webIdMarkup = webIdRow.xml;
@@ -100,7 +100,7 @@ function runLayout(label, duplicate, missingContact, roomLabel, duplicateRoom, m
     }
     assert(current.nextSibling === byId("next"), "Preserve the following native row");
   }
-  if (invalidRoom) {
+  if (invalidPhone || invalidRoom) {
     assert(byId("home-room").nextSibling === originalRoomNext,
       "Leave the Home Room layout unchanged on guarded failures");
     if (!missingWebId) assert(webIdRow.parentNode === template, "Keep the Web ID template hidden");

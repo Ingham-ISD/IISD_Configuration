@@ -1,4 +1,4 @@
-<table class="linkDescList" id="iisd-student-extension-templates" hidden>
+<table class="linkDescList" hidden>
     <tr id="iisdStudent_mobilephone">
         <td class="bold">~[text:psx.html.admin_students.generaldemographics.mobile_phone]</td>
         <td>~([01]mobilephone)</td>

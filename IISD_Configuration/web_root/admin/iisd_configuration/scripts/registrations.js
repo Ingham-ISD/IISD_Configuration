@@ -8,7 +8,7 @@ window.IISDRegistrations = (function () {
   var rowPattern = /^[A-Za-z][A-Za-z0-9_-]{0,159}$/;
   var pagePaths = {
     "staff-new": true, "staff-edit": true, "student-demographics": true,
-    "student-transfer": true, "student-emergency": true
+    "student-edittransfer1": true, "student-emergency": true
   };
 
   function key(field) {
@@ -95,6 +95,42 @@ window.IISDRegistrations = (function () {
         }
       });
     });
+    if (typeof manifest.columnGroups !== "undefined" && !Array.isArray(manifest.columnGroups)) {
+      throw new Error("Invalid provider column groups.");
+    }
+    var groupIds = Object.create(null);
+    var groupContainers = Object.create(null);
+    var groupedFields = Object.create(null);
+    (manifest.columnGroups || []).forEach(function (group) {
+      if (!group || typeof group.id !== "string" || !/^group-[A-Za-z0-9_-]{1,73}$/.test(group.id) ||
+        typeof group.page !== "string" || group.page.indexOf("student-") !== 0 ||
+        !Object.prototype.hasOwnProperty.call(manifest.pages, group.page) ||
+        typeof group.label !== "string" || !group.label.trim() || group.label.length > 200 ||
+        group.layout !== "horizontal" || typeof group.containerId !== "string" ||
+        !/^[A-Za-z][A-Za-z0-9_-]{0,79}$/.test(group.containerId) ||
+        !Array.isArray(group.members) || !group.members.length) {
+        throw new Error("Invalid provider column group.");
+      }
+      var id = group.id.toLowerCase();
+      var container = group.page + ":" + group.containerId.toLowerCase();
+      if (groupIds[id] || groupContainers[container]) throw new Error("Duplicate provider column group.");
+      groupIds[id] = true;
+      groupContainers[container] = true;
+      group.members.forEach(function (memberId) {
+        if (typeof memberId !== "string" || !fieldIdPattern.test(memberId)) {
+          throw new Error("Invalid provider column group member.");
+        }
+        var memberKey = group.page + ":" + memberId.toLowerCase();
+        var matches = manifest.fields.filter(function (field) {
+          return field.id.toLowerCase() === memberId.toLowerCase() &&
+            field.source === "extension" && field.rows[group.page];
+        });
+        if (groupedFields[memberKey] || matches.length !== 1) {
+          throw new Error("Duplicate or unknown provider column group member: " + memberId);
+        }
+        groupedFields[memberKey] = true;
+      });
+    });
   }
 
   function expectedRow(field) {
@@ -111,6 +147,7 @@ window.IISDRegistrations = (function () {
     var registered = Object.create(null);
     var claimedRows = Object.create(null);
     var studentFields = definition.studentFields || [];
+    definition.studentFields = studentFields;
     var extensionFields = definition.extensionFields;
     var known = Object.create(null);
     var standard = Object.create(null);
@@ -142,7 +179,7 @@ window.IISDRegistrations = (function () {
         if (!field.rows[page]) return;
         if (page === "staff-edit" &&
           (!field.rows["staff-new"] || field.rows["staff-new"] !== expectedRow(field))) {
-          errors.push(field.id + ": faculty create row is missing or incompatible.");
+          errors.push(field.id + ": New Staff Member row is missing or incompatible.");
           return;
         }
         if (field.source === "student" && page.indexOf("staff-") === 0) {
@@ -201,6 +238,38 @@ window.IISDRegistrations = (function () {
         (field.source === "student" ? studentFields : extensionFields).push(catalogField);
         known[fieldKey] = catalogField;
         acceptedFields[fieldKey] = true;
+      });
+      (manifest.columnGroups || []).forEach(function (group) {
+        if (group.page !== page) return;
+        var members = group.members.map(function (memberId) {
+          return manifest.fields.filter(function (field) {
+            return field.id.toLowerCase() === memberId.toLowerCase();
+          })[0];
+        });
+        if (members.some(function (field) { return !acceptedFields[key(field)]; })) {
+          errors.push(group.id + ": one or more group fields are unavailable.");
+          return;
+        }
+        if (!definition.providerGroups) definition.providerGroups = [];
+        if (definition.providerGroups.some(function (existing) {
+          return existing.id.toLowerCase() === group.id.toLowerCase() ||
+            existing.containerId.toLowerCase() === group.containerId.toLowerCase() ||
+            existing.members.some(function (existingMember) {
+              return members.some(function (member) { return key(existingMember) === key(member); });
+            });
+        })) {
+          errors.push(group.id + ": duplicate provider group, container, or field.");
+          return;
+        }
+        definition.providerGroups.push({
+          id: group.id, label: group.label, containerId: group.containerId, layout: group.layout,
+          members: members.map(function (field) {
+            return {
+              source: field.source, table: field.table, dbTableName: field.dbTableName,
+              field: field.field, rowId: field.rows[page]
+            };
+          })
+        });
       });
       if (!manifest.pages[page]) return;
       if (!definition.codeSets) definition.codeSets = [];
@@ -289,5 +358,30 @@ window.IISDRegistrations = (function () {
     })[0] || null;
   }
 
-  return { load: load, merge: merge, findCodeSet: findCodeSet };
+  function findProviderGroup(definition, mapping) {
+    if (!mapping || mapping.source !== "extension" || typeof mapping.field !== "string" ||
+      typeof mapping.table !== "string") return null;
+    return (definition.providerGroups || []).filter(function (group) {
+      return group.members.some(function (member) {
+        return member.field.toLowerCase() === mapping.field.toLowerCase() &&
+          (member.table.toLowerCase() === mapping.table.toLowerCase() ||
+            member.dbTableName.toLowerCase() === mapping.table.toLowerCase());
+      });
+    })[0] || null;
+  }
+
+  function applyProviderGroupLayouts(definition, config) {
+    (Array.isArray(config.columnGroups) ? config.columnGroups : []).forEach(function (group) {
+      if (!group || group.providerGroup !== true) return;
+      var provider = (definition.providerGroups || []).filter(function (entry) {
+        return entry.id === group.groupId;
+      })[0];
+      if (provider) group.layout = provider.layout;
+    });
+  }
+
+  return {
+    load: load, merge: merge, findCodeSet: findCodeSet, findProviderGroup: findProviderGroup,
+    applyProviderGroupLayouts: applyProviderGroupLayouts
+  };
 }());

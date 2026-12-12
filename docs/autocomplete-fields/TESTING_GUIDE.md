@@ -11,7 +11,7 @@
 **Precondition:** Ensure IISD Faculty Dept, Program, and Sprvsr CodeSets have values in PowerSchool
 
 **Test Case 1.1: Type to Filter**
-1. Navigate to Faculty Edit or New page
+1. Navigate to Staff Demographics or New Staff Member page
 2. Click on the Department field (should be a text input, not a select)
 3. Type "High" to filter CodeSet values
 4. Expected: Display only CodeSet entries containing "High"
@@ -47,11 +47,11 @@
 **Precondition:** The faculty fields have CodeSet values configured.
 
 **Test Case 2.1: Toggle Allow Free-Form Off (Restrict to CodeSet)**
-1. Navigate to Faculty Edit Settings page
+1. Navigate to Staff Demographics Settings page
 2. Find Department in Faculty Field Order or its column group
 3. Verify "Allow Free-Form" checkbox is currently unchecked
 4. Click Save
-5. Navigate to Faculty Edit page
+5. Navigate to Staff Demographics page
 6. Try typing a value NOT in the CodeSet for Department (e.g., "InvalidDept")
 7. Click elsewhere or press Tab to trigger validation
 8. Expected: The field reports an error without clearing the value.
@@ -59,11 +59,11 @@
 10. Select a CodeSet value and verify the error clears and submission proceeds.
 
 **Test Case 2.2: Toggle Allow Free-Form On**
-1. Navigate to Faculty Edit Settings page
+1. Navigate to Staff Demographics Settings page
 2. Find Department in Faculty Field Order or its column group
 3. Check the "Allow Free-Form" checkbox
 4. Click Save
-5. Navigate to Faculty Edit page
+5. Navigate to Staff Demographics page
 6. Type a value NOT in the CodeSet for Department (e.g., "CustomValue")
 7. Click elsewhere to blur the field
 8. Expected: Custom value is preserved; still shows CodeSet suggestions
@@ -72,13 +72,13 @@
 1. Toggle Allow Free-Form checkbox on for Department
 2. Click Save
 3. Close the browser or navigate away
-4. Return to Faculty Edit Settings
+4. Return to Staff Demographics Settings
 5. Expected: Checkbox remains checked for Department field
 
 ### 3. Configuration Reload on Add/Remove
 
 **Test Case 3.1: Remove Field Clears Settings**
-1. Navigate to Faculty Edit Settings
+1. Navigate to Staff Demographics Settings
 2. Add a new extension field mapping (e.g., SMARTID)
 3. Check "Allow Free-Form" for SMARTID
 4. Click Save
@@ -92,7 +92,7 @@
 
 **Test Case 4.1: Empty CodeSet**
 1. Create a new CodeSet with no values in PowerSchool
-2. Navigate to Faculty Edit page
+2. Navigate to Staff Demographics page
 3. Focus on a field using that empty CodeSet
 4. Expected: Text field works normally, just with no suggestions
 
@@ -114,7 +114,7 @@
 ### 5. Browser DevTools Verification
 
 **Test Case 5.1: Verify HTML Structure**
-1. Open Faculty Edit page
+1. Open Staff Demographics page
 2. Open DevTools (F12)
 3. Inspect Department input field
 4. Expected to see:
@@ -122,13 +122,13 @@
    - No `<select>` element (changed to text input)
 
 **Test Case 5.2: Verify JavaScript Initialization**
-1. Open Faculty Edit page
+1. Open Staff Demographics page
 2. Open DevTools Console
 3. Run: `$j(".iisd-autocomplete-field").autocomplete("instance")` 
 4. Expected: Returns autocomplete instance for each field (not null/undefined)
 
 **Test Case 5.3: Check Console for Warnings**
-1. Open Faculty Edit page
+1. Open Staff Demographics page
 2. Open DevTools Console
 3. Try entering invalid value with Allow Free-Form disabled
 4. Click elsewhere to blur
@@ -137,19 +137,19 @@
 ## Regression Testing
 
 **Test Case 6.1: Form Submission**
-1. Navigate to Faculty Edit page
+1. Navigate to Staff Demographics page
 2. Fill required fields including Department/Program/Supervised By
 3. Submit the form
 4. Expected: Form submits successfully, PowerSchool validation passes
 
 **Test Case 6.2: Read-Only Fields**
 1. Configure Department as Read-Only in settings
-2. Navigate to Faculty Edit page
+2. Navigate to Staff Demographics page
 3. Expected: Department field still autocomplete but should not be editable (depends on PowerSchool's read-only implementation)
 
 **Test Case 6.3: Hidden Fields**
 1. Configure Program as Hidden in settings
-2. Navigate to Faculty Edit page
+2. Navigate to Staff Demographics page
 3. Expected: Program field not visible but still submitted with its value
 
 ## Cleanup & Rollback

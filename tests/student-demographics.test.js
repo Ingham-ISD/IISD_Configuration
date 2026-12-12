@@ -383,7 +383,7 @@ assert(ethnicCodes.headerMode === "existingId" &&
   ethnicCodes.members[5] === "mapping:mapping-iisd-ethnic-hispanic",
   "Ethnic-code rows must be grouped beneath their existing template header");
 assert(runtime.indexOf('$studentTableBody.append($header.detach());') <
-  runtime.indexOf('$j("#iisd-student-extension-templates").remove()'),
+  runtime.indexOf('$j(templateSelector).remove()'),
   "Configured headers from the hidden template table must be moved before that table is removed");
 guardian.members = [];
 guardian.memberOrder = [];

@@ -102,7 +102,7 @@ const manifests = index.files.map(filename => {
 for (const [page, definition] of [
   ["staff-edit", staffDefinitionForMerge],
   ["student-demographics", context.window.IISDStudentDemographicsDefinition],
-  ["student-transfer", context.window.IISDTransferDefinition],
+  ["student-edittransfer1", context.window.IISDTransferDefinition],
   ["student-emergency", context.window.IISDEmergencyDefinition]
 ]) {
   definition.studentFields = definition.studentFields || [];
@@ -144,7 +144,7 @@ function loadStudent(page, definitionName, fileName, manifest, savedMappings = [
 }
 for (const [page, name, file] of [
   ["student-demographics", "IISDStudentDemographicsDefinition", "student-demographics-definition.js"],
-  ["student-transfer", "IISDTransferDefinition", "student-edittransfer1-definition.js"],
+  ["student-edittransfer1", "IISDTransferDefinition", "student-edittransfer1-definition.js"],
   ["student-emergency", "IISDEmergencyDefinition", "student-emergency-definition.js"]
 ]) {
   const absent = loadStudent(page, name, file, null);
@@ -161,6 +161,7 @@ for (const [page, name, file] of [
 }
 const partialManifest = JSON.parse(JSON.stringify(registrations.IISD_Student_Extensions));
 partialManifest.fields = partialManifest.fields.filter(field => field.field !== "School_Email" && field.field !== "home_room");
+partialManifest.codeSets = partialManifest.codeSets.filter(entry => entry.field !== "home_room");
 const partial = loadStudent("student-demographics", "IISDStudentDemographicsDefinition",
   "student-demographics-definition.js", partialManifest).makeDefaultConfig();
 assert.strictEqual(partial.additionalFields.length, 7, "Only registered default mappings are added");

@@ -224,14 +224,14 @@
     await importText(facultyJson);
     assert(student.length === 0 && document.getElementById("config-status").textContent.indexOf("not a student") !== -1,
       "Student must reject faculty exports");
-    var transfer = fixture("student-transfer");
+    var transfer = fixture("student-edittransfer1");
     await importText(studentJson);
-    assert(transfer.length === 0 && document.getElementById("config-status").textContent.indexOf("not a student-transfer") !== -1,
+    assert(transfer.length === 0 && document.getElementById("config-status").textContent.indexOf("not a student-edittransfer1") !== -1,
       "Transfer must reject demographics exports");
     document.getElementById("export-config").click();
     var transferJson = await exported.text();
-    assert(filename === "iisd-student-transfer-configuration.json" &&
-      JSON.parse(transferJson).iisdExport.type === "student-transfer",
+    assert(filename === "iisd-student-edittransfer1-configuration.json" &&
+      JSON.parse(transferJson).iisdExport.type === "student-edittransfer1",
       "Transfer exports must use their own type and filename");
     await importText(transferJson);
     assert(transfer.length === 1, "Transfer configuration must round trip");

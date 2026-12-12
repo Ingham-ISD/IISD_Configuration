@@ -92,10 +92,18 @@ try {
                     $reader = [System.IO.StreamReader]::new($entry.Open())
                     try { $fragment = $reader.ReadToEnd() }
                     finally { $reader.Dispose() }
-                    foreach ($scriptName in @("registrations.js", "staff-demographics-definition.js", "staff-edit.js")) {
+                    foreach ($scriptName in @("registrations.js", "staff-demographics-definition.js", "group-layout.js", "staff-edit.js")) {
                         Assert-True ($fragment.Contains("$scriptName`?v=$expectedVersion")) "$page archive has an outdated $scriptName"
                     }
-                    Assert-True ([regex]::Matches($fragment, [regex]::Escape("?v=$expectedVersion")).Count -eq 3) "$page archive has unexpected faculty script versions"
+                    Assert-True ([regex]::Matches($fragment, [regex]::Escape("?v=$expectedVersion")).Count -eq 4) "$page archive has unexpected faculty script versions"
+                }
+                foreach ($page in @("edittransfer1", "emergency")) {
+                    $entry = $zip.GetEntry("web_root/admin/students/$page.iisd_configuration.content.footer.txt")
+                    $reader = [System.IO.StreamReader]::new($entry.Open())
+                    try { $fragment = $reader.ReadToEnd() }
+                    finally { $reader.Dispose() }
+                    Assert-True ($fragment.Contains("registrations.js?v=$expectedVersion")) "$page archive has an outdated registration loader"
+                    Assert-True ([regex]::Matches($fragment, [regex]::Escape("?v=$expectedVersion")).Count -eq 4) "$page archive has unexpected student script versions"
                 }
                 foreach ($file in Get-ChildItem -LiteralPath (Join-Path $temporaryRoot "IISD_Configuration\web_root\admin") -File -Recurse |
                     Where-Object { $_.Name -like "*.iisd_configuration.content.footer.txt" }) {
