@@ -101,6 +101,9 @@ for (const [file, preference, definition] of [
     fragment.includes(definition) &&
     fragment.includes(preference.startsWith("iisd_staff") ? "staff-edit.js" : "student-edit.js"),
     `${file}: main page fragment must expose its preference and load the matching runtime`);
+  assert(fragment.indexOf("group-layout.js") !== -1 &&
+    fragment.indexOf("group-layout.js") < fragment.indexOf(preference.startsWith("iisd_staff") ? "staff-edit.js" : "student-edit.js"),
+    `${file}: horizontal group layout must load before the runtime`);
 }
 
 const teacherPortalFragment = read("IISD_Student_Extensions",

@@ -76,6 +76,8 @@ require(["jquery"], function ($j) {
               ((defaultGroup.headerMode === "existingId" || !defaultGroup.headerMode) &&
                 typeof defaultGroup.headerRowId === "string" &&
                 /^[A-Za-z][A-Za-z0-9_-]{0,79}$/.test(defaultGroup.headerRowId))) ||
+            (typeof defaultGroup.layout !== "undefined" &&
+              ["vertical", "horizontal"].indexOf(defaultGroup.layout) === -1) ||
             !Array.isArray(defaultGroup.members) ||
             disabledGroups.indexOf(defaultGroup.groupId) !== -1) return;
           var existingGroup = groups.find(function (group) {
@@ -149,6 +151,7 @@ require(["jquery"], function ($j) {
             memberOrder: [],
             headerRowId: defaultGroup.headerRowId || ""
           };
+          if (defaultGroup.layout) group.layout = defaultGroup.layout;
           members.forEach(function (fieldKey) {
             var rowIds = memberRowIds[fieldKey];
             if (Array.isArray(rowIds) && rowIds.length) {
@@ -479,6 +482,7 @@ require(["jquery"], function ($j) {
         applyFieldAccess(config.hiddenFields, true);
 
         var groupHeaderStates = [];
+        var horizontalHeaders = [];
         function recordGroupHeaderVisibility(headers, members) {
           var allHidden = members.length > 0 && members.every(function ($row) {
             return $row.css("display") === "none";
@@ -499,12 +503,16 @@ require(["jquery"], function ($j) {
           groupHeaderStates.forEach(function (state) {
             if (state.allHidden) state.row.hide();
           });
+          horizontalHeaders.forEach(function ($header) {
+            if (!groupHeaderStates.some(function (state) { return state.row[0] === $header[0]; })) {
+              $header.hide();
+            }
+          });
         }
 
         /**
          * Collect a group's header and member rows in configured order, avoiding duplicate rows.
-         * Only a group explicitly configured with headerMode "new" may create a header row/cell;
-         * all faculty field rows remain existing, complete rows from PowerSchool or the fragments.
+         * Vertical groups move complete rows; horizontal groups reuse their existing contents.
          */
         function getRowsForColumnGroup(group) {
           var groupRows = [];
@@ -574,6 +582,17 @@ require(["jquery"], function ($j) {
                 groupRows.push(memberRows[rowIndex]);
                 var $memberRow = $j(memberRows[rowIndex]);
                 $memberRow.addClass("iisd-group-member");
+              }
+            }
+          }
+          if (group.layout === "horizontal") {
+            if (!window.IISDGroupLayout) {
+              console.error("IISD Faculty Edit: horizontal group layout script is unavailable.");
+            } else {
+              var $horizontal = window.IISDGroupLayout.horizontal($j, group, headerRows, resolvedMembers, $facultyTableBody);
+              if ($horizontal) {
+                horizontalHeaders = horizontalHeaders.concat(headerRows);
+                return [$horizontal];
               }
             }
           }
@@ -723,7 +742,7 @@ require(["jquery"], function ($j) {
 
         function styleTrailingFacultyGroups(orderedRows) {
           if (!orderedRows || !orderedRows.length) return;
-          var $allRows = $facultyTableBody.find("tr");
+          var $allRows = $facultyTableBody.children("tr");
           var lastOrderedRowIndex = $allRows.index(orderedRows[orderedRows.length - 1].row);
           if (lastOrderedRowIndex !== -1) {
             var trailingRows = $allRows.slice(lastOrderedRowIndex + 1);

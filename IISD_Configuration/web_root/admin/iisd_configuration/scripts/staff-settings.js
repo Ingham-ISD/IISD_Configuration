@@ -233,6 +233,7 @@ require(["jquery"], function ($j) {
     return item && typeof item === "object" &&
       typeof item.label === "string" && item.label.trim() &&
       ["existing", "existingId", "new"].indexOf(item.headerMode) !== -1 &&
+      (typeof item.layout === "undefined" || ["vertical", "horizontal"].indexOf(item.layout) !== -1) &&
       (typeof item.headerRowId === "undefined" || typeof item.headerRowId === "string") &&
       (typeof item.memberRowIds === "undefined" ||
         (item.memberRowIds && typeof item.memberRowIds === "object" && !Array.isArray(item.memberRowIds))) &&
@@ -388,6 +389,7 @@ require(["jquery"], function ($j) {
         memberRowIds: memberRowIds,
         memberOrder: []
       };
+      if (deployedGroup.layout) group.layout = deployedGroup.layout;
       members.forEach(function (fieldKey) {
         var rowIds = memberRowIds[fieldKey];
         if (Array.isArray(rowIds) && rowIds.length) {
@@ -837,6 +839,13 @@ require(["jquery"], function ($j) {
         .attr("aria-label", "Remove column group " + group.label);
       $section.append($title, $removeGroup);
 
+      var $layout = $j("<select>").addClass("group-layout")
+        .attr("aria-label", "Layout for " + group.label);
+      $layout.append($j("<option>").val("vertical").text("Vertical (header row)"));
+      $layout.append($j("<option>").val("horizontal").text("Horizontal (header column)"));
+      $layout.val(group.layout || "vertical");
+      $section.append($j("<p>").append($j("<label>").text("Layout: ").append($layout)));
+
       var $memberSelect = $j("<select>").addClass("group-member-select");
       $memberSelect.append($j("<option>").val("").text("Select an ungrouped field"));
       getUnassignedFields().forEach(function (field) {
@@ -895,6 +904,15 @@ require(["jquery"], function ($j) {
   }
 
   // Delegate group actions because renderColumnGroups replaces the child elements on each update.
+  $groupsContainer.on("change", ".group-layout", function () {
+    var group = getGroupById($j(this).closest(".column-group").attr("data-group-id"));
+    var layout = $j(this).val();
+    if (!group || ["vertical", "horizontal"].indexOf(layout) === -1) return;
+    group.layout = layout;
+    persistToField();
+    setStatus("Layout updated for " + group.label + ".");
+  });
+
   $groupsContainer.on("click", ".add-group-member", function () {
     var $section = $j(this).closest(".column-group");
     var group = getGroupById($section.attr("data-group-id"));
@@ -1270,6 +1288,7 @@ require(["jquery"], function ($j) {
           /^group-[A-Za-z0-9_-]+$/.test(group.groupId) &&
           typeof group.label === "string" && group.label.trim() &&
           validHeader &&
+          (typeof group.layout === "undefined" || ["vertical", "horizontal"].indexOf(group.layout) !== -1) &&
           Array.isArray(group.members) &&
           group.members.every(function (member) {
             var configuredRowIds = member && (

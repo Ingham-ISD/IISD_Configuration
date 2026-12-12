@@ -70,7 +70,7 @@ var secondHeader = row(1), secondMember = row(2);
 secondHeader[0]["class"] = "headerrow";
 var tableRows = [status[0], configuredHeader[0], configuredLast[0],
   trailingHeader[0], trailingMember[0], secondHeader[0], secondMember[0]];
-var $facultyTableBody = { find: function () { return wrap(tableRows); } };
+var $facultyTableBody = { children: function () { return wrap(tableRows); } };
 styleTrailingFacultyGroups([]);
 styleTrailingFacultyGroups(undefined);
 styleTrailingFacultyGroups([{ row: row(2) }]);

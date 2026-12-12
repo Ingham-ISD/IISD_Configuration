@@ -343,6 +343,16 @@ mergeDeployedColumnGroups(config);
 assert(!config.columnGroups.some(function (group) { return group.groupId === "group-ethnic-codes"; }),
   "Settings defaults must not add an empty plugin mapping group");
 config = makeDefaultConfig();
+groups.groups[0].layout = "horizontal";
+applyDeployedColumnGroups(groups);
+assert(config.columnGroups[0].layout === "horizontal",
+  "Runtime must retain a deployed horizontal layout");
+config = makeDefaultConfig();
+mergeDeployedColumnGroups(config);
+assert(config.columnGroups[0].layout === "horizontal",
+  "Settings must retain a deployed horizontal layout");
+delete groups.groups[0].layout;
+config = makeDefaultConfig();
 applyDeployedColumnGroups(groups);
 assert(config.columnGroups.length === 6 && config.order.indexOf("HomeAddress") === -1 &&
   config.order.indexOf("group:group-homeaddress") === 2,

@@ -86,6 +86,14 @@ function runtimeConfig(savedValue) {
 
 assert.deepStrictEqual(runtimeConfig(""), expected, "An empty preference must apply the supplied faculty defaults");
 assert.deepStrictEqual(runtimeConfig("   "), expected, "A whitespace-only preference must use the defaults");
+groupDefaults.groups[0].layout = "horizontal";
+settingsContext.config = settingsContext.makeDefaultConfig();
+settingsContext.mergeDeployedColumnGroups(settingsContext.config);
+assert.strictEqual(settingsContext.config.columnGroups[0].layout, "horizontal",
+  "Settings must retain a deployed horizontal layout");
+assert.strictEqual(runtimeConfig("").columnGroups[0].layout, "horizontal",
+  "Runtime must retain a deployed horizontal layout");
+delete groupDefaults.groups[0].layout;
 const saved = { version: 1, order: ["email_addr", "Last_Name"], additionalFields: [],
   columnGroups: [], readOnlyFields: ["email_addr"] };
 assert.deepStrictEqual(runtimeConfig(JSON.stringify(saved)), saved, "Existing saved layouts must not acquire defaults");
